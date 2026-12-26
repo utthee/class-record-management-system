@@ -1,5 +1,5 @@
 import { CircleQuestionMark, EllipsisVertical, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
@@ -23,6 +23,7 @@ import WeightNotice from "../classroom/WeightNotice";
 import ProgramOutcomesView from "../outcomes/ProgramOutcomesView";
 import EmailDialog from "./EmailDialog";
 import GradeTable from "./GradeTable";
+import HighScoreNotice from "./HighScoreNotice";
 import LeaveGuard from "./LeaveGuard";
 import OutcomesView from "./OutcomesView";
 import PrintDialog from "./PrintDialog";
@@ -57,14 +58,22 @@ const VIEWS = [
   { id: "programs", label: "Program outcomes", short: "PO results" },
 ];
 
-function Gradebook({ section, details, assessments, students, book, reload }) {
-  const { user } = useSession();
+function Gradebook({ section, details, assessments, students, book, reload, reloadDetails }) {
+  const { user, classes } = useSession();
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
   const [report, setReport] = useState(null);
   const [printWarnings, setPrintWarnings] = useState(null);
   const [zerosToReview, setZerosToReview] = useState(null);
   const oldZeroCount = useSyncExternalStore(book.subscribe, () => book.getOldZeros().length);
+  const highCount = useSyncExternalStore(book.subscribe, () => book.getHighScores().length);
+  const reloadClasses = classes.reload;
+  const knownCount = useRef(highCount);
+  useEffect(() => {
+    // Home counts these too
+    if (knownCount.current !== highCount) reloadClasses();
+    knownCount.current = highCount;
+  }, [highCount, reloadClasses]);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [pendingClear, setPendingClear] = useState(null);
@@ -110,18 +119,24 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
     setFilter(value);
   };
 
-  const showFirstInvalid = () => {
-    const invalid = book.getUnsaved().find(({ status }) => status === "invalid");
+  /** Opens one score in the table, from any view. */
+  const editScore = (studentId, title) => {
+    setView("scores");
     changeFilter(setSearch)("");
     setType("all");
-    const row = students.findIndex(({ student_id }) => student_id === invalid.studentId);
-    const col = allGroups.flatMap(({ items }) => items).findIndex(({ title }) => title === invalid.title);
+    const row = students.findIndex(({ student_id }) => student_id === studentId);
+    const col = allGroups.flatMap(({ items }) => items).findIndex((item) => item.title === title);
     // Wait until the filters are cleared, so the cell exists
     setTimeout(() => {
       document.querySelector("[role=grid]").dataset.focused = "true";
       grid.goTo(row, col, "edit");
     });
   };
+  const showFirstInvalid = () => {
+    const { studentId, title } = book.getUnsaved().find(({ status }) => status === "invalid");
+    editScore(studentId, title);
+  };
+  const correct = ({ student_id, title }) => editScore(student_id, title);
 
   /** Printing and emailing need every score to be saved first. */
   const whenSaved = (label, action) => () => {
@@ -135,6 +150,7 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
       assessments,
       incomplete: [...ids].filter((id) => book.getRow(id).isIncomplete).length,
       oldZeros: book.getOldZeros().filter(({ studentId }) => ids.has(studentId)).length,
+      highScores: book.getHighScores().filter(({ student_id }) => ids.has(student_id)).length,
     });
   };
   const reviewZeros = whenSaved("review old zeros", () => setZerosToReview(book.getOldZeros()));
@@ -175,8 +191,8 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
           </button>
         ))}
       </div>
-      {view === "outcomes" && <OutcomesView section={section} details={details} />}
-      {view === "programs" && <ProgramOutcomesView section={section} />}
+      {view === "outcomes" && <OutcomesView section={section} nameOf={nameOf} onCorrect={correct} onTargetsChanged={reloadDetails} />}
+      {view === "programs" && <ProgramOutcomesView section={section} nameOf={nameOf} onCorrect={correct} />}
       <div className={cn(view !== "scores" && "hidden")}>
         <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
           <div className="flex w-full items-center gap-1 sm:w-64">
@@ -205,6 +221,7 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
         </div>
 
         <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice assessments={assessments} /></div>
+        {highCount > 0 && <div className="px-4 pt-4 sm:px-0"><HighScoreNotice scores={book.getHighScores()} nameOf={nameOf} onCorrect={correct} /></div>}
         {oldZeroCount > 0 && (
           <div className="px-4 pt-4 sm:px-0">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-warn-tint px-4 py-3 text-warn">
@@ -284,7 +301,7 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
 }
 
 export default function GradesTab() {
-  const { section, details } = useClass();
+  const { section, details, reloadDetails } = useClass();
   const { data, error, isLoading, reload } = useApi(classUrl(section), () => loadGrades(section));
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
@@ -304,5 +321,5 @@ export default function GradesTab() {
       />
     );
   }
-  return <Gradebook key={classUrl(section)} section={section} details={details} {...data} reload={reload} />;
+  return <Gradebook key={classUrl(section)} section={section} details={details} {...data} reload={reload} reloadDetails={reloadDetails} />;
 }

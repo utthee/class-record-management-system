@@ -46,7 +46,13 @@ export default function ProgramResults({ code }) {
             <ResultList
               outcomes={data.outcomes}
               target={data.target}
-              note={({ is_partial }) => is_partial && "Small classes are left out, so nobody can be recognized."}
+              averageLabel="Average"
+              note={({ is_partial, is_affected }) => (
+                <>
+                  {is_partial && "Small classes are left out, so nobody can be recognized. "}
+                  {is_affected && <strong className="font-semibold text-warn">May be wrong, because a class has scores above the highest score. Its teacher sees which ones.</strong>}
+                </>
+              )}
             />
           </div>
           {data.classes.length === 0 ? (

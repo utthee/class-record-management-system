@@ -16,3 +16,8 @@ test("warns about weights and incomplete grades", () => {
   assert.match(gradeWarnings({ assessments: weights(1), incomplete: 2, oldZeros: 0 })[0], /^2 students have work/);
   assert.match(gradeWarnings({ assessments: weights(1), incomplete: 0, oldZeros: 3 })[0], /^3 old zeros are not reviewed/);
 });
+
+test("warns about scores above the highest score", () => {
+  assert.match(gradeWarnings({ assessments: weights(1), incomplete: 0, oldZeros: 0, highScores: 1 })[0], /^1 score is above .* a grade may be wrong/);
+  assert.match(gradeWarnings({ assessments: weights(1), incomplete: 0, oldZeros: 0, highScores: 2 })[0], /^2 scores are above .* Correct them first/);
+});

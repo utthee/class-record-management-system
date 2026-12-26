@@ -3,7 +3,7 @@ import { totalWeight } from "./assessments.js";
 export const countOf = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
 /** What to confirm before printing or emailing. Returns a list of sentences. */
-export function gradeWarnings({ assessments, incomplete, oldZeros }) {
+export function gradeWarnings({ assessments, incomplete, oldZeros, highScores = 0 }) {
   const total = totalWeight(assessments);
   const warnings = [];
   if (total !== 100) {
@@ -14,6 +14,9 @@ export function gradeWarnings({ assessments, incomplete, oldZeros }) {
   }
   if (oldZeros > 0) {
     warnings.push(`${oldZeros} old ${oldZeros === 1 ? "zero is" : "zeros are"} not reviewed yet and ${oldZeros === 1 ? "counts" : "count"} as 0.`);
+  }
+  if (highScores > 0) {
+    warnings.push(`${highScores} ${highScores === 1 ? "score is" : "scores are"} above the highest score, so ${highScores === 1 ? "a grade" : "some grades"} may be wrong. Correct ${highScores === 1 ? "it" : "them"} first.`);
   }
   return warnings;
 }

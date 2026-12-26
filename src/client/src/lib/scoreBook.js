@@ -84,6 +84,15 @@ export class ScoreBook {
     return [...this.#oldZeros].flatMap(([studentId, titles]) => titles.map((title) => ({ studentId, title })));
   }
 
+  /** Saved scores above the highest score, from old records: [{ student_id, title, score, max_score }] */
+  getHighScores() {
+    return [...this.#saved].flatMap(([student_id, scores]) =>
+      Object.entries(scores)
+        .map(([title, score]) => ({ student_id, title, score, max_score: this.#assessments[title].max_score }))
+        .filter(({ score, max_score }) => score !== null && score > max_score),
+    );
+  }
+
   /** Every score that is not safely stored: [{ studentId, title, status, message }] */
   getUnsaved() {
     return [...this.#edits.values()]

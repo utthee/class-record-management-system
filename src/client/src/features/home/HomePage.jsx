@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../../app/sessionContext";
 import Button, { IconButton } from "../../components/ui/Button";
+import Notice from "../../components/ui/Notice";
 import Menu from "../../components/ui/Menu";
 import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
@@ -14,7 +15,15 @@ import { useClassMenu } from "../classroom/useClassMenu";
 
 const students = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
-const NeedsSetup = () => <span className="rounded-full bg-warn-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-warn">Needs setup</span>;
+const label = "rounded-full bg-warn-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-warn";
+
+/** What needs attention in a class. */
+const Labels = ({ item }) => (
+  <>
+    {item.needs_setup && <span className={label}>Needs setup</span>}
+    {item.high_score_count > 0 && <span className={label}>Check scores</span>}
+  </>
+);
 
 function ClassMenu({ item, className, itemsFor }) {
   return (
@@ -45,7 +54,7 @@ function ClassCard({ item, itemsFor }) {
         <div className="mt-auto flex items-center gap-2 pt-4 text-ink-soft">
           <UsersRound size={20} aria-hidden="true" />
           {students(item.student_count)}
-          {item.needs_setup && <NeedsSetup />}
+          <Labels item={item} />
           <ClassMenu item={item} itemsFor={itemsFor} className="relative z-10 -mr-2 ml-auto text-ink" />
         </div>
       </div>
@@ -67,7 +76,7 @@ function ClassRow({ item, itemsFor }) {
         </h3>
         <p className="truncate text-ink-soft">{item.subject_code}, section {item.section_code}</p>
       </div>
-      {item.needs_setup && <NeedsSetup />}
+      <Labels item={item} />
       <span className="hidden text-ink-soft sm:block">{students(item.student_count)}</span>
       <ClassMenu item={item} itemsFor={itemsFor} className="relative z-10" />
     </article>
@@ -116,8 +125,21 @@ export default function HomePage() {
 
       {classes.data?.length > 0 && (
         <>
-          {classes.data.some((item) => item.needs_setup) && (
+          {classes.data.some((item) => item.needs_setup || item.high_score_count > 0) && (
             <div className="mt-6 space-y-3">
+              {classes.data.filter((item) => item.high_score_count > 0).map((item) => (
+                <Notice
+                  key={classUrl(item)}
+                  title="Check scores."
+                  action={
+                    <Link to={classUrl(item)} aria-label={`Check scores of ${item.subject_code} ${item.section_code}`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-sheet px-5 font-semibold text-ink hover:bg-hover">
+                      Check scores
+                    </Link>
+                  }
+                >
+                  {item.subject_code}, section {item.section_code} has {item.high_score_count} {item.high_score_count === 1 ? "score" : "scores"} above the highest score, so results may be wrong.
+                </Notice>
+              ))}
               {classes.data.filter((item) => item.needs_setup).map((item) => (
                 <SetupNotice key={classUrl(item)} item={item} name={`${item.subject_code}, section ${item.section_code}`} />
               ))}
