@@ -12,12 +12,15 @@ function performance(percentage) {
 }
 
 /**
- * The email for one student. `student` has names, email, percentage, gwa and a
- * score per assessment title. Email apps need inline styles and tables.
+ * The email for one student. `student` has names, email, percentage, gwa, missing
+ * and a score per assessment title. The percentage and score can be null. Email apps need inline styles and tables.
  */
 export function gradeEmail({ student, assessments, section, subjectName, teacher }) {
   const e = escapeHtml;
   const name = `${student.first_name} ${student.last_name}`;
+  const hasGrade = student.percentage !== null;
+  const isIncomplete = student.missing.length > 0;
+  const status = isIncomplete ? "Incomplete" : performance(Number(student.percentage));
   const row = (label, value, isStrong) => `
           <tr>
             <td style="padding:10px 0;border-bottom:1px solid #e2dfe3;color:${isStrong ? "#241f26" : "#625b65"};">${label}</td>
@@ -43,15 +46,14 @@ export function gradeEmail({ student, assessments, section, subjectName, teacher
       <td style="padding:28px 32px;">
         <p style="margin:0 0 20px;">Dear ${e(name)},</p>
         <p style="margin:0 0 20px;">Here are your grades for this class.</p>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${row("Percentage", `${e(student.percentage)}%`, true)}${row("GWA", e(student.gwa), true)}${row("Performance", performance(Number(student.percentage)), true)}
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${row("Percentage", hasGrade ? `${e(student.percentage)}%` : "No grade yet", true)}${row("GWA", hasGrade ? e(student.gwa) : "No grade yet", true)}${row(isIncomplete ? "Status" : "Performance", status, true)}
         </table>
         <h2 style="margin:0 0 4px;font-size:19px;">Scores</h2>
         <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">${assessments
-          .map(({ title, weight, max_score }) => row(`${e(title)}<br><span style="font-size:14px;">${percent(weight)} of grade</span>`, `${e(student[title])} out of ${e(max_score)}`))
+          .map(({ title, weight, max_score }) => row(`${e(title)}<br><span style="font-size:14px;">${percent(weight)} of grade</span>`, student[title] === null ? "Not scored yet" : `${e(student[title])} out of ${e(max_score)}`))
           .join("")}
         </table>
-        <p style="margin:0 0 24px;color:#625b65;font-size:14px;">A score of 0 may mean the work has not been scored yet.</p>
-        <p style="margin:0;">If you have questions about your grades, please contact your instructor.</p>
+${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px;">This grade is incomplete. Work that is not scored yet is left out, so the grade can still change.</p>\n` : ""}        <p style="margin:0;">If you have questions about your grades, please contact your instructor.</p>
         <p style="margin:20px 0 0;"><strong>${e(teacher)}</strong><br>Instructor</p>
       </td>
     </tr>
@@ -64,6 +66,6 @@ export function gradeEmail({ student, assessments, section, subjectName, teacher
     to: student.email,
     subject: `Grades for ${section.subject_code} - ${section.section_code}`,
     html,
-    text: `Grades for ${name}: ${student.percentage}% (GWA: ${student.gwa})`,
+    text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (GWA: ${student.gwa})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}`,
   };
 }

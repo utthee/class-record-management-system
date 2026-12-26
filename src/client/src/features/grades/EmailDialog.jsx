@@ -7,12 +7,13 @@ import Dialog from "../../components/ui/Dialog";
 import { FormError } from "../../components/ui/Field";
 import { gradeEmail } from "../../lib/gradeEmail";
 import { loadReport } from "../../lib/gradeReport";
+import { countOf } from "../../lib/gradeWarnings";
+import WarningList from "./WarningList";
 
 const BATCH_SIZE = 50; // the most Flask accepts at once
-const countOf = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
 /** Confirms, then sends. `students` are the rows from the grades table. */
-export default function EmailDialog({ section, details, students, hasZero, onClose }) {
+export default function EmailDialog({ section, details, students, warnings, onClose }) {
   const { user } = useSession();
   const [sentIds, setSentIds] = useState([]);
   const [isSending, setIsSending] = useState(false);
@@ -20,7 +21,6 @@ export default function EmailDialog({ section, details, students, hasZero, onClo
 
   const withEmail = students.filter(({ email }) => email);
   const waiting = withEmail.filter(({ student_id }) => !sentIds.includes(student_id));
-  const withZero = withEmail.filter(hasZero).length;
   const isSingle = students.length === 1;
   const [first] = students;
 
@@ -66,17 +66,12 @@ export default function EmailDialog({ section, details, students, hasZero, onClo
       footer={
         <>
           <Button onClick={onClose} disabled={isSending}>Cancel</Button>
-          <Button variant="primary" onClick={send} disabled={isSending || waiting.length === 0}>{isSending ? "Sending…" : "Send"}</Button>
+          <Button variant="primary" onClick={send} disabled={isSending || waiting.length === 0}>{isSending ? "Sending…" : warnings.length > 0 ? "Send anyway" : "Send"}</Button>
         </>
       }
     >
       <div className="mt-4 space-y-3 empty:hidden">
-        {withZero > 0 && (
-          <p className="rounded-xl bg-warn-tint px-4 py-3 text-warn">
-            {isSingle ? "This student has" : `${countOf(withZero)} ${withZero === 1 ? "has" : "have"}`} at least one score of 0. That
-            may mean the work has not been scored yet.
-          </p>
-        )}
+        <WarningList warnings={warnings} />
         {withEmail.length < students.length && !isSingle && (
           <p className="rounded-xl bg-warn-tint px-4 py-3 text-warn">{countOf(students.length - withEmail.length)} without an email address will be skipped.</p>
         )}

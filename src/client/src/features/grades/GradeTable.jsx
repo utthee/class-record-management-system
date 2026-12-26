@@ -8,14 +8,16 @@ import ScoreCell from "./ScoreCell";
 import { rangeOf } from "./useGridSelection";
 
 function Totals({ book, studentId }) {
-  const { percentage, gwa, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
+  const { percentage, gwa, isIncomplete, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
+  const label = percentage === null ? "No percentage yet" : `Percentage ${percentage}`;
   const style = "tabular border-b border-line bg-ground px-3 text-right text-lg lg:sticky";
   return (
     <>
-      <td role="gridcell" aria-label={`Percentage ${percentage}${isPending ? ", not final" : ""}`} className={cn(style, "font-bold lg:right-19 lg:border-l", isPending && "text-ink-soft")}>
-        {percentage}%
+      <td role="gridcell" aria-label={`${label}${isIncomplete ? ", incomplete" : ""}${isPending ? ", not final" : ""}`} className={cn(style, "font-bold lg:right-19 lg:border-l", isPending && "text-ink-soft")}>
+        <span className="block leading-tight">{percentage === null ? "–" : `${percentage}%`}</span>
+        {isIncomplete && <span className="block text-xs font-semibold text-warn">Incomplete</span>}
       </td>
-      <td role="gridcell" aria-label={`GWA ${gwa}`} className={cn(style, "font-semibold lg:right-0", isPending && "text-ink-soft")}>{gwa}</td>
+      <td role="gridcell" aria-label={gwa === null ? "No GWA yet" : `GWA ${gwa}`} className={cn(style, "font-semibold lg:right-0", isPending && "text-ink-soft")}>{gwa ?? "–"}</td>
     </>
   );
 }

@@ -3,6 +3,11 @@ import { createPortal } from "react-dom";
 
 const ROWS_PER_PAGE = 20;
 
+function remarksFor({ gwa, missing }) {
+  if (missing.length > 0) return "Incomplete";
+  return Number(gwa) <= 3 ? "Passing" : "Failed";
+}
+
 /**
  * The Report of Grades. It is only on the page while printing: it opens the
  * print window, then calls onDone. The rest of the app is hidden on paper.
@@ -53,9 +58,9 @@ export default function PrintReport({ section, subjectName, students, teacher, o
                   <td className={cell}>{start + row + 1}</td>
                   <td className={`${cell} whitespace-nowrap`}>{student.student_id}</td>
                   <td className={cell}>{`${student.last_name}, ${student.first_name}`.toUpperCase()}</td>
-                  <td className={cell}>{student.percentage}</td>
-                  <td className={cell}>{student.gwa}</td>
-                  <td className={cell}>{Number(student.gwa) <= 3 ? "Passing" : "Failed"}</td>
+                  <td className={cell}>{student.percentage ?? "-"}</td>
+                  <td className={cell}>{student.gwa ?? "-"}</td>
+                  <td className={cell}>{remarksFor(student)}</td>
                 </tr>
               ))}
             </tbody>
@@ -63,6 +68,9 @@ export default function PrintReport({ section, subjectName, students, teacher, o
           {index === pages.length - 1 && (
             <div className="break-inside-avoid">
               <p className="mt-3">***** NOTHING FOLLOWS *****</p>
+              {students.some(({ missing }) => missing.length > 0) && (
+                <p className="mt-2 text-[9pt]">Incomplete: some work is not scored yet and is left out of the grade.</p>
+              )}
               <table className="mt-6 w-full border-collapse">
                 <tbody>
                   <tr>{["Date received", "Department", "College/School", "Registrar"].map((title) => <th key={title} className={`${cell} w-1/4`}>{title}</th>)}</tr>

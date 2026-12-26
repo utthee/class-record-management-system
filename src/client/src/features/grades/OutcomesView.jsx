@@ -56,7 +56,7 @@ export default function OutcomesView({ section, details }) {
               <div aria-hidden="true" className="mt-3 h-3 rounded-full bg-ground">
                 <div className="h-full rounded-full bg-(--cover)" style={{ width: `${Math.min(100, attainment)}%` }} />
               </div>
-              <p className="mt-2 text-ink-soft">{reached} of {data[0].total_students} students reached the target. Class average {format(average)}.</p>
+              <p className="mt-2 text-ink-soft">{reached} of {data[0].total_students} students reached the target. {average === null ? "Nothing is scored yet." : `Class average ${format(average)}.`}</p>
             </li>
           ))}
         </ul>
@@ -76,15 +76,15 @@ export default function OutcomesView({ section, details }) {
               <tr key={student.student_id}>
                 <th scope="row" className={cn(name, "bg-sheet font-medium")}>{student.last_name}, {student.first_name}</th>
                 {outcomes.map(({ code }) => {
-                  const result = student.clo_info.find((o) => o.learning_outcome_code === code)?.average_normalized;
-                  return <td key={code} className={cn(cell, result < target && "text-ink-soft")}>{result === undefined ? "No result" : format(result)}</td>;
+                  const result = student.clo_info.find((o) => o.learning_outcome_code === code)?.average_normalized ?? null;
+                  return <td key={code} className={cn(cell, (result === null || result < target) && "text-ink-soft")}>{result === null ? "No result" : format(result)}</td>;
                 })}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="px-4 pt-3 text-ink-soft sm:px-0">Work that is not scored yet counts as 0 here.</p>
+      <p className="px-4 pt-3 text-ink-soft sm:px-0">Work that is not scored yet is left out.</p>
     </div>
   );
 }

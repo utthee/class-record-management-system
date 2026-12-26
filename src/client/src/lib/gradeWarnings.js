@@ -1,0 +1,16 @@
+import { totalWeight } from "./assessments.js";
+
+export const countOf = (count) => `${count} ${count === 1 ? "student" : "students"}`;
+
+/** What to confirm before printing or emailing. Returns a list of sentences. */
+export function gradeWarnings({ assessments, incomplete }) {
+  const total = totalWeight(assessments);
+  const warnings = [];
+  if (total !== 100) {
+    warnings.push(`Weights add up to ${total}%, not 100%, so these percentages are too ${total < 100 ? "low" : "high"}.`);
+  }
+  if (incomplete > 0) {
+    warnings.push(`${countOf(incomplete)} ${incomplete === 1 ? "has" : "have"} work that is not scored yet. Their grade will be marked Incomplete.`);
+  }
+  return warnings;
+}

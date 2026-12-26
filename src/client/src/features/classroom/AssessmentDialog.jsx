@@ -96,8 +96,7 @@ export default function AssessmentDialog({ section, item, assessments, learningO
       </div>
       {changesGrades && (
         <p role="status" className="rounded-xl bg-warn-tint px-4 py-3 text-warn">
-          Grades on screen will use the new values right away. The percentage stored in the database is not updated until a
-          score is saved again.
+          Every student's percentage and GWA will be recalculated with the new values.
         </p>
       )}
       <TextField label="Benchmark" inputMode="decimal" suffix="%" hint="The passing mark for this assessment" {...field("benchmark")} />

@@ -13,6 +13,7 @@ import { groupByType } from "../../lib/assessments";
 import { classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { loadReport } from "../../lib/gradeReport";
+import { gradeWarnings } from "../../lib/gradeWarnings";
 import { ScoreBook } from "../../lib/scoreBook";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
@@ -22,6 +23,7 @@ import EmailDialog from "./EmailDialog";
 import GradeTable from "./GradeTable";
 import LeaveGuard from "./LeaveGuard";
 import OutcomesView from "./OutcomesView";
+import PrintDialog from "./PrintDialog";
 import PrintReport from "./PrintReport";
 import SaveStatus from "./SaveStatus";
 import UnsavedList from "./UnsavedList";
@@ -56,6 +58,7 @@ function Gradebook({ section, details, assessments, students, book }) {
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
   const [report, setReport] = useState(null);
+  const [printWarnings, setPrintWarnings] = useState(null);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [pendingClear, setPendingClear] = useState(null);
@@ -120,17 +123,25 @@ function Gradebook({ section, details, assessments, students, book }) {
     else action();
   };
 
-  const print = whenSaved("print", async () => {
+  const warningsFor = (list) =>
+    gradeWarnings({ assessments, incomplete: list.filter(({ student_id }) => book.getRow(student_id).isIncomplete).length });
+
+  const openReport = async () => {
+    setPrintWarnings(null);
     try {
       setReport((await loadReport(section)).students);
     } catch (error) {
       toast.error(error.message);
     }
+  };
+  const print = whenSaved("print", () => {
+    const warnings = warningsFor(students);
+    if (warnings.length > 0) setPrintWarnings(warnings);
+    else openReport();
   });
   const finishPrint = useCallback(() => setReport(null), []);
   const emailTo = (list) => whenSaved("email grades", () => setRecipients(list))();
   const emailAll = () => emailTo(students);
-  const hasZero = ({ student_id }) => assessments.some(({ title }) => book.getCell(student_id, title).text === "0");
 
   return (
     <div className="px-0 py-4 sm:px-6 sm:py-6">
@@ -192,14 +203,14 @@ function Gradebook({ section, details, assessments, students, book }) {
             />
           )}
         </div>
-        <p className="px-4 pt-3 text-ink-soft sm:px-0">A score of 0 may mean the work has not been scored yet.</p>
+        <p className="px-4 pt-3 text-ink-soft sm:px-0">Work that is not scored yet (–) is left out of the grade. Enter 0 for work that was never submitted.</p>
       </div>
 
       <Dialog
         open={pendingClear !== null}
         onClose={() => setPendingClear(null)}
         title={`Clear ${pendingClear?.length} scores?`}
-        description="They will be saved as 0. You can undo this right after."
+        description="They will count as not scored yet and be left out of the grade. You can undo this right after."
         footer={
           <>
             <Button onClick={() => setPendingClear(null)}>Keep scores</Button>
@@ -224,7 +235,8 @@ function Gradebook({ section, details, assessments, students, book }) {
       >
         <UnsavedList items={book.getUnsaved()} nameOf={nameOf} />
       </Dialog>
-      {recipients && <EmailDialog section={section} details={details} students={recipients} hasZero={hasZero} onClose={() => setRecipients(null)} />}
+      {recipients && <EmailDialog section={section} details={details} students={recipients} warnings={warningsFor(recipients)} onClose={() => setRecipients(null)} />}
+      {printWarnings && <PrintDialog warnings={printWarnings} onPrint={openReport} onClose={() => setPrintWarnings(null)} />}
       {report && <PrintReport section={section} subjectName={details.subject_name} students={report} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
     </div>

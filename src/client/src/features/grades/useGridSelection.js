@@ -77,7 +77,7 @@ export function useGridSelection({ rowCount, colCount, readText, onCommit, onCha
     };
 
     const clear = () => {
-      const cells = cellsIn(rangeOf(selRef.current), () => "").filter(({ row, col }) => !["", "0"].includes(options.current.readText(row, col)));
+      const cells = cellsIn(rangeOf(selRef.current), () => "").filter(({ row, col }) => options.current.readText(row, col) !== "");
       if (cells.length > 0) options.current.onChangeMany("clear", cells);
     };
 

@@ -1,4 +1,4 @@
-import { computeRow, parseScore } from "./grades.js";
+import { parseScore } from "./grades.js";
 
 const SAVED_NOTICE_MS = 2000;
 const keyOf = (studentId, title) => `${studentId}\n${title}`;
@@ -7,17 +7,17 @@ const toText = (value) => (value === null || value === undefined ? "" : String(v
 /**
  * Keeps every score on screen and saves the ones that change.
  *
- * - Scores of one student are saved one at a time, so an older save can never
- *   overwrite a newer percentage.
- * - The percentage sent with a score only uses scores the server has already
- *   accepted, plus the one being sent.
+ * - Flask computes every percentage and GWA. The ones here are its last answers.
+ * - Scores of one student are saved one at a time, so an older answer can never
+ *   replace a newer one.
  * - Invalid and failed scores stay on screen until they are fixed or retried.
  */
 export class ScoreBook {
   #assessments;
   #save;
   #limit;
-  #saved = new Map(); // student id -> { [title]: score }
+  #saved = new Map(); // student id -> { [title]: score }, null when not scored
+  #grades = new Map(); // student id -> { percentage, gwa, isIncomplete }
   #edits = new Map(); // cell key -> { studentId, title, text, value, status, message }
   #busy = new Map(); // student id -> title being saved
   #unsure = new Set(); // failed cells: the server may still have stored them
@@ -32,8 +32,9 @@ export class ScoreBook {
     this.#save = save;
     this.#limit = limit;
     for (const row of rows) {
-      const scores = Object.fromEntries(Object.keys(assessments).map((title) => [title, row[title] ?? 0]));
+      const scores = Object.fromEntries(Object.keys(assessments).map((title) => [title, row[title] ?? null]));
       this.#saved.set(row.student_id, scores);
+      this.#setGrade(row.student_id, row);
     }
   }
 
@@ -62,18 +63,14 @@ export class ScoreBook {
     return this.#cellViews.get(key);
   }
 
-  /** { percentage, gwa, isPending }. Failed and invalid scores are not counted. */
+  /**
+   * { percentage, gwa, isIncomplete, isPending }. The grade is null if nothing is
+   * scored. isPending means a change is not saved, so it is not counted yet.
+   */
   getRow(studentId) {
     if (!this.#rowViews.has(studentId)) {
-      const scores = { ...this.#saved.get(studentId) };
-      let isPending = false;
-      for (const edit of this.#edits.values()) {
-        if (edit.studentId !== studentId || edit.status === "saved") continue;
-        isPending = true;
-        if (edit.status === "waiting" || edit.status === "saving") scores[edit.title] = edit.value;
-      }
-      const { percentage, gwa } = computeRow(scores, this.#assessments);
-      this.#rowViews.set(studentId, { percentage, gwa, isPending });
+      const isPending = [...this.#edits.values()].some((edit) => edit.studentId === studentId && edit.status !== "saved");
+      this.#rowViews.set(studentId, { ...this.#grades.get(studentId), isPending });
     }
     return this.#rowViews.get(studentId);
   }
@@ -125,6 +122,10 @@ export class ScoreBook {
     }
   }
 
+  #setGrade(studentId, { percentage, gwa, missing }) {
+    this.#grades.set(studentId, { percentage, gwa, isIncomplete: missing.length > 0 });
+  }
+
   #lastGoodText(studentId, title) {
     const edit = this.#edits.get(keyOf(studentId, title));
     const isGood = edit && edit.status !== "invalid";
@@ -139,8 +140,7 @@ export class ScoreBook {
       return;
     }
 
-    // The database stores a blank as 0, so clearing a 0 changes nothing
-    const isSame = (value ?? 0) === (this.#saved.get(studentId)[title] ?? 0);
+    const isSame = value === this.#saved.get(studentId)[title];
     const isBeingSaved = this.#busy.get(studentId) === title;
     if (isSame && !isBeingSaved && !this.#unsure.has(key)) this.#deleteEdit(key, studentId);
     else this.#setEdit(key, { studentId, title, text: toText(value), value, status: "waiting" });
@@ -175,11 +175,11 @@ export class ScoreBook {
     this.#busy.set(studentId, title);
     this.#publish();
 
-    const { percentage } = computeRow({ ...this.#saved.get(studentId), [title]: value }, this.#assessments);
     let error = null;
     try {
-      await this.#save({ student_id: studentId, asmtId: title, asmtScore: value, percentage });
-      this.#saved.get(studentId)[title] = value ?? 0;
+      const saved = await this.#save({ student_id: studentId, asmtId: title, asmtScore: value });
+      this.#saved.get(studentId)[title] = saved.score;
+      this.#setGrade(studentId, saved);
       this.#unsure.delete(key);
     } catch (e) {
       error = e;
@@ -193,7 +193,7 @@ export class ScoreBook {
       if (error) {
         this.#setEdit(key, { ...edit, status: "failed", message: error.message });
       } else {
-        const done = { ...edit, text: toText(value ?? 0), status: "saved" };
+        const done = { ...edit, text: toText(this.#saved.get(studentId)[title]), status: "saved" };
         this.#setEdit(key, done);
         setTimeout(() => {
           if (this.#edits.get(key) !== done) return;

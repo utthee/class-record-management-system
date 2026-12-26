@@ -20,3 +20,11 @@ test("counts averages, students who reached the target, and attainment", () => {
 test("a class without results has no outcomes", () => {
   assert.deepEqual(summarizeOutcomes([], 60), []);
 });
+
+test("students without any scored work have no result", () => {
+  const students = [student({ 1: 80, 2: null }), student({ 1: null, 2: null })];
+  assert.deepEqual(summarizeOutcomes(students, 60), [
+    { code: 1, average: 80, reached: 1, attainment: 25 },
+    { code: 2, average: null, reached: 0, attainment: 0 },
+  ]);
+});
