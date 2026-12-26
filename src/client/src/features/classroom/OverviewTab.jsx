@@ -1,0 +1,92 @@
+import { api } from "../../api/client";
+import { ErrorState, Skeleton } from "../../components/ui/States";
+import { groupByType } from "../../lib/assessments";
+import { classUrl, termLabel } from "../../lib/classes";
+import { useApi } from "../../lib/useApi";
+import { useClass } from "./useClass";
+
+/** Rows of { label, count } as simple horizontal bars. */
+function BarList({ title, rows }) {
+  const max = Math.max(1, ...rows.map(({ count }) => count));
+  return (
+    <section>
+      <h2 className="text-xl font-bold">{title}</h2>
+      <dl className="mt-4 space-y-3">
+        {rows.map(({ label, count }) => (
+          <div key={label} className="grid grid-cols-[7.5rem_minmax(0,1fr)_1.5rem] items-center gap-3">
+            <dt className="truncate">{label}</dt>
+            <dd aria-hidden="true" className="h-4 rounded-full bg-ground">
+              <div className="h-full rounded-full bg-(--cover)" style={{ width: `${(count / max) * 100}%` }} />
+            </dd>
+            <dd className="tabular text-right font-semibold">{count}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export default function OverviewTab() {
+  const { section, details } = useClass();
+  const { data, error, isLoading, reload } = useApi(classUrl(section, "overview"), () =>
+    api.get("/api/section/assessments", section),
+  );
+
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+
+  const facts = [
+    ["Subject", details.subject_name],
+    ["Subject code", section.subject_code],
+    ["Section", section.section_code],
+    ["Term", termLabel(section)],
+  ];
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-5 py-8 sm:px-10 sm:py-10 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section>
+        <h2 className="text-xl font-bold">Learning outcomes</h2>
+        <ul className="mt-2 divide-y divide-line">
+          {details.learning_outcomes.map((outcome, index) => (
+            <li key={index} className="flex gap-4 py-4">
+              <span className="grid h-8 w-12 shrink-0 place-items-center rounded-lg bg-(--cover) text-sm font-bold text-white">LO{index + 1}</span>
+              <span className="max-w-prose pt-0.5 text-lg">{outcome}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="space-y-12">
+        <section>
+          <h2 className="text-xl font-bold">Class details</h2>
+          <dl className="mt-4 space-y-3">
+            {facts.map(([label, value]) => (
+              <div key={label} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
+                <dt className="text-ink-soft">{label}</dt>
+                <dd className="font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        {isLoading ? (
+          <Skeleton count={2} className="h-44" label="Loading assessments" />
+        ) : (
+          data.assessments.length > 0 && (
+            <>
+              <BarList
+                title="Assessments per learning outcome"
+                rows={data.learning_outcomes.map(({ code }) => ({
+                  label: `LO${code}`,
+                  count: data.assessments.filter(({ linked_outcomes }) => linked_outcomes?.includes(code)).length,
+                }))}
+              />
+              <BarList
+                title="Assessments by type"
+                rows={groupByType(data.assessments).map(({ plural, items }) => ({ label: plural, count: items.length }))}
+              />
+            </>
+          )
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,87 @@
+import { EllipsisVertical, FileUp, Pencil, SearchX, UserMinus, UserPlus, UsersRound } from "lucide-react";
+import { useState } from "react";
+import { api } from "../../api/client";
+import { useSession } from "../../app/sessionContext";
+import Avatar from "../../components/ui/Avatar";
+import Button, { IconButton } from "../../components/ui/Button";
+import Menu from "../../components/ui/Menu";
+import SearchField from "../../components/ui/SearchField";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { classUrl } from "../../lib/classes";
+import { matchesStudent, sortStudents } from "../../lib/students";
+import { useApi } from "../../lib/useApi";
+import { useClass } from "./useClass";
+
+const heading = "border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)";
+
+export default function PeopleTab({ onEnroll, onImport, onEdit, onUnenroll }) {
+  const { section } = useClass();
+  const { user } = useSession();
+  const [search, setSearch] = useState("");
+  const { data, error, isLoading, reload } = useApi(classUrl(section, "people"), async () => {
+    const { students } = await api.get("/api/students", section);
+    return sortStudents(students);
+  });
+
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+
+  const [firstName, ...rest] = user.name.split(" ");
+  const shown = data?.filter((student) => matchesStudent(student, search)) ?? [];
+  return (
+    <div className="mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-8">
+      <section>
+        <h2 className={heading}>Teacher</h2>
+        <div className="flex items-center gap-4 py-4">
+          <Avatar firstName={firstName} lastName={rest.at(-1)} className="size-12 text-base" />
+          <span className="text-lg font-semibold">{user.name}</span>
+        </div>
+      </section>
+
+      <section className="mt-6">
+        <div className="flex items-end justify-between">
+          <h2 className={`${heading} flex-1`}>
+            Students {data && <span className="text-lg font-semibold text-ink-soft">{data.length}</span>}
+          </h2>
+        </div>
+        {isLoading && <div className="mt-4 space-y-3"><Skeleton count={6} className="h-14" label="Loading students" /></div>}
+        {data && (
+          <div className="mt-5 flex flex-col gap-3 md:flex-row">
+            {data.length > 0 && <SearchField label="Search students" value={search} onChange={setSearch} className="md:w-80" />}
+            <div className="flex gap-3 md:ml-auto">
+              <Button icon={FileUp} onClick={onImport} className="flex-1">Import CSV</Button>
+              <Button variant="primary" icon={UserPlus} onClick={onEnroll} className="flex-1">Add student</Button>
+            </div>
+          </div>
+        )}
+        {data?.length === 0 && <EmptyState icon={UsersRound} title="No students yet" text="Add students one at a time, or import a CSV file of student IDs." />}
+        {data?.length > 0 && shown.length === 0 && <EmptyState icon={SearchX} title="No matches" text={`No student in this class matches “${search}”.`} />}
+
+        <ul className="mt-3 divide-y divide-line">
+          {shown.map((student) => {
+            const name = `${student.first_name} ${student.last_name}`;
+            return (
+              <li key={student.student_id} className="flex items-center gap-4 py-3">
+                <Avatar firstName={student.first_name} lastName={student.last_name} className="size-12 text-base" />
+                <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.1fr)_9rem_minmax(0,1.3fr)] md:items-center md:gap-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-lg font-semibold">{student.last_name}, {student.first_name}</p>
+                    <p className="tabular text-ink-soft">{student.student_id}</p>
+                  </div>
+                  <p className="hidden text-ink-soft md:block">{student.program_code}, year {student.year_level}</p>
+                  <p className="truncate text-ink-soft">{student.email}</p>
+                </div>
+                <Menu
+                  trigger={<IconButton icon={EllipsisVertical} label={`Options for ${name}`} />}
+                  items={[
+                    { label: "Edit details", icon: Pencil, onSelect: () => onEdit(student) },
+                    { label: "Remove from class", icon: UserMinus, onSelect: () => onUnenroll(student), danger: true },
+                  ]}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
