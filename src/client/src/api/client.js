@@ -7,13 +7,6 @@ export class ApiError extends Error {
   }
 }
 
-let send = (url, options) => fetch(url, options);
-
-/** Replace the network, so the preview can run on made-up data. */
-export function setTransport(transport) {
-  send = transport;
-}
-
 async function request(method, path, { query, body } = {}) {
   const url = query ? `${path}?${new URLSearchParams(query)}` : path;
   const isFile = body instanceof FormData;
@@ -26,7 +19,7 @@ async function request(method, path, { query, body } = {}) {
 
   let response;
   try {
-    response = await send(url, options);
+    response = await fetch(url, options);
   } catch {
     throw new ApiError("Could not reach the server. Check your connection.", 0);
   }
