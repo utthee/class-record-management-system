@@ -102,7 +102,7 @@ def update_class_record(
 
         cursor.execute(
             "UPDATE takes SET "
-            "score = %s "
+            "score = %s, needs_review = false "
             "WHERE "
             "section_code = %s AND "
             "subject_code = %s AND "
@@ -110,8 +110,7 @@ def update_class_record(
             "semester = %s AND "
             "student_id = %s AND "
             "title = %s",
-            # A cleared cell counts as zero, same as in the grade computation
-            (asmt_score or 0, *section, student_id, asmt_title)
+            (asmt_score, *section, student_id, asmt_title)
         )
         if cursor.rowcount == 0:
             raise ApiError("Student or assessment not found in this section.", 404)

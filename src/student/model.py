@@ -53,9 +53,9 @@ def unenroll_student(student_id, sec_code, subject_code, a_year, sem):
 
 #Add student to current section
 #Will not add student to the student Table
-def enroll_student(student_id, section_code, subject_code, a_year, sem, grade=0):
+def enroll_student(student_id, section_code, subject_code, a_year, sem):
   try:
-    enroll_by_import([student_id], section_code, subject_code, a_year, sem, grade)
+    enroll_by_import([student_id], section_code, subject_code, a_year, sem)
   except ForeignKeyViolation:
     raise ApiError(f"Student {student_id} does not exist in the database.", 404)
   except UniqueViolation:
@@ -135,11 +135,12 @@ def get_student_by_id(student_id):
 
 #students are list of student IDs
 #The list of student IDs are from the filtering of viable_students function
-def enroll_by_import(students, section_code, subject_code, a_year, sem, grade=0):
+#A new student has no scores yet, so there is no grade to save
+def enroll_by_import(students, section_code, subject_code, a_year, sem):
   with db_cursor() as cursor:
     cursor.executemany(
-      "INSERT INTO enrolls (student_id, section_code, subject_code, academic_year, semester, grade) VALUES (%s, %s, %s, %s, %s, %s)",
-      [(student, section_code, subject_code, a_year, sem, grade) for student in students]
+      "INSERT INTO enrolls (student_id, section_code, subject_code, academic_year, semester) VALUES (%s, %s, %s, %s, %s)",
+      [(student, section_code, subject_code, a_year, sem) for student in students]
     )
 
 # Check viable and non-viable students

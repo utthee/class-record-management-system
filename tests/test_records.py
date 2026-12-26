@@ -34,10 +34,24 @@ def test_class_record_without_assessments(teacher):
     }
 
 
-def test_cleared_score_is_saved_as_zero(teacher):
+def test_missing_and_zero_are_different(teacher):
+    def save(score):
+        body = {**CS101, "asmtId": "Midterm Exam", "asmtScore": score, "percentage": "0.00", "student_id": "2099-0001"}
+        assert teacher.put("/api/v2/class_record", json=body).status_code == 200
+        shown = teacher.get("/api/class_record", query_string=CS101).json["class_records"][0]["Midterm Exam"]
+        return shown, one("SELECT score, needs_review FROM takes")
+
     teacher.post("/api/section/assessments/add", json=assessment())
-    body = {**CS101, "asmtId": "Midterm Exam", "asmtScore": None, "percentage": "0.00", "student_id": "2099-0001"}
-    assert teacher.put("/api/v2/class_record", json=body).status_code == 200
+    assert one("SELECT score, needs_review FROM takes") == (None, False)  # new cells start empty
+    assert save(0) == (0, (0, False))
+    assert save(None) == (None, (None, False))
+
+
+def test_new_students_start_without_scores(teacher):
+    teacher.post("/api/section/assessments/add", json=assessment())
+    teacher.post("/api/add/student", query_string=CS101, json={"student_id": "2099-0002"})
+    assert one("SELECT score FROM takes WHERE student_id = '2099-0002'") == (None,)
+    assert one("SELECT grade FROM enrolls WHERE student_id = '2099-0002'") == (None,)
 
 
 def test_saving_an_unknown_assessment_is_an_error(teacher):

@@ -100,7 +100,9 @@ CREATE TABLE public.assessment (
     benchmark real NOT NULL,
     description character varying(128) NOT NULL,
     type character varying(50) NOT NULL,
-    weight real NOT NULL
+    weight real NOT NULL,
+    CONSTRAINT assessment_values_check
+        CHECK (max_score > 0 AND weight > 0 AND weight <= 1 AND benchmark > 0 AND benchmark <= 1)
 );
 
 --
@@ -142,7 +144,7 @@ CREATE TABLE public.enrolls (
     subject_code character varying(10) NOT NULL,
     academic_year character varying(9) NOT NULL,
     semester integer NOT NULL,
-    grade double precision NOT NULL
+    grade double precision
 );
 
 --
@@ -220,7 +222,10 @@ CREATE TABLE public.takes (
     academic_year character varying(20) NOT NULL,
     semester integer NOT NULL,
     subject_code character varying(10) NOT NULL,
-    score real DEFAULT 0 NOT NULL
+    score real,
+    needs_review boolean DEFAULT false NOT NULL,
+    CONSTRAINT takes_score_check CHECK (score >= 0 AND score < 'Infinity'),
+    CONSTRAINT takes_needs_review_check CHECK (NOT needs_review OR (score IS NOT NULL AND score = 0))
 );
 
 --
