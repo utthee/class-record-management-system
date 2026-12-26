@@ -1,33 +1,31 @@
-import { BookOpen, Copy, EllipsisVertical, LayoutGrid, List, Pencil, Plus, UsersRound } from "lucide-react";
+import { BookOpen, EllipsisVertical, LayoutGrid, List, Plus, Trash2, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../../app/sessionContext";
 import Button, { IconButton } from "../../components/ui/Button";
 import Menu from "../../components/ui/Menu";
+import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import Weave from "../../components/ui/Weave";
 import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
-import DuplicateDialog from "../classroom/DuplicateDialog";
 import SetupNotice from "../classroom/SetupNotice";
+import { useClassMenu } from "../classroom/useClassMenu";
 
 const students = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
 const NeedsSetup = () => <span className="rounded-full bg-warn-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-warn">Needs setup</span>;
 
-function ClassMenu({ item, className, onEdit, onDuplicate }) {
+function ClassMenu({ item, className, itemsFor }) {
   return (
     <Menu
       trigger={<IconButton icon={EllipsisVertical} label={`Options for ${item.subject_name}`} className={className} />}
-      items={[
-        { label: "Edit class", icon: Pencil, onSelect: onEdit },
-        { label: "Duplicate class", icon: Copy, onSelect: onDuplicate },
-      ]}
+      items={itemsFor(item)}
     />
   );
 }
 
-function ClassCard({ item, ...actions }) {
+function ClassCard({ item, itemsFor }) {
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-line bg-sheet transition-colors focus-within:border-line-strong hover:border-line-strong">
       <div className="flex h-32 text-white" style={{ background: item.cover.base }}>
@@ -40,7 +38,7 @@ function ClassCard({ item, ...actions }) {
       <div className="flex flex-1 flex-col px-5 pt-4 pb-3">
         <h3 className="text-xl leading-snug font-bold">
           {/* The whole card opens the class */}
-          <Link to={classUrl(item)} className="line-clamp-2 outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-maroon">
+          <Link to={classUrl(item)} className="line-clamp-2 outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-focus">
             {item.subject_name}
           </Link>
         </h3>
@@ -48,14 +46,14 @@ function ClassCard({ item, ...actions }) {
           <UsersRound size={20} aria-hidden="true" />
           {students(item.student_count)}
           {item.needs_setup && <NeedsSetup />}
-          <ClassMenu item={item} {...actions} className="relative z-10 -mr-2 ml-auto text-ink" />
+          <ClassMenu item={item} itemsFor={itemsFor} className="relative z-10 -mr-2 ml-auto text-ink" />
         </div>
       </div>
     </article>
   );
 }
 
-function ClassRow({ item, ...actions }) {
+function ClassRow({ item, itemsFor }) {
   return (
     <article className="relative flex items-center gap-4 rounded-2xl py-2 pr-1 hover:bg-ground sm:pl-2">
       <span className="size-14 shrink-0 overflow-hidden rounded-2xl">
@@ -63,7 +61,7 @@ function ClassRow({ item, ...actions }) {
       </span>
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-lg font-semibold">
-          <Link to={classUrl(item)} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-maroon">
+          <Link to={classUrl(item)} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-focus">
             {item.subject_name}
           </Link>
         </h3>
@@ -71,7 +69,7 @@ function ClassRow({ item, ...actions }) {
       </div>
       {item.needs_setup && <NeedsSetup />}
       <span className="hidden text-ink-soft sm:block">{students(item.student_count)}</span>
-      <ClassMenu item={item} {...actions} className="relative z-10" />
+      <ClassMenu item={item} itemsFor={itemsFor} className="relative z-10" />
     </article>
   );
 }
@@ -84,8 +82,8 @@ const VIEWS = [
 export default function HomePage() {
   const { classes } = useSession();
   const navigate = useNavigate();
-  const [duplicating, setDuplicating] = useState(null);
-  const [term, setTerm] = useState("all");
+  const { itemsFor, dialog } = useClassMenu();
+  const [chosen, setTerm] = useState("all");
   const [view, setView] = useState("cards");
 
   useEffect(() => {
@@ -93,6 +91,7 @@ export default function HomePage() {
   }, []);
 
   const terms = groupClassesByTerm(classes.data ?? []);
+  const term = terms.some(({ key }) => key === chosen) ? chosen : "all"; // the last class of a term may be gone
   const shown = terms.filter(({ key }) => term === "all" || key === term);
 
   return (
@@ -125,13 +124,10 @@ export default function HomePage() {
             </div>
           )}
           <div className="mt-6 flex items-center gap-3">
-            <label className="flex min-w-0 items-center gap-3">
-              <span className="sr-only sm:not-sr-only">Term</span>
-              <select value={term} onChange={(e) => setTerm(e.target.value)} className="h-11 min-w-0 rounded-full border border-line-strong bg-sheet px-4 font-medium">
-                <option value="all">All terms</option>
-                {terms.map(({ key }) => <option key={key}>{key}</option>)}
-              </select>
-            </label>
+            <div className="flex min-w-0 items-center gap-3">
+              <label htmlFor="term" className="sr-only sm:not-sr-only">Term</label>
+              <Select id="term" value={term} onChange={setTerm} options={[{ value: "all", label: "All terms" }, ...terms.map(({ key }) => key)]} />
+            </div>
             <div role="group" aria-label="Layout" className="ml-auto flex rounded-full bg-ground p-1">
               {VIEWS.map(({ id, label, icon }) => (
                 <IconButton
@@ -152,14 +148,20 @@ export default function HomePage() {
               <div className={view === "cards" ? "grid gap-6 sm:grid-cols-2 xl:grid-cols-3" : "divide-y divide-line"}>
                 {items.map((item) => {
                   const Item = view === "cards" ? ClassCard : ClassRow;
-                  return <Item key={classUrl(item)} item={item} onEdit={() => navigate(classUrl(item, "edit"))} onDuplicate={() => setDuplicating(item)} />;
+                  return <Item key={classUrl(item)} item={item} itemsFor={itemsFor} />;
                 })}
               </div>
             </section>
           ))}
         </>
       )}
-      {duplicating && <DuplicateDialog item={duplicating} onClose={() => setDuplicating(null)} />}
+      {classes.data && (
+        <Link to="/classes/deleted" className="mt-12 -ml-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-ink-soft hover:bg-hover hover:text-ink">
+          <Trash2 size={20} aria-hidden="true" />
+          Deleted classes
+        </Link>
+      )}
+      {dialog}
     </div>
   );
 }

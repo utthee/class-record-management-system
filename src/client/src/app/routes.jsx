@@ -6,6 +6,7 @@ import ProgramPage from "../features/admin/ProgramPage";
 import ProgramsTab from "../features/admin/ProgramsTab";
 import SharedStudentsTab from "../features/admin/SharedStudentsTab";
 import TeachersTab from "../features/admin/TeachersTab";
+import DeletedClassesPage from "../features/classroom/DeletedClassesPage";
 import ClassFormPage from "../features/classroom/ClassFormPage";
 import ClassLayout from "../features/classroom/ClassLayout";
 import ClassworkTab from "../features/classroom/ClassworkTab";
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
           { path: "log", element: <LogTab /> },
         ],
       },
+      { path: "classes/deleted", element: <DeletedClassesPage /> },
       { path: "classes/new", element: <ClassFormPage /> },
       { path: "classes/:year/:semester/:section/:subject/edit", element: <ClassFormPage /> },
       {

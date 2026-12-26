@@ -37,6 +37,9 @@ export function classUrl(item, tab = "grades") {
   return `/classes/${parts.map(encodeURIComponent).join("/")}/${tab}`;
 }
 
+/** Only the four values that identify a class, as the API expects them. */
+export const sectionOf = ({ academic_year, semester, section_code, subject_code }) => ({ academic_year, semester, section_code, subject_code });
+
 /** Turn the address back into the values the API expects. */
 export function classFromParams({ year, semester, section, subject }) {
   return {

@@ -8,6 +8,8 @@ const TITLES = {
   change_role: "Changed the role of",
   change_details: "Changed the details of",
   correct_student: "Corrected student",
+  delete_class: "Deleted class",
+  restore_class: "Restored class",
   add_program: "Added program",
   rename_program: "Renamed program",
   delete_program: "Deleted program",
@@ -35,6 +37,7 @@ const FIELDS = {
   description: "Description",
   is_active: "Status",
   order: "Order",
+  class_status: "Status",
 };
 
 const show = (value) => {

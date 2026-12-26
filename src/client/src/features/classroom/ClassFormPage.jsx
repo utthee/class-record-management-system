@@ -1,19 +1,19 @@
-import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import { useLeaveGuard } from "../../app/useLeaveGuard";
-import Button, { IconButton } from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import { SelectField, TextArea, TextField } from "../../components/ui/Field";
+import { SelectField, TextField } from "../../components/ui/Field";
+import OutcomeFields from "../../components/ui/OutcomeFields";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { classFromParams, classUrl, currentTerm, SEMESTERS } from "../../lib/classes";
-import { useAddedFocus } from "../../lib/useAddedFocus";
+import { outcomeActions } from "../../lib/outcomeFields";
 import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
+import RestoreDialog from "./RestoreDialog";
 
 function validate(values, canSkipOutcomes) {
   const errors = {
@@ -36,6 +36,7 @@ function ClassForm({ original, details, years }) {
   // Flask compares these with the database, in case they changed in another tab
   const [saved, setSaved] = useState(details?.learning_outcomes ?? []);
   const [deleting, setDeleting] = useState(null); // the position of a saved outcome
+  const [deleted, setDeleted] = useState(null); // a deleted class with the same codes and term
   const now = currentTerm();
   const needsSetup = original !== null && saved.length === 0;
 
@@ -69,6 +70,10 @@ function ClassForm({ original, details, years }) {
         if (original) await api.put("/api/section", { ...original, ...body, savedOutcomes: saved });
         else await api.post("/api/section", body);
       } catch (error) {
+        if (error.code === "deleted_class") {
+          if (!original) setDeleted(section);
+          throw new FieldError("sectionCode", error.message);
+        }
         if (error.status === 500) throw new FieldError("semester", "The class could not be saved. This term may not be open yet. Try another year or semester.");
         if (error.status === 409 && error.message.endsWith("already exists!")) throw new FieldError("sectionCode", error.message);
         throw error;
@@ -80,23 +85,15 @@ function ClassForm({ original, details, years }) {
     },
   });
   const guard = useLeaveGuard(form.isDirty);
-  const { values, set, field, errors } = form;
-  const { listRef, addRef } = useAddedFocus(values.outcomes.length);
+  const { values, field, errors } = form;
+  const outcomes = outcomeActions(form);
 
-  const setOutcome = (index, text) => {
-    set("outcomes", values.outcomes.map((old, i) => (i === index ? text : old)));
-    set(`outcome${index}`, undefined);
-  };
-  const removeOutcome = (index) => {
-    set("outcomes", values.outcomes.filter((_, i) => i !== index));
-    values.outcomes.forEach((_, i) => set(`outcome${i}`, undefined));
-  };
   const deleteOutcome = async () => {
     await api.delete("/api/section/learning_outcomes", { ...original, code: deleting + 1, description: saved[deleting] });
     const without = saved.filter((_, i) => i !== deleting);
     setSaved(without);
     form.markSaved((before) => ({ ...before, outcomes: without }));
-    removeOutcome(deleting);
+    outcomes.remove(deleting);
     setDeleting(null);
     toast.success("Learning outcome deleted");
   };
@@ -117,33 +114,19 @@ function ClassForm({ original, details, years }) {
         </div>
       </FormSection>
       <FormSection title="Learning outcomes" text="Each assessment is linked to one of these.">
-        <ol ref={listRef} className="space-y-5">
-          {values.outcomes.map((text, index) => (
-            <li key={index} className="flex items-start gap-2">
-              <TextArea
-                label={`Learning outcome ${index + 1}`}
-                value={text}
-                error={errors[`outcome${index}`]}
-                onChange={(value) => setOutcome(index, value)}
-                className="flex-1"
-              />
-              {values.outcomes.length > 1 && !(index < saved.length && saved.length === 1) && (
-                <IconButton
-                  icon={X}
-                  label={`Remove learning outcome ${index + 1}`}
-                  className="mt-8"
-                  onClick={() => (index < saved.length ? setDeleting(index) : removeOutcome(index))}
-                />
-              )}
-            </li>
-          ))}
-        </ol>
-        {(values.outcomes.length === 1 || saved.length === 1) && (
-          <p className="text-ink-soft">
-            {needsSetup ? "Add at least one learning outcome to finish the setup." : `A class needs at least one learning outcome${saved.length === 1 ? ", so the only saved one can't be deleted" : ""}.`}
-          </p>
-        )}
-        <Button ref={addRef} icon={Plus} onClick={() => set("outcomes", [...values.outcomes, ""])}>Add outcome</Button>
+        <OutcomeFields
+          outcomes={values.outcomes}
+          label={(index) => `Learning outcome ${index + 1}`}
+          errors={errors}
+          onChange={outcomes.change}
+          canRemove={(index) => values.outcomes.length > 1 && !(index < saved.length && saved.length === 1)}
+          onRemove={(index) => (index < saved.length ? setDeleting(index) : outcomes.remove(index))}
+          onAdd={outcomes.add}
+          note={
+            (values.outcomes.length === 1 || saved.length === 1) &&
+            (needsSetup ? "Add at least one learning outcome to finish the setup." : `A class needs at least one learning outcome${saved.length === 1 ? ", so the only saved one can't be deleted" : ""}.`)
+          }
+        />
       </FormSection>
       {deleting !== null && (
         <ConfirmDialog
@@ -155,6 +138,7 @@ function ClassForm({ original, details, years }) {
           onClose={() => setDeleting(null)}
         />
       )}
+      {deleted && <RestoreDialog item={deleted} onRestored={guard.allow} onClose={() => setDeleted(null)} />}
       {guard.dialog}
     </FormBody>
   );

@@ -1,18 +1,22 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import { SelectField, TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
-import { classUrl, SEMESTERS } from "../../lib/classes";
+import { classUrl, sectionOf, SEMESTERS } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
-import { required, useForm } from "../../lib/useForm";
+import { FieldError, required, useForm } from "../../lib/useForm";
+import RestoreDialog from "./RestoreDialog";
 
 /** Copies a class into another section or term. Students and scores are not copied. */
 export default function DuplicateDialog({ item, onClose }) {
   const navigate = useNavigate();
   const { classes } = useSession();
   const { data: years } = useApi("years", async () => (await api.get("/api/section/academic_years")).academic_years);
+
+  const [deleted, setDeleted] = useState(null); // a deleted class with the same codes and term
 
   const form = useForm({
     initial: { section: item.section_code, year: item.academic_year, semester: item.semester, withAssessments: true },
@@ -21,16 +25,15 @@ export default function DuplicateDialog({ item, onClose }) {
       return { section: required(section, "Enter the new section") ?? (isSame ? "Change the section or the term" : undefined) };
     },
     send: async ({ section, year, semester, withAssessments }) => {
-      if ([item.section_code, item.subject_code].some((code) => code.includes("/"))) {
-        throw new Error("Classes with a / in their code can't be duplicated. Create a new class instead.");
-      }
       const copy = { academic_year: year, semester, section_code: section.trim(), subject_code: item.subject_code };
-      const address = [item.academic_year, item.semester, item.section_code, item.subject_code].map(encodeURIComponent).join("/");
       try {
-        await api.post(`/api/section/${address}/duplicate`, { ...copy, include_asmts: withAssessments });
+        await api.post("/api/section/duplicate", {
+          ...sectionOf(item), new_section_code: copy.section_code, new_academic_year: year, new_semester: semester, include_asmts: withAssessments,
+        });
       } catch (error) {
-        if (error.status !== 500) throw error;
-        throw new Error("The class could not be duplicated. This term may not be open yet. Try another year or semester.");
+        if (error.code === "deleted_class") return setDeleted(copy);
+        if (error.status === 500) throw new FieldError("semester", "The class could not be duplicated. This term may not be open yet. Try another year or semester.");
+        throw error.status === 409 && error.message.endsWith("already exists!") ? new FieldError("section", error.message) : error;
       }
       classes.reload();
       toast.success("Class duplicated");
@@ -39,6 +42,7 @@ export default function DuplicateDialog({ item, onClose }) {
     },
   });
 
+  if (deleted) return <RestoreDialog item={deleted} onRestored={onClose} onClose={() => setDeleted(null)} />;
   return (
     <FormDialog
       title={`Duplicate ${item.subject_code} ${item.section_code}`}

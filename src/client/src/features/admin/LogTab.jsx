@@ -37,7 +37,7 @@ export default function LogTab() {
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="space-y-3"><Skeleton count={5} className="h-20" label="Loading the change log" /></div>;
-  if (data.entries.length === 0) return <EmptyState icon={History} title="Nothing yet" text="Every admin action will be listed here." />;
+  if (data.entries.length === 0) return <EmptyState icon={History} title="Nothing yet" text="Admin actions, and classes that are deleted or restored, will be listed here." />;
 
   const entries = [...data.entries, ...older.entries];
   const loadMore = async () => {
