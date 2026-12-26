@@ -1,18 +1,34 @@
+import re
+
 from ..database import db_cursor, execute_query, FetchMode
 from ..utils.errors import ApiError
-from psycopg2.errors import ForeignKeyViolation, UniqueViolation, NotNullViolation
+from psycopg2.errors import ForeignKeyViolation, UniqueViolation
 
-def get_section_students(sec_code, subject_code, a_year, sem):
+#Rows of enrolls together with the section they belong to
+_ENROLLED_SECTIONS = """
+    enrolls e JOIN section s
+    ON s.section_code = e.section_code
+    AND s.subject_code = e.subject_code
+    AND s.academic_year = e.academic_year
+    AND s.semester = e.semester
+"""
+
+#is_shared: also in a class of another teacher, so the details can't be edited
+def get_section_students(user_id, sec_code, subject_code, a_year, sem):
   return execute_query(
-    """
-    SELECT s.* FROM students s JOIN enrolls e
-    ON s.student_id = e.student_id
+    f"""
+    SELECT st.*, EXISTS (
+      SELECT 1 FROM {_ENROLLED_SECTIONS}
+      WHERE e.student_id = st.student_id AND s.user_id <> %s
+    ) AS is_shared
+    FROM students st JOIN enrolls e
+    ON st.student_id = e.student_id
     WHERE e.section_code = %s
     AND e.subject_code = %s
     AND e.academic_year = %s
     AND e.semester = %s
     """,
-    params=(sec_code, subject_code, a_year, sem),
+    params=(user_id, sec_code, subject_code, a_year, sem),
     fetch=FetchMode.ALL,
     as_dict=True
   )
@@ -45,34 +61,12 @@ def enroll_student(student_id, section_code, subject_code, a_year, sem, grade=0)
   except UniqueViolation:
     raise ApiError(f"Student {student_id} is already enrolled.", 409)
 
-#Student details are shared by every section, so only allow
-#a teacher to edit students who are enrolled in one of their sections
-def teaches_student(user_id, student_id):
-  return execute_query(
-    """
-    SELECT 1 FROM enrolls e JOIN section s
-    ON s.section_code = e.section_code
-    AND s.subject_code = e.subject_code
-    AND s.academic_year = e.academic_year
-    AND s.semester = e.semester
-    WHERE s.user_id = %s AND e.student_id = %s
-    LIMIT 1
-    """,
-    params=(user_id, student_id),
-    fetch=FetchMode.ONE
-  ) is not None
-
 #Grades may only be emailed to students in the teacher's own sections
 def get_taught_emails(user_id):
   rows = execute_query(
-    """
-    SELECT DISTINCT lower(st.email) FROM students st
-    JOIN enrolls e ON e.student_id = st.student_id
-    JOIN section s
-    ON s.section_code = e.section_code
-    AND s.subject_code = e.subject_code
-    AND s.academic_year = e.academic_year
-    AND s.semester = e.semester
+    f"""
+    SELECT DISTINCT lower(st.email)
+    FROM {_ENROLLED_SECTIONS} JOIN students st ON st.student_id = e.student_id
     WHERE s.user_id = %s
     """,
     params=(user_id,),
@@ -80,39 +74,56 @@ def get_taught_emails(user_id):
   )
   return {row[0] for row in rows}
 
-#Will edit the student in the student table
-def edit_student(original_id, student_id, first_name, last_name, year_level, program_code, email):
-  required = {
-    "Student ID": student_id,
-    "First name": first_name,
-    "Last name": last_name,
-    "Year level": year_level,
-    "Email": email
-  }
-  for label, value in required.items():
-    if not str(value or "").strip():
-      raise ApiError(f"{label} cannot be empty.")
-  if not str(year_level).strip().isdecimal():
-    raise ApiError("Year level must be a number.")
+STUDENT_FIELDS = {
+  "student_id": "Student ID",
+  "first_name": "First name",
+  "last_name": "Last name",
+  "year_level": "Year level",
+  "program_code": "Program",
+  "email": "Email"
+}
 
+#Clean the details of a student. Only the program may be empty
+def clean_details(details):
+  cleaned = {field: str(details.get(field) or "").strip() for field in STUDENT_FIELDS}
+  for field, label in STUDENT_FIELDS.items():
+    if not cleaned[field] and field != "program_code":
+      raise ApiError(f"{label} cannot be empty.")
+  if not cleaned["year_level"].isdecimal():
+    raise ApiError("Year level must be a number.")
+  if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", cleaned["email"]):
+    raise ApiError("Enter a complete email address.")
+  return {**cleaned, "year_level": int(cleaned["year_level"]), "program_code": cleaned["program_code"] or None}
+
+def update_details(cursor, original_id, details):
   try:
-    execute_query(
-      """
-      UPDATE students SET
-      student_id = %s,
-      first_name = %s,
-      last_name = %s,
-      year_level = %s,
-      program_code = %s,
-      email = %s
-      WHERE student_id = %s
-      """,
-      params=(student_id, first_name, last_name, year_level, program_code, email, original_id)
+    cursor.execute(
+      f"UPDATE students SET {', '.join(f'{field} = %s' for field in STUDENT_FIELDS)} WHERE student_id = %s",
+      (*(details[field] for field in STUDENT_FIELDS), original_id)
     )
   except UniqueViolation:
     raise ApiError("Student ID and Email must be unique.", 409)
-  except NotNullViolation:
-    raise ApiError("Field must be filled.")
+
+#Student details are used by every section the student is in. A teacher may only
+#edit them if the student is in their sections and in no other teacher's section
+def edit_student(user_id, original_id, details):
+  details = clean_details(details)
+  with db_cursor() as cursor:
+    # The lock keeps another teacher from adding the student during the edit
+    cursor.execute("SELECT 1 FROM students WHERE student_id = %s FOR UPDATE", (original_id,))
+    cursor.execute(
+      f"SELECT DISTINCT s.user_id FROM {_ENROLLED_SECTIONS} WHERE e.student_id = %s",
+      (original_id,)
+    )
+    teachers = {row[0] for row in cursor.fetchall()}
+    if user_id not in teachers:
+      raise ApiError("Student not found in your sections.", 404)
+    if teachers != {user_id}:
+      raise ApiError(
+        "This student is also in another teacher's class, so you can't change their details. "
+        "Ask the person who maintains this system to correct them.", 403
+      )
+    update_details(cursor, original_id, details)
 
 def get_student_by_id(student_id):
   return execute_query(

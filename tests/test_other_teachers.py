@@ -143,11 +143,32 @@ def test_cannot_edit_their_students(other_teacher):
     assert everything() == before
 
 
-@pytest.mark.xfail(strict=True, reason="Known problem, fixed in step 2")
 def test_adding_their_student_does_not_allow_editing(other_teacher):
     other_teacher.post("/api/add/student", query_string=MINE, json={"student_id": "2099-0001"})
     assert other_teacher.post("/api/edit/student", json={**ANA, "email": "wrong@example.com"}).status_code == 403
     assert one("SELECT email FROM students WHERE student_id = '2099-0001'") == ("ana@example.com",)
+
+
+def test_shared_students_are_locked_for_both_teachers(teacher, other_teacher):
+    def shared(client, section):
+        return [s["is_shared"] for s in client.get("/api/students", query_string=section).json["students"]]
+
+    assert shared(teacher, CS101) == [False]
+    other_teacher.post("/api/add/student", query_string=MINE, json={"student_id": "2099-0001"})
+    assert shared(teacher, CS101) == shared(other_teacher, MINE) == [True]
+
+    before = everything()
+    for client in (teacher, other_teacher):
+        response = client.post("/api/edit/student", json={**ANA, "first_name": "Changed"})
+        assert response.status_code == 403
+        assert "also in another teacher's class" in response.json["error"]
+    assert everything() == before
+
+    # Two classes of the same teacher do not lock the student
+    other_teacher.post("/api/unenroll", json={**MINE, "student_id": "2099-0001"})
+    teacher.post("/api/add/student", query_string={**CS101, "subject_code": "CS102"}, json={"student_id": "2099-0001"})
+    assert shared(teacher, CS101) == [False]
+    assert teacher.post("/api/edit/student", json={**ANA, "first_name": "Changed"}).status_code == 200
 
 
 def test_import_preview_only_shows_the_name_and_id(other_teacher):

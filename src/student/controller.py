@@ -11,7 +11,7 @@ from src.utils.general import get_current_user_id
 @std_bp.route("/api/students", methods=['GET'])
 def students():
   section = get_owned_section(request.args)
-  return jsonify({"students": get_section_students(*section)})
+  return jsonify({"students": get_section_students(get_current_user_id(), *section)})
 
 @std_bp.route("/api/add/student", methods=['POST'])
 def add_students():
@@ -33,19 +33,7 @@ def api_unenroll_student():
 @std_bp.route("/api/edit/student", methods=["POST"])
 def api_edit_student():
   data = request.get_json()
-  original_id = data.get("originalId")
-  if not teaches_student(get_current_user_id(), original_id):
-    raise ApiError("Student not found in your sections.", 404)
-
-  edit_student(
-    original_id=original_id,
-    student_id=data.get("student_id"),
-    first_name=data.get("first_name"),
-    last_name=data.get("last_name"),
-    year_level=data.get("year_level"),
-    program_code=data.get("program_code"),
-    email=data.get("email")
-  )
+  edit_student(get_current_user_id(), data.get("originalId"), data)
   return jsonify({"success": True})
 
 @std_bp.route("/api/import/preview", methods=["POST"])

@@ -1,4 +1,4 @@
-import { EllipsisVertical, FileUp, Pencil, SearchX, UserMinus, UserPlus, UsersRound } from "lucide-react";
+import { EllipsisVertical, FileUp, Lock, Pencil, SearchX, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
-import { EditStudentDialog, EnrollDialog, ImportDialog } from "./StudentDialogs";
+import { EditStudentDialog, EnrollDialog, ImportDialog, LockedStudentDialog } from "./StudentDialogs";
 import { useClass } from "./useClass";
 
 const heading = "border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)";
@@ -81,7 +81,9 @@ export default function PeopleTab() {
                 <Menu
                   trigger={<IconButton icon={EllipsisVertical} label={`Options for ${name}`} />}
                   items={[
-                    { label: "Edit details", icon: Pencil, onSelect: () => setDialog({ name: "edit", student }) },
+                    student.is_shared
+                      ? { label: "Details (locked)", icon: Lock, onSelect: () => setDialog({ name: "locked", student }) }
+                      : { label: "Edit details", icon: Pencil, onSelect: () => setDialog({ name: "edit", student }) },
                     { label: "Remove from class", icon: UserMinus, onSelect: () => setDialog({ name: "remove", student }), danger: true },
                   ]}
                 />
@@ -94,6 +96,7 @@ export default function PeopleTab() {
       {dialog?.name === "enroll" && <EnrollDialog section={section} onSaved={finish} onClose={close} />}
       {dialog?.name === "import" && <ImportDialog section={section} onSaved={finish} onClose={close} />}
       {dialog?.name === "edit" && <EditStudentDialog student={dialog.student} onSaved={finish} onClose={close} />}
+      {dialog?.name === "locked" && <LockedStudentDialog student={dialog.student} onClose={close} />}
       {dialog?.name === "remove" && (
         <ConfirmDialog
           title={`Remove ${dialog.student.first_name} ${dialog.student.last_name}?`}

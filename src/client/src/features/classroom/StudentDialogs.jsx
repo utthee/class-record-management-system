@@ -29,6 +29,36 @@ export function EnrollDialog({ section, onSaved, onClose }) {
   );
 }
 
+const DETAILS = [
+  ["Student ID", "student_id"],
+  ["Program", "program_code"],
+  ["Year level", "year_level"],
+  ["Email", "email"],
+];
+
+/** Shown instead of the form when another teacher also has this student. */
+export function LockedStudentDialog({ student, onClose }) {
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={`${student.first_name} ${student.last_name}`}
+      description="You can't edit these details because this student is also in another teacher's class. A change here would affect that class too."
+      footer={<Button onClick={onClose}>Close</Button>}
+    >
+      <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+        {DETAILS.map(([label, name]) => (
+          <div key={name} className="contents">
+            <dt className="text-ink-soft">{label}</dt>
+            <dd className="font-medium break-words">{student[name] || "Not set"}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5">If something is wrong, ask the person who maintains this system to correct it.</p>
+    </Dialog>
+  );
+}
+
 export function EditStudentDialog({ student, onSaved, onClose }) {
   const form = useForm({
     initial: { ...student, program_code: student.program_code ?? "", year_level: String(student.year_level) },
@@ -50,7 +80,7 @@ export function EditStudentDialog({ student, onSaved, onClose }) {
   return (
     <FormDialog
       title="Edit student"
-      description="These details are shared with every class this student is in."
+      description="These details are used in every class of yours that this student is in."
       form={form}
       submitLabel="Save changes"
       sendingLabel="Saving…"

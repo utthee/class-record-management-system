@@ -62,6 +62,21 @@ def test_enroll_errors(teacher):
     assert enroll("") == (400, "Student ID cannot be empty.")
 
 
+@pytest.mark.parametrize("change,message", [
+    ({"first_name": " "}, "First name cannot be empty."),
+    ({"year_level": "x"}, "Year level must be a number."),
+    ({"email": "ana@example"}, "Enter a complete email address."),
+    ({"email": "ben@example.com"}, "Student ID and Email must be unique."),
+])
+def test_edit_student_errors(teacher, change, message):
+    body = {
+        "originalId": "2099-0001", "student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
+        "year_level": 3, "program_code": "", "email": "ana@example.com", **change,
+    }
+    assert teacher.post("/api/edit/student", json=body).json["error"] == message
+    assert one("SELECT first_name, email FROM students WHERE student_id = '2099-0001'") == ("Ana", "ana@example.com")
+
+
 def test_unenroll_reports_when_nothing_was_removed(teacher):
     body = {**CS101, "student_id": "2099-0001"}
     assert teacher.post("/api/unenroll", json=body).json == {"success": True}
