@@ -15,12 +15,8 @@
     "lucide-react": "^1.90.0",
     "radix-ui": "^1.8.4",
     "react": "^19.1.1",
-    "react-datasheet-grid": "^4.11.5",
     "react-dom": "^19.1.1",
-    "react-number-format": "^5.4.4",
     "react-router-dom": "^7.9.4",
-    "react-tabs": "^6.1.0",
-    "recharts": "^3.5.1",
     "sonner": "^2.0.8"
   },
   "devDependencies": {
@@ -35,6 +31,5 @@
     "globals": "^16.4.0",
     "tailwindcss": "^4.3.5",
     "vite": "^7.1.7"
-  },
-  "proxy": "http://localhost:5000"
+  }
 }
