@@ -276,7 +276,7 @@ pg_restore -h localhost -U postgres --exit-on-error --no-owner -d mcs "$HOME/mcs
 The backend tests use their own database, which is wiped on every run. They never touch `mcs`, and emails are blocked.
 
 ```bash
-pip install pytest
+pip install -r requirements-dev.txt
 createdb -h localhost -U postgres mcs_test
 python -m pytest
 npm test --prefix src/client
