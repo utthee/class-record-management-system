@@ -46,7 +46,6 @@ export default function ProgramResults({ code }) {
             <ResultList
               outcomes={data.outcomes}
               target={data.target}
-              averageLabel="Average"
               note={({ is_partial, is_affected }) => (
                 <>
                   {is_partial && "Small classes are left out, so nobody can be recognized. "}
