@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from . import admin_bp
-from . import model, programs
+from . import model, programs, settings
 from . import students as student_list
 from ..utils.access import for_admins
 
@@ -172,3 +172,26 @@ def preview_merge():
 @for_admins
 def merge_students():
     return jsonify(student_list.merge_students(request.get_json()))
+
+
+# ---- Settings of the whole school
+
+@admin_bp.route("/api/admin/grading_scale", methods=["GET"])
+@for_admins
+def get_grading_scale():
+    return jsonify(settings.get_grading_scale())
+
+
+@admin_bp.route("/api/admin/grading_scale", methods=["PUT"])
+@for_admins
+def change_default_scale():
+    data = request.get_json()
+    settings.change_default_scale(data.get("minimums"), data.get("saved_minimums"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/grading_scale/custom", methods=["PUT"])
+@for_admins
+def allow_custom_scales():
+    settings.allow_custom_scales(request.get_json().get("can_customize"))
+    return jsonify({"success": True})
