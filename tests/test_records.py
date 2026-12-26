@@ -136,3 +136,22 @@ def test_duplicate_section(teacher):
     assert teacher.post(url, json=copy).status_code == 409
     copied = teacher.get("/api/section/assessments", query_string={**CS101, "semester": 2}).json
     assert copied["assessments"][0]["linked_outcomes"] == [1]
+
+
+def test_section_list_has_student_counts(teacher, monkeypatch):
+    from src.section import model
+
+    queries = []
+    run_query = model.execute_query
+    monkeypatch.setattr(model, "execute_query", lambda *a, **k: queries.append(a) or run_query(*a, **k))
+
+    teacher.post("/api/add/student", query_string=CS101, json={"student_id": "2099-0002"})
+    sections = teacher.get("/api/section").json["subjects"]
+
+    assert {s["subject_code"]: s["student_count"] for s in sections} == {"CS101": 2, "CS102": 0}
+    assert len(queries) == 1
+    # The fields that were there before must stay the same
+    assert {k: v for k, v in sections[0].items() if k != "student_count"} == {
+        "subject_code": "CS101", "section_code": "CS3", "academic_year": "2026-2027",
+        "subject_name": "Programming", "semester": "1st Semester",
+    }

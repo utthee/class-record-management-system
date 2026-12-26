@@ -63,6 +63,15 @@ def clean_database():
     db.close()
 
 
+@pytest.fixture(autouse=True)
+def no_real_emails(monkeypatch):
+    def blocked(*args):
+        raise AssertionError("A test tried to send a real email.")
+
+    monkeypatch.setattr("resend.Emails.send", blocked)
+    monkeypatch.setattr("resend.Batch.send", blocked)
+
+
 @pytest.fixture
 def anonymous(app):
     return app.test_client()

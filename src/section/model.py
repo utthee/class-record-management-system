@@ -20,7 +20,14 @@ def get_all_sections(user_id : int):
                        WHEN 1 THEN '1st Semester'
                        WHEN 2 THEN '2nd Semester'
                        WHEN 3 THEN 'Summer Term'
-                   END AS semester
+                   END AS semester,
+                   (
+                       SELECT COUNT(*) FROM enrolls e
+                       WHERE e.section_code = section.section_code
+                         AND e.subject_code = section.subject_code
+                         AND e.academic_year = section.academic_year
+                         AND e.semester = section.semester
+                   ) AS student_count
             FROM section
             WHERE user_id=%s
         """,
