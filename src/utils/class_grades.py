@@ -99,10 +99,10 @@ def recalculate(cursor, section, student_id=None) -> dict[str, StudentScores]:
 
 def describe(result: StudentScores) -> dict:
     """The grade as it is sent to the browser. Percentages are text, so 80.00 keeps its zeros."""
-    percentage, gwa, missing = result.grade
+    percentage, final_grade, missing = result.grade
     return {
         "percentage": None if percentage is None else str(percentage),
-        "gwa": None if gwa is None else str(gwa),
+        "final_grade": None if final_grade is None else str(final_grade),
         "missing": list(missing),
         "needs_review": result.needs_review,
     }

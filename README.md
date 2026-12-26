@@ -52,11 +52,11 @@ Nobody can change their own role or status. Flask checks every rule, not only th
 * Weights should add up to 100%. If they don't, the app shows a reminder and uses them as they are.
 * A score can't be above the highest score. If an old one still is, the app marks it and the teacher corrects it. The app
   never lowers it.
-* The percentage is rounded to two decimals before the GWA is looked up. Halves round up, so 49.995 becomes 50.00.
+* The percentage is rounded to two decimals before the final grade is looked up. Halves round up, so 49.995 becomes 50.00.
 
-**GWA**
+**Final grade**
 
-| Percentage | GWA | | Percentage | GWA |
+| Percentage | Final grade | | Percentage | Final grade |
 | --- | --- | --- | --- | --- |
 | 98 and up | 1.00 | | 68 to 73.99 | 2.25 |
 | 92 to 97.99 | 1.25 | | 62 to 67.99 | 2.50 |
@@ -66,7 +66,7 @@ Nobody can change their own role or status. Flask checks every rule, not only th
 
 **Learning outcomes.** A student's result for an LO is the average of the assessments linked to it. Each one counts the
 same, and missing scores are left out. A class has one target, 60% at first. An LO can have its own target instead. Targets
-only show who reached an LO. They never change a score, percentage or GWA.
+only show who reached an LO. They never change a score, percentage or final grade.
 
 **Program outcomes.** A student's result for a PO is the average of the linked LOs that have a result. A student reaches a
 PO with 60%, and only counts for the POs of their own program. Admins see totals only, and groups of fewer than 5 students

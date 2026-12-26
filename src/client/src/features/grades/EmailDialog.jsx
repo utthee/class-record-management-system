@@ -8,6 +8,7 @@ import { FormError } from "../../components/ui/Field";
 import { gradeEmail } from "../../lib/gradeEmail";
 import { loadReport } from "../../lib/gradeReport";
 import { countOf } from "../../lib/gradeWarnings";
+import { finalGrade } from "../../lib/labels";
 import EmailNotice from "../classroom/EmailNotice";
 import WarningList from "./WarningList";
 
@@ -70,7 +71,7 @@ export default function EmailDialog({ section, details, students, warnings, onCl
       open
       onClose={() => !isSending && close()}
       title={isSingle ? `Email grades to ${first.first_name} ${first.last_name}?` : `Email grades to ${countOf(waiting.length)}?`}
-      description={isSingle ? first.email || "This student has no email address." : "Each student gets only their own scores, percentage, and GWA."}
+      description={isSingle ? first.email || "This student has no email address." : `Each student gets only their own scores, percentage and ${finalGrade}.`}
       footer={
         <>
           <Button onClick={close} disabled={isSending}>Cancel</Button>

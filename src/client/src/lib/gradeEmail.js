@@ -1,4 +1,5 @@
 import { percent } from "./assessments.js";
+import { FINAL_GRADE } from "./labels.js";
 
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -12,7 +13,7 @@ function performance(percentage) {
 }
 
 /**
- * The email for one student. `student` has names, email, percentage, gwa, missing
+ * The email for one student. `student` has names, email, percentage, final_grade, missing
  * and a score per assessment title. The percentage and score can be null. Email apps need inline styles and tables.
  */
 export function gradeEmail({ student, assessments, section, subjectName, teacher }) {
@@ -46,7 +47,7 @@ export function gradeEmail({ student, assessments, section, subjectName, teacher
       <td style="padding:28px 32px;">
         <p style="margin:0 0 20px;">Dear ${e(name)},</p>
         <p style="margin:0 0 20px;">Here are your grades for this class.</p>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${row("Percentage", hasGrade ? `${e(student.percentage)}%` : "No grade yet", true)}${row("GWA", hasGrade ? e(student.gwa) : "No grade yet", true)}${row(isIncomplete ? "Status" : "Performance", status, true)}
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${row("Percentage", hasGrade ? `${e(student.percentage)}%` : "No grade yet", true)}${row(FINAL_GRADE, hasGrade ? e(student.final_grade) : "No grade yet", true)}${row(isIncomplete ? "Status" : "Performance", status, true)}
         </table>
         <h2 style="margin:0 0 4px;font-size:19px;">Scores</h2>
         <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">${assessments
@@ -66,6 +67,6 @@ ${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px
     to: student.email,
     subject: `Grades for ${section.subject_code} - ${section.section_code}`,
     html,
-    text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (GWA: ${student.gwa})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}`,
+    text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (${FINAL_GRADE}: ${student.final_grade})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}`,
   };
 }

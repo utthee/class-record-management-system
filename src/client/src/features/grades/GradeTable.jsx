@@ -4,11 +4,12 @@ import Avatar from "../../components/ui/Avatar";
 import { IconButton } from "../../components/ui/Button";
 import { percent } from "../../lib/assessments";
 import { cn } from "../../lib/cn";
+import { FINAL_GRADE, finalGrade } from "../../lib/labels";
 import ScoreCell from "./ScoreCell";
 import { rangeOf } from "./useGridSelection";
 
 function Totals({ book, studentId }) {
-  const { percentage, gwa, isIncomplete, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
+  const { percentage, final_grade: grade, isIncomplete, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
   const label = percentage === null ? "No percentage yet" : `Percentage ${percentage}`;
   const style = "tabular border-b border-line bg-ground px-3 text-right text-lg lg:sticky";
   return (
@@ -17,7 +18,7 @@ function Totals({ book, studentId }) {
         <span className="block leading-tight">{percentage === null ? "–" : `${percentage}%`}</span>
         {isIncomplete && <span className="block text-xs font-semibold text-warn">Incomplete</span>}
       </td>
-      <td role="gridcell" aria-label={gwa === null ? "No GWA yet" : `GWA ${gwa}`} className={cn(style, "font-semibold lg:right-0", isPending && "text-ink-soft")}>{gwa ?? "–"}</td>
+      <td role="gridcell" aria-label={grade === null ? `No ${finalGrade} yet` : `${FINAL_GRADE} ${grade}`} className={cn(style, "font-semibold lg:right-0", isPending && "text-ink-soft")}>{grade ?? "–"}</td>
     </>
   );
 }
@@ -97,7 +98,7 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
             </th>
             {groupHeaders}
             <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-27 px-3 pb-3 text-right align-bottom font-bold lg:right-19 lg:z-[4] lg:border-l")}>Percentage</th>
-            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-19 px-3 pb-3 text-right align-bottom font-bold lg:right-0 lg:z-[4]")}>GWA</th>
+            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-19 px-3 pb-3 text-right align-bottom font-bold lg:right-0 lg:z-[4]")}>{FINAL_GRADE}</th>
           </tr>
           <tr>
             {columns.map((column) => (

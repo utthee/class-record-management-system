@@ -1,7 +1,7 @@
 """
 Compares the grades before and after the new rules. It only reads data.
 
-"Before" is what the app used to show: missing scores counted as 0, and the GWA
+"Before" is what the app used to show: missing scores counted as 0, and the final grade
 was found before rounding. "After" comes from src/utils/grades.py.
 """
 import csv
@@ -12,7 +12,7 @@ import click
 from config import DATABASE
 from ..database import db_cursor
 from ..utils.class_grades import IN_SECTION, all_sections, find_high_scores, is_outdated, read_grades, stored_grades
-from ..utils.grades import FAILING_GWA, GWA_CUTOFFS, compute_grade, exact_percentage
+from ..utils.grades import FAILING_GRADE, ORIGINAL_CUTOFFS, compute_grade, exact_percentage
 from ..utils.maintainer import maintainer_command
 
 _CENT = Decimal("0.01")
@@ -33,8 +33,8 @@ def old_percentage(scores, assessments) -> float:
 
 def old_grade(scores, assessments) -> tuple[str, str]:
     percentage = old_percentage(scores, assessments)
-    gwa = next((gwa for cutoff, gwa in GWA_CUTOFFS if percentage >= cutoff), str(FAILING_GWA))
-    return str(Decimal(percentage).quantize(_CENT, ROUND_HALF_UP)), gwa
+    final_grade = next((final_grade for cutoff, final_grade in ORIGINAL_CUTOFFS if percentage >= cutoff), str(FAILING_GRADE))
+    return str(Decimal(percentage).quantize(_CENT, ROUND_HALF_UP)), final_grade
 
 
 def _plain(value) -> str:
@@ -59,21 +59,21 @@ def explain(scores, assessments) -> list[str]:
     exact = exact_percentage(filled, assessments)
     if exact is not None and before[0] != str(new.percentage):
         reasons.append(f"The exact result is {_plain(exact)}, and half now always rounds up: {before[0]} becomes {new.percentage}.")
-    if exact is not None and before[1] != str(new.gwa):
+    if exact is not None and before[1] != str(new.final_grade):
         reasons.append(
-            f"The percentage is now rounded before finding the GWA: {_plain(exact)} counts as {new.percentage}, "
-            f"so {before[1]} becomes {new.gwa}."
+            f"The percentage is now rounded before finding the final grade: {_plain(exact)} counts as {new.percentage}, "
+            f"so {before[1]} becomes {new.final_grade}."
         )
     return reasons
 
 
-def _show(percentage, gwa) -> str:
-    return "no grade" if percentage is None else f"{percentage}% (GWA {gwa})"
+def _show(percentage, final_grade) -> str:
+    return "no grade" if percentage is None else f"{percentage}% (grade {final_grade})"
 
 
 COLUMNS = (
     "academic_year", "semester", "subject", "section", "student_id", "last_name", "first_name",
-    "percentage_before", "gwa_before", "percentage_after", "gwa_after", "incomplete", "changed", "explanation",
+    "percentage_before", "final_grade_before", "percentage_after", "final_grade_after", "incomplete", "changed", "explanation",
     "stored_percentage", "old_zeros_to_review",
 )
 
@@ -112,7 +112,7 @@ def grade_report(csv_path):
             for student_id, last_name, first_name in students:
                 result = grades[student_id]
                 before = old_grade(result.scores, assessments)
-                percentage, gwa, missing = result.grade
+                percentage, final_grade, missing = result.grade
                 reasons = explain(result.scores, assessments) if assessments else []
                 old_zeros += len(result.needs_review)
                 outdated += is_outdated(stored[student_id], percentage)
@@ -121,14 +121,14 @@ def grade_report(csv_path):
                 )
                 if reasons:
                     lines.append(
-                        f"  {student_id} {first_name} {last_name}: {_show(*before)} -> {_show(percentage, gwa)}"
+                        f"  {student_id} {first_name} {last_name}: {_show(*before)} -> {_show(percentage, final_grade)}"
                         f"{', Incomplete' if missing else ''}"
                     )
                     lines += [f"      {reason}" for reason in reasons]
                     changed_total += 1
                 rows.append((
                     academic_year, semester, subject_code, section_code, student_id, last_name, first_name,
-                    *(before if assessments else ("", "")), percentage, gwa, "yes" if missing else "no",
+                    *(before if assessments else ("", "")), percentage, final_grade, "yes" if missing else "no",
                     "yes" if reasons else "no", " ".join(reasons), stored[student_id], len(result.needs_review)
                 ))
 

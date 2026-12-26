@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import { SelectField, TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import { TYPES } from "../../lib/assessments";
+import { finalGrade } from "../../lib/labels";
 import { required, useForm } from "../../lib/useForm";
 
 /** 0.25 and "25" describe the same share. Two decimals are kept. */
@@ -94,7 +95,7 @@ export default function AssessmentDialog({ section, item, assessments, learningO
       </div>
       {changesGrades && (
         <p role="status" className="rounded-xl bg-warn-tint px-4 py-3 text-warn">
-          Every student's percentage and GWA will be recalculated with the new values.
+          Every student's percentage and {finalGrade} will be recalculated with the new values.
         </p>
       )}
       <TextField label="Description" maxLength={128} {...field("description")} />

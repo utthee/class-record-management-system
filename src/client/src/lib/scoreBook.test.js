@@ -9,7 +9,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 /** Stands in for the grade rules in Flask. The real ones are tested in Python. */
 const gradeOf = ({ Quiz, Final }) => ({
   percentage: `Quiz ${Quiz}, Final ${Final}`,
-  gwa: "1.00",
+  final_grade: "1.00",
   needs_review: [],
   missing: Object.entries({ Quiz, Final }).filter(([, score]) => score === null).map(([title]) => title),
 });
@@ -183,7 +183,7 @@ test("a stored score that is out of range is pointed out, not changed", () => {
 });
 
 test("an old zero leaves the review when it changes, and undo brings it back", async () => {
-  const row = { student_id: "A", Quiz: 0, Final: 50, percentage: "30.00", gwa: "5.00", missing: [], needs_review: ["Quiz"] };
+  const row = { student_id: "A", Quiz: 0, Final: 50, percentage: "30.00", final_grade: "5.00", missing: [], needs_review: ["Quiz"] };
   const sent = [];
   const book = new ScoreBook({
     rows: [row],

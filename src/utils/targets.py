@@ -3,7 +3,7 @@ Targets of learning outcomes (LOs): the percentage a student needs to reach one.
 
 The class has one target. An LO without its own target uses it, so changing the target of the
 class never touches an LO with its own. Targets are only compared with results. They never
-change a score, percentage or GWA, and program outcomes have their own target.
+change a score, percentage or final grade, and program outcomes have their own target.
 """
 from ..database import db_cursor
 from .class_grades import IN_SECTION, lock_section

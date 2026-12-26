@@ -40,9 +40,9 @@ def check_stored_matches_scores():
 def test_saving_returns_the_new_grade(teacher):
     assert stored() is None
     saved = save(teacher, "Quiz", 43).json
-    assert (saved["score"], saved["percentage"], saved["gwa"], saved["missing"]) == (43, "86.00", "1.50", ["Final"])
+    assert (saved["score"], saved["percentage"], saved["final_grade"], saved["missing"]) == (43, "86.00", "1.50", ["Final"])
     saved = save(teacher, "Final", 77.5).json
-    assert (saved["percentage"], saved["gwa"], saved["missing"]) == ("80.90", "1.75", [])
+    assert (saved["percentage"], saved["final_grade"], saved["missing"]) == ("80.90", "1.75", [])
     assert stored() == 80.9
 
     # Clearing makes a score missing again, and 0 is a real score
@@ -50,7 +50,7 @@ def test_saving_returns_the_new_grade(teacher):
     assert save(teacher, "Quiz", 0).json["percentage"] == "46.50"
     save(teacher, "Quiz", None)
     saved = save(teacher, "Final", None).json
-    assert (saved["percentage"], saved["gwa"]) == (None, None)
+    assert (saved["percentage"], saved["final_grade"]) == (None, None)
     assert stored() is None
 
 
@@ -86,8 +86,8 @@ def test_class_record_shows_the_computed_grade(teacher):
     save(teacher, "Quiz", 43)
     execute_query("UPDATE enrolls SET grade = 1")  # an outdated stored value is never shown
     ana, ben = teacher.get("/api/class_record", query_string=CS101).json["class_records"]
-    assert (ana["percentage"], ana["gwa"], ana["missing"], ana["Quiz"], ana["Final"]) == ("86.00", "1.50", ["Final"], 43, None)
-    assert (ben["percentage"], ben["gwa"], ben["missing"]) == (None, None, ["Final", "Quiz"])
+    assert (ana["percentage"], ana["final_grade"], ana["missing"], ana["Quiz"], ana["Final"]) == ("86.00", "1.50", ["Final"], 43, None)
+    assert (ben["percentage"], ben["final_grade"], ben["missing"]) == (None, None, ["Final", "Quiz"])
 
 
 def test_learning_outcomes_leave_out_missing_scores(teacher):
@@ -101,7 +101,7 @@ def test_learning_outcomes_leave_out_missing_scores(teacher):
 def test_decimal_scores_are_exact(teacher):
     # PostgreSQL keeps 33.3 as 33.29999924, which must not reach the calculation
     assert save(teacher, "Final", 33.3).json["percentage"] == "33.30"
-    assert save(teacher, "Final", 49.995).json["gwa"] == "3.00"
+    assert save(teacher, "Final", 49.995).json["final_grade"] == "3.00"
 
 
 # ---- Requests that arrive at the same moment

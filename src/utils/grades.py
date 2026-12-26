@@ -1,10 +1,10 @@
 """
-The grade rules. This is the only place that computes a percentage or GWA.
+The grade rules. This is the only place that computes a percentage or final grade.
 
 - Missing scores (None) are left out, and the grade is marked incomplete. The
   rest is scaled up to the total weight of all assessments.
 - Weights are added as they are, even when they do not total 100%.
-- The percentage is rounded half up to two decimals before finding the GWA.
+- The percentage is rounded half up to two decimals before finding the final grade.
 
 Fractions keep every step exact, so a true 62 can never become 61.999.
 """
@@ -13,17 +13,17 @@ from fractions import Fraction
 from math import floor
 from typing import Mapping, NamedTuple
 
-# Lowest percentage for each GWA, from best to worst
-GWA_CUTOFFS = (
+# Lowest percentage for each final grade, from best to worst
+ORIGINAL_CUTOFFS = (
     (98, "1.00"), (92, "1.25"), (86, "1.50"), (80, "1.75"), (74, "2.00"),
     (68, "2.25"), (62, "2.50"), (56, "2.75"), (50, "3.00"),
 )
-FAILING_GWA = Decimal("5.00")
+FAILING_GRADE = Decimal("5.00")
 
 
 class Grade(NamedTuple):
     percentage: Decimal | None
-    gwa: Decimal | None
+    final_grade: Decimal | None
     missing: tuple[str, ...]  # titles of the assessments without a score
 
     @property
@@ -57,12 +57,12 @@ def round_half_up(value: Fraction) -> Decimal:
     return Decimal(floor(value * 100 + Fraction(1, 2))).scaleb(-2)
 
 
-def find_gwa(percentage: Decimal) -> Decimal:
-    """Find the GWA of a percentage that is already rounded."""
-    for cutoff, gwa in GWA_CUTOFFS:
+def find_final_grade(percentage: Decimal) -> Decimal:
+    """Find the final grade of a percentage that is already rounded."""
+    for cutoff, final_grade in ORIGINAL_CUTOFFS:
         if percentage >= cutoff:
-            return Decimal(gwa)
-    return FAILING_GWA
+            return Decimal(final_grade)
+    return FAILING_GRADE
 
 
 def average_result(scores: Mapping, assessments: Mapping) -> Decimal | None:
@@ -88,4 +88,4 @@ def compute_grade(scores: Mapping, assessments: Mapping) -> Grade:
     if exact is None:
         return Grade(None, None, missing)
     percentage = round_half_up(exact)
-    return Grade(percentage, find_gwa(percentage), missing)
+    return Grade(percentage, find_final_grade(percentage), missing)

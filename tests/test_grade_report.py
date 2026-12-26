@@ -18,7 +18,7 @@ NORMAL, UNDER, OVER = setup(0.4, 0.6), setup(0.4, 0.4), setup(0.7, 0.6)
 
 
 # Recorded from computeRow in the browser, before the redesign
-@pytest.mark.parametrize("quiz,final,assessments,percentage,gwa", [
+@pytest.mark.parametrize("quiz,final,assessments,percentage,final_grade", [
     (43, 77.5, NORMAL, "80.90", "1.75"),
     (0, 0, NORMAL, "0.00", "5.00"),
     (None, 80, NORMAL, "48.00", "5.00"),
@@ -30,8 +30,8 @@ NORMAL, UNDER, OVER = setup(0.4, 0.6), setup(0.4, 0.4), setup(0.7, 0.6)
     (25, 50, NORMAL, "50.00", "3.00"),
     (25, 49.9934, NORMAL, "50.00", "5.00"),
 ])
-def test_before_is_the_original_formula(quiz, final, assessments, percentage, gwa):
-    assert old_grade({"Quiz": quiz, "Final": final}, assessments) == (percentage, gwa)
+def test_before_is_the_original_formula(quiz, final, assessments, percentage, final_grade):
+    assert old_grade({"Quiz": quiz, "Final": final}, assessments) == (percentage, final_grade)
 
 
 def test_every_difference_is_explained():
@@ -47,7 +47,7 @@ def test_every_difference_is_explained():
             for title, a in assessments.items()
         }
         new = compute_grade(scores, assessments)
-        is_different = old_grade(scores, assessments) != (str(new.percentage), str(new.gwa)) or new.is_incomplete
+        is_different = old_grade(scores, assessments) != (str(new.percentage), str(new.final_grade)) or new.is_incomplete
         assert bool(explain(scores, assessments)) == is_different, (scores, assessments)
         explained += is_different
     assert explained > 1000
@@ -79,7 +79,7 @@ def test_report_explains_and_changes_nothing(run, tmp_path):
     for text in (
         "Database: mcs_test (read only)",
         "CS101 CS3, 2026-2027 semester 1: 2 students, 1 changed",
-        "2099-0001 Ana Aquino: 32.00% (GWA 5.00) -> 64.00% (GWA 2.50), Incomplete",
+        "2099-0001 Ana Aquino: 32.00% (grade 5.00) -> 64.00% (grade 2.50), Incomplete",
         "Missing scores are left out instead of counted as 0: Quiz.",
         "weights add up to 80%",
         "1 old zeros to review",

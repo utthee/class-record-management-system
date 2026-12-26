@@ -21,11 +21,11 @@ NORMAL, UNDER, OVER = setup(0.4, 0.6), setup(0.4, 0.4), setup(0.7, 0.6)
 
 def grade(scores, assessments=NORMAL):
     result = compute_grade(scores, assessments)
-    return str(result.percentage), str(result.gwa)
+    return str(result.percentage), str(result.final_grade)
 
 
 # The same cases as grades.test.js, recorded from the original code
-@pytest.mark.parametrize("quiz,final,assessments,percentage,gwa", [
+@pytest.mark.parametrize("quiz,final,assessments,percentage,final_grade", [
     (43, 77.5, NORMAL, "80.90", "1.75"),
     (0, 0, NORMAL, "0.00", "5.00"),
     (50, 100, NORMAL, "100.00", "1.00"),
@@ -35,25 +35,25 @@ def grade(scores, assessments=NORMAL):
     (-5, 50, NORMAL, "26.00", "5.00"),
     (25, 50, NORMAL, "50.00", "3.00"),
 ])
-def test_same_results_as_the_baseline(quiz, final, assessments, percentage, gwa):
-    assert grade({"Quiz": quiz, "Final": final}, assessments) == (percentage, gwa)
+def test_same_results_as_the_baseline(quiz, final, assessments, percentage, final_grade):
+    assert grade({"Quiz": quiz, "Final": final}, assessments) == (percentage, final_grade)
 
 
-def test_approved_change_round_before_finding_the_gwa():
-    # The original code showed 50.00 with a GWA of 5.00
+def test_approved_change_round_before_finding_the_final_grade():
+    # The original code showed 50.00 with a final grade of 5.00
     assert grade({"Quiz": 25, "Final": 49.9934}) == ("50.00", "3.00")
 
 
 def test_approved_change_missing_scores_are_left_out():
     # The original code counted the missing quiz as 0: 48.00 and 5.00
     result = compute_grade({"Quiz": None, "Final": 80}, NORMAL)
-    assert (str(result.percentage), str(result.gwa)) == ("80.00", "1.75")
+    assert (str(result.percentage), str(result.final_grade)) == ("80.00", "1.75")
     assert result.is_incomplete and result.missing == ("Quiz",)
 
 
 def test_a_real_zero_is_not_missing():
     result = compute_grade({"Quiz": 0, "Final": 80}, NORMAL)
-    assert (str(result.percentage), str(result.gwa)) == ("48.00", "5.00")
+    assert (str(result.percentage), str(result.final_grade)) == ("48.00", "5.00")
     assert not result.is_incomplete
 
 
@@ -66,7 +66,7 @@ def test_missing_scores_keep_the_total_weight(assessments, percentage):
 @pytest.mark.parametrize("scores,assessments", [({}, NORMAL), ({"Quiz": None, "Final": None}, NORMAL), ({}, {})])
 def test_no_grade_when_nothing_is_scored(scores, assessments):
     result = compute_grade(scores, assessments)
-    assert result.percentage is None and result.gwa is None
+    assert result.percentage is None and result.final_grade is None
     assert result.is_incomplete == bool(assessments)
 
 
@@ -78,23 +78,23 @@ CUTOFFS = [
 ]
 
 
-@pytest.mark.parametrize("cutoff,gwa,gwa_below", CUTOFFS)
-def test_just_below_at_and_above_every_cutoff(cutoff, gwa, gwa_below):
+@pytest.mark.parametrize("cutoff,final_grade,grade_below", CUTOFFS)
+def test_just_below_at_and_above_every_cutoff(cutoff, final_grade, grade_below):
     def at(difference):
         return grade({"Exam": Decimal(cutoff) + Decimal(difference)}, ONE)
 
     below = str(Decimal(cutoff) - Decimal("0.01"))
-    assert at("-0.01") == (below, gwa_below)
-    assert at("-0.0051") == (below, gwa_below)
-    assert at("-0.005") == (f"{cutoff}.00", gwa)  # exactly half rounds up
-    assert at("-0.0049") == (f"{cutoff}.00", gwa)
-    assert at("0") == (f"{cutoff}.00", gwa)
-    assert at("0.0049") == (f"{cutoff}.00", gwa)
-    assert at("0.01") == (f"{cutoff}.01", gwa)
+    assert at("-0.01") == (below, grade_below)
+    assert at("-0.0051") == (below, grade_below)
+    assert at("-0.005") == (f"{cutoff}.00", final_grade)  # exactly half rounds up
+    assert at("-0.0049") == (f"{cutoff}.00", final_grade)
+    assert at("0") == (f"{cutoff}.00", final_grade)
+    assert at("0.0049") == (f"{cutoff}.00", final_grade)
+    assert at("0.01") == (f"{cutoff}.01", final_grade)
 
 
 def test_a_true_62_is_not_lost_to_calculation_errors():
-    # The original code gave this 62.00 with a GWA of 2.75
+    # The original code gave this 62.00 with a final grade of 2.75
     rows = [(7.5, 15, 0.17), (6, 10, 0.24), (8.5, 15, 0.03), (12.5, 20, 0.16), (14.5, 25, 0.05), (7, 10, 0.35)]
     scores = {str(i): score for i, (score, _, _) in enumerate(rows)}
     assessments = {str(i): {"max_score": maximum, "weight": weight} for i, (_, maximum, weight) in enumerate(rows)}

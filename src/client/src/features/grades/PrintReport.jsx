@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { FINAL_GRADE } from "../../lib/labels";
 
 const ROWS_PER_PAGE = 20;
 
-function remarksFor({ gwa, missing }) {
+function remarksFor({ final_grade, missing }) {
   if (missing.length > 0) return "Incomplete";
-  return Number(gwa) <= 3 ? "Passing" : "Failed";
+  return Number(final_grade) <= 3 ? "Passing" : "Failed";
 }
 
 /**
@@ -49,7 +50,7 @@ export default function PrintReport({ section, subjectName, students, teacher, o
           <table className="tabular w-full border-collapse">
             <thead>
               <tr>
-                {["No.", "ID No.", "Name", "Percentage", "Final", "Remarks"].map((title) => <th key={title} scope="col" className={cell}>{title}</th>)}
+                {["No.", "ID No.", "Name", "Percentage", FINAL_GRADE, "Remarks"].map((title) => <th key={title} scope="col" className={cell}>{title}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -59,7 +60,7 @@ export default function PrintReport({ section, subjectName, students, teacher, o
                   <td className={`${cell} whitespace-nowrap`}>{student.student_id}</td>
                   <td className={cell}>{`${student.last_name}, ${student.first_name}`.toUpperCase()}</td>
                   <td className={cell}>{student.percentage ?? "-"}</td>
-                  <td className={cell}>{student.gwa ?? "-"}</td>
+                  <td className={cell}>{student.final_grade ?? "-"}</td>
                   <td className={cell}>{remarksFor(student)}</td>
                 </tr>
               ))}

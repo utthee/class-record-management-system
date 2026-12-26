@@ -7,7 +7,7 @@ const toText = (value) => (value === null || value === undefined ? "" : String(v
 /**
  * Keeps every score on screen and saves the ones that change.
  *
- * - Flask computes every percentage and GWA. The ones here are its last answers.
+ * - Flask computes every percentage and final grade. The ones here are its last answers.
  * - Scores of one student are saved one at a time, so an older answer can never
  *   replace a newer one.
  * - Invalid and failed scores stay on screen until they are fixed or retried.
@@ -17,7 +17,7 @@ export class ScoreBook {
   #save;
   #limit;
   #saved = new Map(); // student id -> { [title]: score }, null when not scored
-  #grades = new Map(); // student id -> { percentage, gwa, isIncomplete }
+  #grades = new Map(); // student id -> { percentage, final_grade, isIncomplete }
   #oldZeros = new Map(); // student id -> titles of zeros that may be missing scores
   #edits = new Map(); // cell key -> { studentId, title, text, value, status, message }
   #busy = new Map(); // student id -> title being saved
@@ -66,7 +66,7 @@ export class ScoreBook {
   }
 
   /**
-   * { percentage, gwa, isIncomplete, isPending }. The grade is null if nothing is
+   * { percentage, final_grade, isIncomplete, isPending }. The grade is null if nothing is
    * scored. isPending means a change is not saved, so it is not counted yet.
    */
   getRow(studentId) {
@@ -147,9 +147,9 @@ export class ScoreBook {
     return this.#oldZeros.get(studentId).includes(title);
   }
 
-  #setGrade(studentId, { percentage, gwa, missing, needs_review }) {
+  #setGrade(studentId, { percentage, final_grade, missing, needs_review }) {
     this.#oldZeros.set(studentId, needs_review);
-    this.#grades.set(studentId, { percentage, gwa, isIncomplete: missing.length > 0 });
+    this.#grades.set(studentId, { percentage, final_grade, isIncomplete: missing.length > 0 });
   }
 
   #lastGoodText(studentId, title) {
