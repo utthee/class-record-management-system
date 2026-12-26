@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { rangesOf } from "../../lib/gradingScale";
 import { FINAL_GRADE } from "../../lib/labels";
 
 const ROWS_PER_PAGE = 20;
@@ -13,7 +14,7 @@ function remarksFor({ final_grade, missing }) {
  * The Report of Grades. It is only on the page while printing: it opens the
  * print window, then calls onDone. The rest of the app is hidden on paper.
  */
-export default function PrintReport({ section, subjectName, students, teacher, onDone }) {
+export default function PrintReport({ section, subjectName, students, minimums, teacher, onDone }) {
   useEffect(() => {
     document.documentElement.dataset.printing = "";
     window.addEventListener("afterprint", onDone);
@@ -72,6 +73,13 @@ export default function PrintReport({ section, subjectName, students, teacher, o
               {students.some(({ missing }) => missing.length > 0) && (
                 <p className="mt-2 text-[9pt]">Incomplete: some work is not scored yet and is left out of the grade.</p>
               )}
+              <table className="tabular mt-5 w-full table-fixed border-collapse text-[8pt]">
+                <caption className="mb-1 text-left text-[9pt] font-bold">Grading scale of this class</caption>
+                <tbody>
+                  <tr>{rangesOf(minimums).map(({ grade }) => <th key={grade} scope="col" className="border border-black px-1 py-0.5">{grade}</th>)}</tr>
+                  <tr>{rangesOf(minimums).map(({ grade, text }) => <td key={grade} className="border border-black px-1 py-0.5 text-center">{text}</td>)}</tr>
+                </tbody>
+              </table>
               <table className="mt-6 w-full border-collapse">
                 <tbody>
                   <tr>{["Date received", "Department", "College/School", "Registrar"].map((title) => <th key={title} className={`${cell} w-1/4`}>{title}</th>)}</tr>

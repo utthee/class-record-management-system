@@ -158,7 +158,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
   const openReport = async () => {
     setPrintWarnings(null);
     try {
-      setReport((await loadReport(section)).students);
+      setReport(await loadReport(section));
     } catch (error) {
       toast.error(error.message);
     }
@@ -294,7 +294,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
         />
       )}
       {printWarnings && <PrintDialog warnings={printWarnings} onPrint={openReport} onClose={() => setPrintWarnings(null)} />}
-      {report && <PrintReport section={section} subjectName={details.subject_name} students={report} teacher={user.name} onDone={finishPrint} />}
+      {report && <PrintReport section={section} subjectName={details.subject_name} students={report.students} minimums={report.minimums} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
     </div>
   );

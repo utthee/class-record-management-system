@@ -42,7 +42,7 @@ export default function EmailDialog({ section, details, students, warnings, onCl
         .filter(({ student_id }) => waiting.some((student) => student.student_id === student_id))
         .map((student) => ({
           id: student.student_id,
-          ...gradeEmail({ student, assessments: report.assessments, section, subjectName: details.subject_name, teacher: user.name }),
+          ...gradeEmail({ student, assessments: report.assessments, minimums: report.minimums, section, subjectName: details.subject_name, teacher: user.name }),
         }));
 
       let message = "";

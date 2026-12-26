@@ -1,4 +1,5 @@
 import { percent } from "./assessments.js";
+import { rangesOf, scaleInWords } from "./gradingScale.js";
 import { FINAL_GRADE } from "./labels.js";
 
 const escapeHtml = (value) =>
@@ -16,7 +17,7 @@ function performance(percentage) {
  * The email for one student. `student` has names, email, percentage, final_grade, missing
  * and a score per assessment title. The percentage and score can be null. Email apps need inline styles and tables.
  */
-export function gradeEmail({ student, assessments, section, subjectName, teacher }) {
+export function gradeEmail({ student, assessments, minimums, section, subjectName, teacher }) {
   const e = escapeHtml;
   const name = `${student.first_name} ${student.last_name}`;
   const hasGrade = student.percentage !== null;
@@ -54,6 +55,15 @@ export function gradeEmail({ student, assessments, section, subjectName, teacher
           .map(({ title, weight, max_score }) => row(`${e(title)}<br><span style="font-size:14px;">${percent(weight)} of grade</span>`, student[title] === null ? "Not scored yet" : `${e(student[title])} out of ${e(max_score)}`))
           .join("")}
         </table>
+        <h2 style="margin:28px 0 4px;font-size:19px;">Grading scale</h2>
+        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:24px;font-size:14px;">${rangesOf(minimums)
+          .map(({ grade, text }) => `
+          <tr>
+            <td style="padding:4px 0;font-weight:bold;">${grade}</td>
+            <td align="right" style="padding:4px 0;">${text}</td>
+          </tr>`)
+          .join("")}
+        </table>
 ${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px;">This grade is incomplete. Work that is not scored yet is left out, so the grade can still change.</p>\n` : ""}        <p style="margin:0;">If you have questions about your grades, please contact your instructor.</p>
         <p style="margin:20px 0 0;"><strong>${e(teacher)}</strong><br>Instructor</p>
       </td>
@@ -67,6 +77,6 @@ ${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px
     to: student.email,
     subject: `Grades for ${section.subject_code} - ${section.section_code}`,
     html,
-    text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (${FINAL_GRADE}: ${student.final_grade})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}`,
+    text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (${FINAL_GRADE}: ${student.final_grade})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}\nGrading scale: ${scaleInWords(minimums)}`,
   };
 }
