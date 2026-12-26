@@ -4,28 +4,23 @@ from .model import *
 
 from src.utils.access import get_owned_section
 from src.utils.errors import ApiError
+from src.utils.validation import read_date, read_max_score, read_share, read_text
 
 def _read_assessment(data) -> dict:
-    """Read and clean the assessment fields shared by the add and edit forms."""
-    required = ('title', 'date_held', 'description', 'max_score', 'benchmark', 'type', 'weight')
-    if any(data.get(field) in (None, '') for field in required):
-        raise ApiError('Missing required fields')
-
-    try:
-        benchmark = float(data['benchmark'])
-        weight = float(data['weight'])
-    except (TypeError, ValueError):
-        raise ApiError('Benchmark and weight must be numbers')
+    """Read and check the assessment fields shared by the add and edit forms."""
+    outcomes = data.get('selectedOutcomes', [])
+    if not isinstance(outcomes, list) or not all(type(code) is int for code in outcomes):
+        raise ApiError('Choose a learning outcome from the list.')
 
     return {
-        'title': data['title'].title().strip(),
-        'date_held': data['date_held'],
-        'description': data['description'].capitalize().strip(),
-        'max_score': data['max_score'],
-        'benchmark': benchmark,
-        'type_val': data['type'].title().strip(),
-        'weight': weight,
-        'learning_outcome_codes': data.get('selectedOutcomes', [])
+        'title': read_text(data.get('title'), 'Title', 100).title(),
+        'date_held': read_date(data.get('date_held')),
+        'description': read_text(data.get('description'), 'Description', 128).capitalize(),
+        'max_score': read_max_score(data.get('max_score')),
+        'benchmark': read_share(data.get('benchmark'), 'Benchmark'),
+        'type_val': read_text(data.get('type'), 'Type', 50).title(),
+        'weight': read_share(data.get('weight'), 'Weight'),
+        'learning_outcome_codes': outcomes
     }
 
 @asmt_bp.route("/api/section/assessments", methods=['GET'])

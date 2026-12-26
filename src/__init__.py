@@ -9,8 +9,9 @@ def start_server() -> Flask:
     email_service.init_app(server)
     register_error_handlers(server)
 
-    from .utils.access import require_login
+    from .utils.access import require_json_object, require_login
     server.before_request(require_login)
+    server.before_request(require_json_object)
 
     from .assessment import asmt_bp
     from .section import sec_bp

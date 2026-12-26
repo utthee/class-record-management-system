@@ -1,6 +1,6 @@
 from ..database import db_cursor
 from ..utils.errors import ApiError
-from psycopg2.errors import UniqueViolation
+from psycopg2.errors import ForeignKeyViolation, UniqueViolation
 
 # In these functions, section is (section_code, subject_code, academic_year, semester)
 
@@ -66,14 +66,46 @@ def delete_assessment_db(section, title):
             raise ApiError('Assessment not found', 404)
 
 def _link_learning_outcomes(cursor, section, title, learning_outcome_codes):
-    cursor.executemany(
+    try:
+        cursor.executemany(
+            """
+                INSERT INTO assessment_learning_outcome
+                (title, section_code, subject_code, academic_year, semester, learning_outcome_code)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            [(title, *section, code) for code in set(learning_outcome_codes)]
+        )
+    except ForeignKeyViolation:
+        raise ApiError('Choose a learning outcome from the list.')
+
+def _check_lower_max_score(cursor, section, title, max_score):
+    """Lowering the highest score must not leave saved scores above it."""
+    cursor.execute(
         """
-            INSERT INTO assessment_learning_outcome
-            (title, section_code, subject_code, academic_year, semester, learning_outcome_code)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            SELECT max_score FROM assessment
+            WHERE title = %s AND section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s
+            FOR UPDATE
         """,
-        [(title, *section, code) for code in learning_outcome_codes]
+        (title, *section)
     )
+    current = cursor.fetchone()
+    if current is None:
+        raise ApiError('Assessment not found', 404)
+    if max_score >= current[0]:
+        return
+
+    cursor.execute(
+        """
+            SELECT count(*), max(score) FROM takes
+            WHERE title = %s AND section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s
+            AND score > %s
+        """,
+        (title, *section, max_score)
+    )
+    count, highest = cursor.fetchone()
+    if count:
+        scores = '1 saved score is' if count == 1 else f'{count} saved scores are'
+        raise ApiError(f"The highest score can't be {max_score}, because {scores} above it (up to {highest:g}). Change the scores first.", 409)
 
 def add_assessment_db(section, title, date_held, description, max_score, benchmark,
                       type_val, weight, learning_outcome_codes):
@@ -96,6 +128,7 @@ def edit_assessment_db(section, old_title, title, date_held, description, max_sc
                        type_val, weight, learning_outcome_codes):
     try:
         with db_cursor() as cursor:
+            _check_lower_max_score(cursor, section, old_title, max_score)
             cursor.execute(
                 """
                     UPDATE assessment
@@ -109,9 +142,6 @@ def edit_assessment_db(section, old_title, title, date_held, description, max_sc
                 """,
                 (title, description, max_score, type_val, weight, date_held, benchmark, old_title, *section)
             )
-            if cursor.rowcount == 0:
-                raise ApiError('Assessment not found', 404)
-
             cursor.execute(
                 """
                     DELETE FROM assessment_learning_outcome

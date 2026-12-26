@@ -110,14 +110,13 @@ def test_edit_and_delete_assessment(teacher):
 
 def test_failed_assessment_is_not_half_saved(teacher):
     response = teacher.post("/api/section/assessments/add", json=assessment(selectedOutcomes=[1, 99]))
-    assert response.status_code == 500
-    assert response.json["error"] == "Internal server error"
+    assert (response.status_code, response.json["error"]) == (400, "Choose a learning outcome from the list.")
     assert one("SELECT count(*) FROM assessment") == (0,)
 
 
 def test_title_that_is_too_long(teacher):
     response = teacher.post("/api/section/assessments/add", json=assessment("A" * 101))
-    assert (response.status_code, response.json["message"]) == (400, "One of the values is too long.")
+    assert (response.status_code, response.json["message"]) == (400, "Title can't be longer than 100 characters.")
 
 
 def section_form(**changes):

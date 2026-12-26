@@ -1,5 +1,6 @@
 from ..database import db_cursor, execute_query, FetchMode
 from ..utils.errors import ApiError
+from ..utils.validation import read_score
 
 def get_class_record(section_code, subject_code, academic_year, semester):
     section = (section_code, subject_code, academic_year, semester)
@@ -76,7 +77,7 @@ def update_class_record(
     academic_year: str,
     semester: str,
     asmt_title: str,
-    asmt_score: float | None,
+    data: dict,
     percentage: float,
     student_id: str
     ):
@@ -84,6 +85,21 @@ def update_class_record(
     section = (section_code, subject_code, academic_year, semester)
 
     with db_cursor() as cursor:
+        # The lock keeps the highest score from changing until the score is saved
+        cursor.execute(
+            "SELECT max_score FROM assessment WHERE "
+            "section_code = %s AND "
+            "subject_code = %s AND "
+            "academic_year = %s AND "
+            "semester = %s AND "
+            "title = %s FOR SHARE",
+            (*section, asmt_title)
+        )
+        assessment = cursor.fetchone()
+        if assessment is None:
+            raise ApiError("Student or assessment not found in this section.", 404)
+        asmt_score = read_score(data, max_score=assessment[0])
+
         cursor.execute(
             "UPDATE takes SET "
             "score = %s "

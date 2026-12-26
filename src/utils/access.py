@@ -38,6 +38,13 @@ def require_login():
         raise ApiError("This account is not on the approved teacher list.", 403)
 
 
+def require_json_object():
+    """Every route that reads JSON expects an object, not a list or a single value."""
+    if request.is_json and request.blueprint and request.content_length:
+        if not isinstance(request.get_json(), dict):
+            raise ApiError("The request is not in the right format.")
+
+
 def get_owned_section(values) -> Section:
     """
     Read the section from the request values and make sure it belongs to the

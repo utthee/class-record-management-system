@@ -22,7 +22,7 @@ def save_class_record():
     update_class_record(
         *section,
         asmt_title=data.get("asmtId"),
-        asmt_score=data.get("asmtScore"),
+        data=data,
         percentage=data.get("percentage"),
         student_id=data.get("student_id")
     )
