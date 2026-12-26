@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AdminLayout from "../features/admin/AdminLayout";
 import LogTab from "../features/admin/LogTab";
+import ProgramFormPage from "../features/admin/ProgramFormPage";
 import ProgramPage from "../features/admin/ProgramPage";
 import ProgramsTab from "../features/admin/ProgramsTab";
 import SharedStudentsTab from "../features/admin/SharedStudentsTab";
@@ -28,6 +29,9 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: "dashboard", element: <HomePage /> },
       { path: "profile", element: <ProfilePage /> },
+      // A program could have the code NEW, so this address only matches in small letters
+      { path: "admin/programs/new", element: <ProgramFormPage key="new" />, caseSensitive: true },
+      { path: "admin/programs/:code/setup", element: <ProgramFormPage key="setup" /> },
       {
         path: "admin",
         element: <AdminLayout />,

@@ -1,20 +1,16 @@
 import { ChevronRight, GraduationCap, Plus } from "lucide-react";
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import { api } from "../../api/client";
 import Button from "../../components/ui/Button";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { count } from "../../lib/programOutcomes";
+import { programUrl } from "../../lib/programs";
 import { useApi } from "../../lib/useApi";
-import ProgramDialog from "./ProgramDialog";
 
 const heading = "border-b-2 border-maroon pb-2 text-2xl font-bold text-maroon";
-const programUrl = (code) => `/admin/programs/${encodeURIComponent(code)}`;
 
 export default function ProgramsTab() {
   const navigate = useNavigate();
-  const [adding, setAdding] = useState(null); // the code of a program that needs setup, or "" for a new one
   const { data, error, isLoading, reload } = useApi("admin/programs", async () => (await api.get("/api/admin/programs")).programs);
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
@@ -35,7 +31,7 @@ export default function ProgramsTab() {
                   <p className="truncate text-lg font-semibold">{code}</p>
                   <p className="text-ink-soft">{count(student_count, "student")}</p>
                 </div>
-                <Button icon={Plus} aria-label={`Add outcomes to ${code}`} onClick={() => (name === null ? setAdding(code) : navigate(programUrl(code)))}>Add outcomes</Button>
+                <Button icon={Plus} aria-label={`Add outcomes to ${code}`} onClick={() => navigate(programUrl(code, name === null ? "/setup" : ""))}>Add outcomes</Button>
               </li>
             ))}
           </ul>
@@ -46,7 +42,7 @@ export default function ProgramsTab() {
         <h2 className={heading}>Programs <span className="text-lg font-semibold text-ink-soft">{ready.length}</span></h2>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl text-ink-soft">Open a program to change its outcomes or see its results.</p>
-          <Button variant="primary" icon={Plus} onClick={() => setAdding("")}>Add program</Button>
+          <Button variant="primary" icon={Plus} onClick={() => navigate("/admin/programs/new")}>Add program</Button>
         </div>
         {ready.length === 0 && <EmptyState icon={GraduationCap} title="No programs yet" text="Add a program together with its first outcome." as="h3" />}
         <ul className="mt-3 divide-y divide-line">
@@ -63,17 +59,6 @@ export default function ProgramsTab() {
           ))}
         </ul>
       </section>
-
-      {adding !== null && (
-        <ProgramDialog
-          code={adding}
-          onClose={() => setAdding(null)}
-          onSaved={(code) => {
-            toast.success("Program added");
-            navigate(programUrl(code));
-          }}
-        />
-      )}
     </>
   );
 }

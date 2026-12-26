@@ -6,11 +6,13 @@ import { api } from "../../api/client";
 import Button, { IconButton } from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Dialog from "../../components/ui/Dialog";
-import { TextField } from "../../components/ui/Field";
+import { TextArea, TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import Menu from "../../components/ui/Menu";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { blockedReason, count, moved } from "../../lib/programOutcomes";
+import { nextOutcomeCode } from "../../lib/outcomeCodes";
+import { checkDescription } from "../../lib/programs";
 import { useApi } from "../../lib/useApi";
 import { required, useForm } from "../../lib/useForm";
 import CodeChip from "../outcomes/CodeChip";
@@ -18,8 +20,8 @@ import ProgramResults from "./ProgramResults";
 
 function OutcomeDialog({ program, outcome, onSaved, onClose }) {
   const form = useForm({
-    initial: { code: outcome?.code ?? "", description: outcome?.description ?? "" },
-    validate: ({ code, description }) => ({ code: required(code, "Enter a code"), description: required(description, "Describe this outcome") }),
+    initial: { code: outcome?.code ?? nextOutcomeCode(program.outcomes.map((item) => item.code)), description: outcome?.description ?? "" },
+    validate: ({ code, description }) => ({ code: required(code, "Enter a code"), description: checkDescription(description) }),
     send: async (values) => {
       if (outcome) await api.put(`/api/admin/program_outcomes/${outcome.id}`, values);
       else await api.post("/api/admin/program_outcomes", { program_code: program.code, ...values });
@@ -29,7 +31,7 @@ function OutcomeDialog({ program, outcome, onSaved, onClose }) {
   return (
     <FormDialog title={outcome ? `Edit ${outcome.code}` : "Add outcome"} form={form} submitLabel={outcome ? "Save changes" : "Add outcome"} sendingLabel="Saving…" onClose={onClose}>
       <TextField label="Outcome code" maxLength={10} hint="For example, PO1" {...form.field("code")} />
-      <TextField label="Outcome description" maxLength={500} {...form.field("description")} />
+      <TextArea label="Outcome description" {...form.field("description")} />
     </FormDialog>
   );
 }
