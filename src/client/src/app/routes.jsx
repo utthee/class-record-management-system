@@ -4,7 +4,8 @@ import LogTab from "../features/admin/LogTab";
 import ProgramFormPage from "../features/admin/ProgramFormPage";
 import ProgramPage from "../features/admin/ProgramPage";
 import ProgramsTab from "../features/admin/ProgramsTab";
-import SharedStudentsTab from "../features/admin/SharedStudentsTab";
+import StudentImportPage from "../features/admin/StudentImportPage";
+import StudentsTab from "../features/admin/StudentsTab";
 import TeachersTab from "../features/admin/TeachersTab";
 import DeletedClassesPage from "../features/classroom/DeletedClassesPage";
 import ClassFormPage from "../features/classroom/ClassFormPage";
@@ -17,6 +18,7 @@ import HomePage from "../features/home/HomePage";
 import LoginPage from "../features/login/LoginPage";
 import OutcomesTab from "../features/outcomes/OutcomesTab";
 import ProfilePage from "../features/profile/ProfilePage";
+import ClassImportPage from "../features/students/ClassImportPage";
 import App from "./App";
 import { CrashPage, NotFoundPage } from "./ErrorPages";
 import OldClassLink from "./OldClassLink";
@@ -32,6 +34,7 @@ export const router = createBrowserRouter([
       { path: "profile", element: <ProfilePage /> },
       // A program could have the code NEW, so this address only matches in small letters
       { path: "admin/programs/new", element: <ProgramFormPage key="new" />, caseSensitive: true },
+      { path: "admin/students/import", element: <StudentImportPage /> },
       { path: "admin/programs/:code/setup", element: <ProgramFormPage key="setup" /> },
       {
         path: "admin",
@@ -39,7 +42,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="teachers" replace /> },
           { path: "teachers", element: <TeachersTab /> },
-          { path: "students", element: <SharedStudentsTab /> },
+          { path: "students", element: <StudentsTab /> },
           { path: "programs", element: <ProgramsTab /> },
           { path: "programs/:code", element: <ProgramPage /> },
           { path: "log", element: <LogTab /> },
@@ -48,6 +51,7 @@ export const router = createBrowserRouter([
       { path: "classes/deleted", element: <DeletedClassesPage /> },
       { path: "classes/new", element: <ClassFormPage /> },
       { path: "classes/:year/:semester/:section/:subject/edit", element: <ClassFormPage /> },
+      { path: "classes/:year/:semester/:section/:subject/import", element: <ClassImportPage /> },
       {
         path: "classes/:year/:semester/:section/:subject",
         element: <ClassLayout />,

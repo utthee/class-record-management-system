@@ -7,7 +7,7 @@ import { cn } from "../../lib/cn";
 
 const TABS = [
   { to: "/admin/teachers", label: "Teachers" },
-  { to: "/admin/students", label: "Shared students" },
+  { to: "/admin/students", label: "Students" },
   { to: "/admin/programs", label: "Programs" },
   { to: "/admin/log", label: "Change log" },
 ];

@@ -91,7 +91,7 @@ export default function CorrectStudentDialog({ student, onSaved, onClose }) {
   return (
     <FormDialog
       title="Correct student"
-      description={`This changes the student in the classes of ${student.teachers.join(" and ")}.`}
+      description={student.teachers ? `This changes the student in the classes of ${student.teachers.join(" and ")}.` : `${student.added_by} added this student. The change is used in every class.`}
       form={form}
       submitLabel="Save changes"
       sendingLabel="Saving…"

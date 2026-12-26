@@ -7,13 +7,12 @@ import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { shortDate } from "../../lib/changeLog";
 import { useApi } from "../../lib/useApi";
-import CorrectStudentDialog from "./CorrectStudentDialog";
 
-export default function SharedStudentsTab() {
+/** Students in the classes of several teachers. `version` changes when the list has to load again. */
+export default function SharedStudents({ version, onCorrect }) {
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
-  const [editing, setEditing] = useState(null);
-  const { data, error, isLoading, reload } = useApi(`admin/students/${search}`, () => api.get("/api/admin/students", { search }));
+  const { data, error, isLoading, reload } = useApi(`admin/students/${version}/${search}`, () => api.get("/api/admin/students", { search }));
 
   // Search after a short pause, not on every letter
   useEffect(() => {
@@ -49,23 +48,13 @@ export default function SharedStudentsTab() {
                 {student.email_changed_at && <p className="text-sm font-semibold text-warn">Email changed on {shortDate(student.email_changed_at)}</p>}
               </div>
             </div>
-            <Button icon={Pencil} aria-label={`Correct ${student.first_name} ${student.last_name}`} onClick={() => setEditing(student)} className="px-3 sm:px-5">
+            <Button icon={Pencil} aria-label={`Correct ${student.first_name} ${student.last_name}`} onClick={() => onCorrect(student)} className="px-3 sm:px-5">
               <span className="hidden sm:inline">Correct</span>
             </Button>
           </li>
         ))}
       </ul>
       {data?.has_more && <p className="mt-4 text-ink-soft">Only the first {data.students.length} are shown. Search to find the others.</p>}
-      {editing && (
-        <CorrectStudentDialog
-          student={editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            reload();
-          }}
-        />
-      )}
     </>
   );
 }
