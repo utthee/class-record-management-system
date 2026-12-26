@@ -1,9 +1,9 @@
 from flask import request, jsonify
 from . import std_bp
 from .model import *
-import csv
-from io import StringIO
+from .new_students import CLASS_ROWS, check_rows, get_program_list, look_up, public, read_row, read_rows, save_students
 
+from src.database import db_cursor
 from src.utils.access import for_teachers, get_owned_section
 from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id
@@ -23,7 +23,8 @@ def add_students():
     raise ApiError("Student ID cannot be empty.")
 
   enroll_student(student_id, *section)
-  return jsonify(get_student_by_id(student_id))
+  # Only the name and ID, because the teacher confirmed nothing else
+  return jsonify(public(get_student_by_id(student_id)))
 
 @std_bp.route("/api/unenroll", methods=["POST"])
 @for_teachers
@@ -47,77 +48,48 @@ def api_dismiss_email_notice():
   dismiss_email_notice(get_current_user_id(), data.get("student_id"), data.get("email"))
   return jsonify({"success": True})
 
+# ---- Students who may not be in the system yet, see new_students.py
+
+@std_bp.route("/api/programs", methods=["GET"])
+@for_teachers
+def api_programs():
+  return jsonify({"programs": get_program_list()})
+
+@std_bp.route("/api/student/lookup", methods=["GET"])
+@for_teachers
+def api_look_up_student():
+  section = get_owned_section(request.args)
+  with db_cursor() as cursor:
+    return jsonify(look_up(cursor, section, request.args.get("student_id")))
+
+@std_bp.route("/api/student/create", methods=["POST"])
+@for_teachers
+def api_create_student():
+  data = request.get_json()
+  section = get_owned_section(data)
+  row = read_row(data.get("student"))
+  with db_cursor() as cursor:
+    if look_up(cursor, section, row["student_id"])["status"] != "new":
+      raise ApiError("A student with this ID already exists.", 409, code="just_added")
+    save_students(cursor, section, [row], get_current_user_id(), data.get("not_duplicates", []))
+  return jsonify({"success": True}), 201
+
 @std_bp.route("/api/import/preview", methods=["POST"])
 @for_teachers
 def api_import_preview():
   data = request.get_json()
-
   section = get_owned_section(data)
-  student_ids = data.get("students", [])
-
-  if not student_ids or len(student_ids) == 0:
-    return jsonify({"error": "CSV contains no student IDs"}), 400
-
-
-  student_ids = [sid for sid in student_ids if sid and sid.lower() != "student_id"]
-
-  if len(student_ids) == 0:
-    return jsonify({"error": "CSV contains no valid student IDs"}), 400
-
-  viable, already_enrolled, non_existent = viable_students(student_ids, *section)
-
-  return jsonify({
-      "viable_data": get_viable_students_data(viable),
-      "non_viable": non_existent + already_enrolled,
-      "already_enrolled": already_enrolled,
-      "non_existent": non_existent
-  })
-
-
+  rows = read_rows(data.get("rows"), CLASS_ROWS)
+  with db_cursor() as cursor:
+    return jsonify({"results": check_rows(cursor, section, rows)})
 
 @std_bp.route("/api/import/student", methods=["POST"])
 @for_teachers
 def api_import_student():
-  section = get_owned_section(request.args)
-
-  if "file" not in request.files:
-    return jsonify({"error": "No file uploaded"}), 400
-
-  file = request.files["file"]
-
-  if not file.filename.endswith(".csv"):
-    return jsonify({"error": "File must be CSV"}), 400
-
-  if file.filename == "":
-    return jsonify({"error": "No file selected"}), 400
-
-  file_contents = file.stream.read().decode("utf-8")
-  csv_reader = csv.DictReader(StringIO(file_contents))
-
-  if not csv_reader.fieldnames:
-    return jsonify({"error": "CSV file is empty"}), 400
-
-  if "student_id" not in csv_reader.fieldnames:
-    return jsonify({"error": "CSV must contain a 'student_id' column"}), 400
-
-  student_ids = []
-  for row in csv_reader:
-    sid = row.get("student_id", "").strip()
-    if sid:
-      student_ids.append(sid)
-
-  if len(student_ids) == 0:
-    return jsonify({"error": "CSV contains no student IDs"}), 400
-
-  viable, already_enrolled, non_existent = viable_students(student_ids, *section)
-
-  viable_data = get_viable_students_data(viable)
-
-  enroll_by_import(viable, *section)
-
-  return jsonify({
-      "viable_data": viable_data,
-      "non_viable": non_existent + already_enrolled,
-      "already_enrolled": already_enrolled,
-      "non_existent": non_existent
-  })
+  data = request.get_json()
+  section = get_owned_section(data)
+  rows = read_rows(data.get("rows"), CLASS_ROWS)
+  with db_cursor() as cursor:
+    results = save_students(cursor, section, rows, get_current_user_id(), data.get("not_duplicates", []))
+  statuses = [result["status"] for result in results]
+  return jsonify({"created": statuses.count("new"), "enrolled": statuses.count("new") + statuses.count("existing")})

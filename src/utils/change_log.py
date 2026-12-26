@@ -12,7 +12,7 @@ LOGGED_FIELDS = {
     # users
     "role", "status", "faculty_id", "department",
     # students
-    "student_id", "first_name", "last_name", "year_level", "program_code", "email",
+    "student_id", "first_name", "last_name", "year_level", "program_code", "email", "review", "student_ids", "classes",
     # programs and their outcomes
     "program_name", "outcomes", "outcome_code", "description", "is_active", "order",
     # classes

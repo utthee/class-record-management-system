@@ -41,7 +41,7 @@ def read_max_score(value) -> int:
 
 
 def read_share(value, label: str) -> float:
-    """Read a weight or benchmark. The browser sends 25% as 0.25."""
+    """Read a weight. The browser sends 25% as 0.25."""
     # The database keeps about 7 digits, so anything smaller would become 0
     if not _is_number(value) or not 0.0001 <= value <= 1:
         raise ApiError(f"{label} must be a number from 0.01% to 100%.")

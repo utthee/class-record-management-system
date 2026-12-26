@@ -134,16 +134,17 @@ def correct_details(cursor, current, details, changed_by=None):
 #edit them if the student is in their sections and in no other teacher's section
 def edit_student(user_id, original_id, details):
   details = clean_details(details)
-  with db_cursor() as cursor:
+  with db_cursor(as_dict=True) as cursor:
     # The lock keeps another teacher from adding the student during the edit
-    cursor.execute("SELECT 1 FROM students WHERE student_id = %s FOR UPDATE", (original_id,))
+    cursor.execute("SELECT * FROM students WHERE student_id = %s FOR UPDATE", (original_id,))
+    student = cursor.fetchone()
     cursor.execute(
       f"SELECT s.user_id, s.deleted_at FROM {ENROLLED_SECTIONS} WHERE e.student_id = %s",
       (original_id,)
     )
     classes = cursor.fetchall()
-    teachers = {teacher for teacher, _ in classes}
-    if (user_id, None) not in classes:
+    teachers = {row["user_id"] for row in classes}
+    if not any(row["user_id"] == user_id and row["deleted_at"] is None for row in classes):
       raise ApiError("Student not found in your sections.", 404)
     if teachers != {user_id}:
       raise ApiError(
@@ -156,6 +157,9 @@ def edit_student(user_id, original_id, details):
       (original_id, details["email"])
     )
     update_details(cursor, original_id, details)
+    changes = find_changes(student, details, STUDENT_FIELDS)
+    if changes:
+      add_to_log(cursor, "edit_student", original_id, changes)
 
 #Hide the notice for one teacher. email is the address that the teacher saw
 def dismiss_email_notice(user_id, student_id, email):
@@ -190,7 +194,6 @@ def get_student_by_id(student_id):
   )
 
 #students are list of student IDs
-#The list of student IDs are from the filtering of viable_students function
 #A new student has no scores yet, so there is no grade to save
 def enroll_by_import(students, section_code, subject_code, a_year, sem):
   with db_cursor() as cursor:
@@ -200,46 +203,3 @@ def enroll_by_import(students, section_code, subject_code, a_year, sem):
       "INSERT INTO enrolls (student_id, section_code, subject_code, academic_year, semester) VALUES (%s, %s, %s, %s, %s)",
       [(student, section_code, subject_code, a_year, sem) for student in students]
     )
-
-# Check viable and non-viable students
-def viable_students(students, section_code, subject_code, a_year, sem):
-  if not students:
-    return [], [], []
-
-  with db_cursor() as cursor:
-    cursor.execute("SELECT student_id FROM students WHERE student_id = ANY(%s)", (students,))
-    exist_students = {row[0] for row in cursor.fetchall()}
-
-    cursor.execute(
-      """
-      SELECT student_id FROM enrolls
-      WHERE section_code = %s AND
-            subject_code = %s AND
-            academic_year = %s AND
-            semester = %s
-      """,
-      (section_code, subject_code, a_year, sem)
-    )
-    all_enrolled = {row[0] for row in cursor.fetchall()}
-
-  non_existent_students = list(set(students) - exist_students)
-  already_enrolled = list(exist_students & all_enrolled)
-  viable = list(exist_students - all_enrolled)
-
-  return viable, already_enrolled, non_existent_students
-
-# Only the name and ID, because these students may not be in the teacher's classes
-def get_viable_students_data(students):
-  if not students:
-    return []
-
-  return execute_query(
-    """
-    SELECT student_id, first_name, last_name
-    FROM students
-    WHERE student_id = ANY(%s)
-    """,
-    params=(students,),
-    fetch=FetchMode.ALL,
-    as_dict=True
-  )

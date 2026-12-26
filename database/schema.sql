@@ -97,12 +97,11 @@ CREATE TABLE public.assessment (
     subject_code character varying(10) NOT NULL,
     max_score integer NOT NULL,
     date_taken date NOT NULL,
-    benchmark real NOT NULL,
     description character varying(128) NOT NULL,
     type character varying(50) NOT NULL,
     weight real NOT NULL,
     CONSTRAINT assessment_values_check
-        CHECK (max_score > 0 AND weight > 0 AND weight <= 1 AND benchmark > 0 AND benchmark <= 1)
+        CHECK (max_score > 0 AND weight > 0 AND weight <= 1)
 );
 
 --
@@ -213,7 +212,10 @@ CREATE TABLE public.students (
     year_level integer NOT NULL,
     program_code character varying(10),
     email character varying(255) NOT NULL,
-    email_changed_at timestamp with time zone
+    email_changed_at timestamp with time zone,
+    needs_review boolean DEFAULT false NOT NULL,
+    added_by integer,
+    added_at timestamp with time zone
 );
 
 --
@@ -602,6 +604,27 @@ CREATE TABLE public.deleted_outcome_code (
     CONSTRAINT deleted_outcome_code_pkey PRIMARY KEY (program_code, code),
     CONSTRAINT deleted_outcome_code_program_fkey FOREIGN KEY (program_code) REFERENCES public.program(code) ON DELETE CASCADE
 );
+
+-- Only for the rollback. The app never reads it. It follows an assessment that is renamed or deleted.
+CREATE TABLE public.removed_benchmark (
+    title character varying(100) NOT NULL,
+    section_code character varying(20) NOT NULL,
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL,
+    subject_code character varying(10) NOT NULL,
+    benchmark real NOT NULL,
+    CONSTRAINT removed_benchmark_pkey PRIMARY KEY (title, section_code, academic_year, semester, subject_code),
+    CONSTRAINT removed_benchmark_assessment_fkey FOREIGN KEY (title, section_code, academic_year, semester, subject_code)
+        REFERENCES public.assessment(title, section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+ALTER TABLE ONLY public.students
+    ADD CONSTRAINT students_added_by_fkey FOREIGN KEY (added_by) REFERENCES public.users(id);
+-- To find the same email or name quickly, also with many students
+CREATE INDEX students_lower_email_idx ON public.students (lower(email));
+CREATE INDEX students_lower_name_idx ON public.students (lower(last_name), lower(first_name));
+CREATE INDEX students_program_idx ON public.students (program_code);
+CREATE INDEX students_needs_review_idx ON public.students (added_at) WHERE needs_review;
 
 -- Completed on 2026-12-26 18:29:33
 
