@@ -36,6 +36,8 @@ CLASS_ROUTES = [
     ("GET", "/api/section/contents", None),
     ("DELETE", "/api/section", {"typed_section_code": "CS3"}),
     ("DELETE", "/api/section/learning_outcomes", {"code": 2, "description": "Read programs"}),
+    ("PUT", "/api/section/target", {"target": 75}),
+    ("PUT", "/api/section/learning_outcomes/target", {"code": 2, "description": "Read programs", "target": 80}),
     ("GET", "/api/section/program_outcomes", None),
     ("PUT", "/api/section/program_outcomes/link", {
         "code": 2, "description": "Read programs", "program_outcome_id": 2, "is_linked": True,

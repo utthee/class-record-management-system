@@ -106,4 +106,4 @@ def api_clo():
 @for_teachers
 def api_achievement():
     section = get_owned_section(request.args)
-    return jsonify({"success": True, "data": get_data_for_achievement(*section)})
+    return jsonify({"success": True, **get_data_for_achievement(*section)})

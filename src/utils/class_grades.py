@@ -68,6 +68,25 @@ def read_grades(cursor, section, student_id=None) -> dict[str, StudentScores]:
     }
 
 
+def find_high_scores(cursor, section) -> list[dict]:
+    """
+    Saved scores above the highest score of their assessment. New ones are refused, but the first
+    versions of the app did not check this. They still count, so results can be above 100%.
+    They are never lowered here, because only the teacher knows the right score.
+    """
+    cursor.execute(
+        "SELECT student_id, title, score, max_score, "
+        "ARRAY(SELECT learning_outcome_code FROM assessment_learning_outcome o WHERE (o.title, o.section_code, o.subject_code, "
+        "o.academic_year, o.semester) = (a.title, a.section_code, a.subject_code, a.academic_year, a.semester) ORDER BY 1) "
+        "FROM assessment a JOIN takes USING (title, section_code, subject_code, academic_year, semester) "
+        "JOIN enrolls USING (student_id, section_code, subject_code, academic_year, semester) "
+        f"WHERE {IN_SECTION} AND score > max_score ORDER BY date_taken, title, student_id",
+        section
+    )
+    names = ("student_id", "title", "score", "max_score", "learning_outcomes")
+    return [dict(zip(names, row.values() if isinstance(row, dict) else row)) for row in cursor.fetchall()]
+
+
 def recalculate(cursor, section, student_id=None) -> dict[str, StudentScores]:
     """Save the percentage of every student in a class, or of one student."""
     grades = read_grades(cursor, section, student_id)

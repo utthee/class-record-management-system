@@ -97,7 +97,7 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 53
+    assert len(routes) == 55
 
 
 @pytest.mark.parametrize("method,route,body", ALL)

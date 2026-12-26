@@ -4,7 +4,7 @@ from psycopg2.errors import UniqueViolation
 from ..class_record.model import read_outcome_results
 from ..database import FetchMode, db_cursor, execute_query
 from ..utils.change_log import add_to_log
-from ..utils.class_grades import IN_SECTION
+from ..utils.class_grades import IN_SECTION, find_high_scores
 from ..utils.errors import ApiError
 from ..utils.program_outcomes import (
     CODE_LENGTH, SMALLEST_GROUP, TARGET, ClassResults, clean_program, describe, next_outcome_code, student_result, summarize_for_admins,
@@ -254,6 +254,7 @@ def get_program_results(program_code, academic_year: str | None, semester: str |
         linked_classes = cursor.fetchall()
         terms = list(dict.fromkeys((row[2], row[3]) for row in linked_classes))
 
+        affected = set()  # POs with a score above the highest score of its assessment
         classes, results = [], []  # results: one {PO: [results of students]} per class
         for *section, subject_name, pairs in linked_classes:
             if academic_year and (section[2], str(section[3])) != (academic_year, semester):
@@ -261,11 +262,15 @@ def get_program_results(program_code, academic_year: str | None, semester: str |
             cursor.execute(f"SELECT student_id, program_code FROM students JOIN enrolls USING (student_id) WHERE {IN_SECTION}", section)
             members = {student for student, program in cursor.fetchall() if clean_program(program) == program_code}
             lo_results = read_outcome_results(cursor, section)
+            high = {(item["student_id"], code) for item in find_high_scores(cursor, section) for code in item["learning_outcomes"]}
             by_outcome = {}
             for outcome_id, _, _ in outcomes:
                 linked = [code for linked_id, code in pairs if linked_id == outcome_id]
                 found = [student_result(lo_results[student], linked) for student in members if student in lo_results]
                 by_outcome[outcome_id] = [result for result in found if result is not None]
+                # Small classes are hidden, so nothing about them is said here either
+                if len(by_outcome[outcome_id]) >= SMALLEST_GROUP and any(s in members and code in linked for s, code in high):
+                    affected.add(outcome_id)
             section_code, subject_code, year, term = section
             classes.append({
                 "section_code": section_code, "subject_code": subject_code, "subject_name": subject_name,
@@ -279,7 +284,7 @@ def get_program_results(program_code, academic_year: str | None, semester: str |
             ClassResults((item["academic_year"], item["semester"]), by_outcome[outcome_id])
             for item, by_outcome in zip(classes, results)
         ])
-        totals.append({"id": outcome_id, "code": code, "description": description, "result": describe(total), "is_partial": is_partial})
+        totals.append({"id": outcome_id, "code": code, "description": description, "result": describe(total), "is_partial": is_partial, "is_affected": outcome_id in affected})
         for item, row in zip(classes, rows):
             item["results"][outcome_id] = row if row == "hidden" else describe(row)
     return {

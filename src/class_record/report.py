@@ -11,7 +11,7 @@ import click
 
 from config import DATABASE
 from ..database import db_cursor
-from ..utils.class_grades import IN_SECTION, all_sections, is_outdated, read_grades, stored_grades
+from ..utils.class_grades import IN_SECTION, all_sections, find_high_scores, is_outdated, read_grades, stored_grades
 from ..utils.grades import FAILING_GWA, GWA_CUTOFFS, compute_grade, exact_percentage
 from ..utils.maintainer import maintainer_command
 
@@ -159,3 +159,31 @@ def grade_report(csv_path):
             writer.writerow(COLUMNS)
             writer.writerows(rows)
         click.echo(f"\nSaved to {csv_path}")
+
+
+@click.command("check-scores")
+@maintainer_command
+def check_scores():
+    """List saved scores above the highest score, in every class. Changes nothing."""
+    click.echo(f"Database: {DATABASE} (read only)")
+    total = 0
+    with db_cursor() as cursor:
+        cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        cursor.execute("SELECT student_id, first_name || ' ' || last_name FROM students")
+        names = dict(cursor.fetchall())
+        sections = all_sections(cursor)
+        for section in sections:
+            found = find_high_scores(cursor, section)
+            if not found:
+                continue
+            total += len(found)
+            section_code, subject_code, academic_year, semester = section
+            click.echo(f"\n{subject_code} {section_code}, {academic_year} semester {semester}: {len(found)}")
+            for item in found:
+                outcomes = ", ".join(f"LO{code}" for code in item["learning_outcomes"]) or "no learning outcome"
+                click.echo(f"  {names[item['student_id']]} ({item['student_id']}), {item['title']}: {item['score']:g} of {item['max_score']}, {outcomes}")
+    if total:
+        click.echo(f"\n{total} {'score is' if total == 1 else 'scores are'} above the highest score, in {len(sections)} classes checked. "
+                   "Only the teacher can correct them.")
+    else:
+        click.echo(f"\nNo score is above the highest score, in {len(sections)} classes checked.")

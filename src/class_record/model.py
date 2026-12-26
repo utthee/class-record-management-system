@@ -4,8 +4,9 @@ from ..database import db_cursor, execute_query, FetchMode
 from ..student.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
 from ..utils.grades import average_result
+from ..utils.targets import read_targets
 from ..utils.validation import read_score
-from ..utils.class_grades import IN_SECTION, describe, lock_section, lock_student, read_grades, recalculate
+from ..utils.class_grades import IN_SECTION, describe, find_high_scores, lock_section, lock_student, read_grades, recalculate
 
 def get_class_record(*section, user_id: int):
     with db_cursor(as_dict=True) as cursor:
@@ -119,8 +120,8 @@ def read_outcome_results(cursor, section) -> dict[str, dict[int, Decimal | None]
         for student, result in read_grades(cursor, section).items()
     }
 
-def get_data_for_achievement(*section):
-    """The average result of each student per learning outcome."""
+def get_data_for_achievement(*section) -> dict:
+    """The average result of each student per learning outcome, the targets, and scores that need a correction."""
     with db_cursor(as_dict=True) as cursor:
         cursor.execute(
             "SELECT student_id, first_name, last_name FROM students "
@@ -129,8 +130,10 @@ def get_data_for_achievement(*section):
         )
         students = cursor.fetchall()
         results = read_outcome_results(cursor, section)
+        targets = read_targets(cursor, section)
+        high_scores = find_high_scores(cursor, section)
 
-    return [
+    data = [
         {
             **student,
             'total_students': len(students),
@@ -141,3 +144,4 @@ def get_data_for_achievement(*section):
         }
         for student in students if student['student_id'] in results
     ]
+    return {'data': data, **targets, 'high_scores': high_scores}
