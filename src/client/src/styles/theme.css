@@ -1,0 +1,62 @@
+@import "tailwindcss" source("..");
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --font-sans: "Figtree Variable", "Segoe UI", Roboto, sans-serif;
+
+  --color-ground: #f4f3f5;
+  --color-sheet: #ffffff;
+  --color-line: #e2dfe3;
+  --color-line-strong: #8d868f;
+  --color-ink: #241f26;
+  --color-ink-soft: #625b65;
+  --color-hover: #ebe9ec;
+
+  --color-maroon: #a51d22;
+  --color-maroon-deep: #7d1419;
+  --color-maroon-tint: #fbeced;
+
+  --color-good: #1b6e3c;
+  --color-good-tint: #e7f4ec;
+  --color-warn: #8a4b00;
+  --color-warn-tint: #fdf1dc;
+  --color-bad: #b3131f;
+  --color-bad-tint: #fdeaea;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-maroon);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
