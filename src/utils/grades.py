@@ -1,0 +1,78 @@
+"""
+The grade rules. This is the only place that computes a percentage or GWA.
+
+- Missing scores (None) are left out, and the grade is marked incomplete. The
+  rest is scaled up to the total weight of all assessments.
+- Weights are added as they are, even when they do not total 100%.
+- The percentage is rounded half up to two decimals before finding the GWA.
+
+Fractions keep every step exact, so a true 62 can never become 61.999.
+"""
+from decimal import Decimal
+from fractions import Fraction
+from math import floor
+from typing import Mapping, NamedTuple
+
+# Lowest percentage for each GWA, from best to worst
+GWA_CUTOFFS = (
+    (98, "1.00"), (92, "1.25"), (86, "1.50"), (80, "1.75"), (74, "2.00"),
+    (68, "2.25"), (62, "2.50"), (56, "2.75"), (50, "3.00"),
+)
+FAILING_GWA = Decimal("5.00")
+
+
+class Grade(NamedTuple):
+    percentage: Decimal | None
+    gwa: Decimal | None
+    missing: tuple[str, ...]  # titles of the assessments without a score
+
+    @property
+    def is_incomplete(self) -> bool:
+        return bool(self.missing)
+
+
+def _exact(number) -> Fraction:
+    # str() gives the number as it was typed. A float 0.07 is not exactly 0.07.
+    return Fraction(str(number))
+
+
+def exact_percentage(scores: Mapping, assessments: Mapping) -> Fraction | None:
+    """The percentage before rounding, or None if nothing is scored yet."""
+    earned = scored_weight = total_weight = Fraction(0)
+    for title, assessment in assessments.items():
+        weight = _exact(assessment["weight"])
+        total_weight += weight
+        score = scores.get(title)
+        if score is not None:
+            earned += _exact(score) / _exact(assessment["max_score"]) * 100 * weight
+            scored_weight += weight
+
+    if scored_weight == 0:
+        return None
+    return earned * total_weight / scored_weight
+
+
+def round_half_up(value: Fraction) -> Decimal:
+    """Round to two decimals. 49.995 becomes 50.00."""
+    return Decimal(floor(value * 100 + Fraction(1, 2))).scaleb(-2)
+
+
+def find_gwa(percentage: Decimal) -> Decimal:
+    """Find the GWA of a percentage that is already rounded."""
+    for cutoff, gwa in GWA_CUTOFFS:
+        if percentage >= cutoff:
+            return Decimal(gwa)
+    return FAILING_GWA
+
+
+def compute_grade(scores: Mapping, assessments: Mapping) -> Grade:
+    """
+    Compute the grade of one student. `scores` has a score or None per title,
+    and `assessments` has a max_score and weight per title.
+    """
+    missing = tuple(title for title in assessments if scores.get(title) is None)
+    exact = exact_percentage(scores, assessments)
+    if exact is None:
+        return Grade(None, None, missing)
+    percentage = round_half_up(exact)
+    return Grade(percentage, find_gwa(percentage), missing)
