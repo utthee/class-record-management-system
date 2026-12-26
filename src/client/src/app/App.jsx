@@ -6,7 +6,7 @@ import Logo from "../components/ui/Logo";
 import { ErrorState } from "../components/ui/States";
 import AppProviders from "./AppProviders";
 import Shell from "./Shell";
-import { userFrom } from "./user";
+import { SIGNING_OUT, userFrom } from "./user";
 import WaitingPage from "./WaitingPage";
 
 /**
@@ -47,6 +47,7 @@ export default function App() {
   }, [check]);
 
   const signOut = useCallback(async () => {
+    if (!window.dispatchEvent(new Event(SIGNING_OUT, { cancelable: true }))) return;
     try {
       await api.post("/api/auth/signout");
     } catch (error) {
