@@ -1,22 +1,27 @@
 import { EllipsisVertical, FileUp, Pencil, SearchX, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
+import { UserAvatar } from "../../app/UserAvatar";
 import Avatar from "../../components/ui/Avatar";
 import Button, { IconButton } from "../../components/ui/Button";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
+import { EditStudentDialog, EnrollDialog, ImportDialog } from "./StudentDialogs";
 import { useClass } from "./useClass";
 
 const heading = "border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)";
 
-export default function PeopleTab({ onEnroll, onImport, onEdit, onUnenroll }) {
+export default function PeopleTab() {
   const { section } = useClass();
-  const { user } = useSession();
+  const { user, classes } = useSession();
+  const [dialog, setDialog] = useState(null); // { name, student }
   const [search, setSearch] = useState("");
   const { data, error, isLoading, reload } = useApi(classUrl(section, "people"), async () => {
     const { students } = await api.get("/api/students", section);
@@ -25,31 +30,34 @@ export default function PeopleTab({ onEnroll, onImport, onEdit, onUnenroll }) {
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
 
-  const [firstName, ...rest] = user.name.split(" ");
+  const close = () => setDialog(null);
+  const finish = () => {
+    close();
+    reload();
+    classes.reload(); // the student count changed
+  };
   const shown = data?.filter((student) => matchesStudent(student, search)) ?? [];
   return (
     <div className="mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-8">
       <section>
         <h2 className={heading}>Teacher</h2>
         <div className="flex items-center gap-4 py-4">
-          <Avatar firstName={firstName} lastName={rest.at(-1)} className="size-12 text-base" />
+          <UserAvatar className="size-12 text-base" />
           <span className="text-lg font-semibold">{user.name}</span>
         </div>
       </section>
 
       <section className="mt-6">
-        <div className="flex items-end justify-between">
-          <h2 className={`${heading} flex-1`}>
-            Students {data && <span className="text-lg font-semibold text-ink-soft">{data.length}</span>}
-          </h2>
-        </div>
+        <h2 className={heading}>
+          Students {data && <span className="text-lg font-semibold text-ink-soft">{data.length}</span>}
+        </h2>
         {isLoading && <div className="mt-4 space-y-3"><Skeleton count={6} className="h-14" label="Loading students" /></div>}
         {data && (
           <div className="mt-5 flex flex-col gap-3 md:flex-row">
             {data.length > 0 && <SearchField label="Search students" value={search} onChange={setSearch} className="md:w-80" />}
             <div className="flex gap-3 md:ml-auto">
-              <Button icon={FileUp} onClick={onImport} className="flex-1">Import CSV</Button>
-              <Button variant="primary" icon={UserPlus} onClick={onEnroll} className="flex-1">Add student</Button>
+              <Button icon={FileUp} onClick={() => setDialog({ name: "import" })} className="flex-1">Import CSV</Button>
+              <Button variant="primary" icon={UserPlus} onClick={() => setDialog({ name: "enroll" })} className="flex-1">Add student</Button>
             </div>
           </div>
         )}
@@ -73,8 +81,8 @@ export default function PeopleTab({ onEnroll, onImport, onEdit, onUnenroll }) {
                 <Menu
                   trigger={<IconButton icon={EllipsisVertical} label={`Options for ${name}`} />}
                   items={[
-                    { label: "Edit details", icon: Pencil, onSelect: () => onEdit(student) },
-                    { label: "Remove from class", icon: UserMinus, onSelect: () => onUnenroll(student), danger: true },
+                    { label: "Edit details", icon: Pencil, onSelect: () => setDialog({ name: "edit", student }) },
+                    { label: "Remove from class", icon: UserMinus, onSelect: () => setDialog({ name: "remove", student }), danger: true },
                   ]}
                 />
               </li>
@@ -82,6 +90,24 @@ export default function PeopleTab({ onEnroll, onImport, onEdit, onUnenroll }) {
           })}
         </ul>
       </section>
+
+      {dialog?.name === "enroll" && <EnrollDialog section={section} onSaved={finish} onClose={close} />}
+      {dialog?.name === "import" && <ImportDialog section={section} onSaved={finish} onClose={close} />}
+      {dialog?.name === "edit" && <EditStudentDialog student={dialog.student} onSaved={finish} onClose={close} />}
+      {dialog?.name === "remove" && (
+        <ConfirmDialog
+          title={`Remove ${dialog.student.first_name} ${dialog.student.last_name}?`}
+          description="Their scores in this class will be deleted. This can't be undone. Other classes are not affected."
+          confirmLabel="Remove student"
+          workingLabel="Removing…"
+          onConfirm={async () => {
+            await api.post("/api/unenroll", { ...section, student_id: dialog.student.student_id });
+            toast.success("Student removed");
+            finish();
+          }}
+          onClose={close}
+        />
+      )}
     </div>
   );
 }
