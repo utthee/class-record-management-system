@@ -19,6 +19,7 @@ import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import { useClass } from "../classroom/useClass";
 import WeightNotice from "../classroom/WeightNotice";
+import ProgramOutcomesView from "../outcomes/ProgramOutcomesView";
 import EmailDialog from "./EmailDialog";
 import GradeTable from "./GradeTable";
 import LeaveGuard from "./LeaveGuard";
@@ -51,7 +52,8 @@ async function loadGrades(section) {
 
 const VIEWS = [
   { id: "scores", label: "Scores" },
-  { id: "outcomes", label: "Learning outcomes" },
+  { id: "outcomes", label: "Learning outcomes", short: "LO results" },
+  { id: "programs", label: "Program outcomes", short: "PO results" },
 ];
 
 function Gradebook({ section, details, assessments, students, book, reload }) {
@@ -160,19 +162,20 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
   return (
     <div className="px-0 py-4 sm:px-6 sm:py-6">
       <div role="group" aria-label="View" className="mx-4 mb-4 flex rounded-full bg-ground p-1 sm:mx-0 sm:inline-flex">
-        {VIEWS.map(({ id, label }) => (
+        {VIEWS.map(({ id, label, short }) => (
           <button
             key={id}
             type="button"
             aria-pressed={view === id}
             onClick={() => setView(id)}
-            className={cn("min-h-10 flex-1 rounded-full px-5 font-semibold whitespace-nowrap", view === id ? "bg-sheet text-(--cover) shadow-sm" : "text-ink-soft hover:text-ink")}
+            className={cn("min-h-10 flex-auto rounded-full px-3 font-semibold sm:px-5 whitespace-nowrap", view === id ? "bg-sheet text-(--cover) shadow-sm" : "text-ink-soft hover:text-ink")}
           >
-            {label}
+            {short ? <><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span></> : label}
           </button>
         ))}
       </div>
       {view === "outcomes" && <OutcomesView section={section} details={details} />}
+      {view === "programs" && <ProgramOutcomesView section={section} />}
       <div className={cn(view !== "scores" && "hidden")}>
         <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
           <div className="flex w-full items-center gap-1 sm:w-64">

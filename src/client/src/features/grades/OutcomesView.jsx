@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { summarizeOutcomes } from "../../lib/outcomes";
+import { linkedPrograms } from "../../lib/programOutcomes";
 import { sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 
@@ -13,15 +14,16 @@ const format = (value) => `${value.toFixed(2)}%`;
 /** Results per learning outcome, from the scores saved on the server. */
 export default function OutcomesView({ section, details }) {
   const [targetText, setTargetText] = useState("60");
-  const { data, error, isLoading, reload } = useApi(classUrl(section, "outcomes"), async () =>
-    sortStudents((await api.get("/api/achievements", section)).data),
-  );
+  const { data, error, isLoading, reload } = useApi(classUrl(section, "outcomes"), async () => {
+    const [results, { programs }] = await Promise.all([api.get("/api/achievements", section), api.get("/api/section/program_outcomes", section)]);
+    return { students: sortStudents(results.data), programs };
+  });
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="px-4 pt-6 sm:px-0"><Skeleton className="h-96" label="Loading results" /></div>;
 
   const target = Math.min(100, Math.max(0, Number(targetText) || 0));
-  const outcomes = summarizeOutcomes(data, target);
+  const outcomes = summarizeOutcomes(data.students, target);
   if (outcomes.length === 0) {
     return <EmptyState icon={Target} title="No results yet" text="Link assessments to learning outcomes in Classwork to see results here." />;
   }
@@ -50,13 +52,16 @@ export default function OutcomesView({ section, details }) {
             <li key={code}>
               <div className="flex items-start gap-3">
                 <span className="grid h-8 w-12 shrink-0 place-items-center rounded-lg bg-(--cover) text-sm font-bold text-white">LO{code}</span>
-                <p className="min-w-0 flex-1 pt-1">{details.learning_outcomes[code - 1]}</p>
+                <div className="min-w-0 flex-1 pt-1">
+                  <p>{details.learning_outcomes[code - 1]}</p>
+                  {data.programs.length > 0 && <p className="text-ink-soft">{linkedPrograms(data.programs, code).join("; ") || "No program outcome linked"}</p>}
+                </div>
                 <p className="tabular text-2xl leading-tight font-bold">{format(attainment)}</p>
               </div>
               <div aria-hidden="true" className="mt-3 h-3 rounded-full bg-ground">
                 <div className="h-full rounded-full bg-(--cover)" style={{ width: `${Math.min(100, attainment)}%` }} />
               </div>
-              <p className="mt-2 text-ink-soft">{reached} of {data[0].total_students} students reached the target. {average === null ? "Nothing is scored yet." : `Class average ${format(average)}.`}</p>
+              <p className="mt-2 text-ink-soft">{reached} of {data.students[0].total_students} students reached the target. {average === null ? "Nothing is scored yet." : `Class average ${format(average)}.`}</p>
             </li>
           ))}
         </ul>
@@ -72,7 +77,7 @@ export default function OutcomesView({ section, details }) {
             </tr>
           </thead>
           <tbody>
-            {data.map((student) => (
+            {data.students.map((student) => (
               <tr key={student.student_id}>
                 <th scope="row" className={cn(name, "bg-sheet font-medium")}>{student.last_name}, {student.first_name}</th>
                 {outcomes.map(({ code }) => {
