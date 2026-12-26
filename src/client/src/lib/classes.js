@@ -3,6 +3,16 @@ export const SEMESTERS = ["1st Semester", "2nd Semester", "Summer Term"];
 
 const semesterNumber = (semester) => SEMESTERS.indexOf(semester) + 1;
 
+/**
+ * The school year starts in August: the 1st semester until December, the 2nd until May,
+ * and the summer term in June and July.
+ */
+export function currentTerm(today = new Date()) {
+  const [year, month] = [today.getFullYear(), today.getMonth() + 1];
+  const start = month >= 8 ? year : year - 1;
+  return { academic_year: `${start}-${start + 1}`, semester: SEMESTERS[month >= 8 ? 0 : month <= 5 ? 1 : 2] };
+}
+
 /** Group classes by school term, newest term first. */
 export function groupClassesByTerm(classes) {
   const terms = new Map();
