@@ -8,12 +8,12 @@ import csv
 from decimal import ROUND_HALF_UP, Decimal
 
 import click
-from flask.cli import with_appcontext
 
 from config import DATABASE
 from ..database import db_cursor
 from ..utils.class_grades import IN_SECTION, all_sections, is_outdated, read_grades, stored_grades
 from ..utils.grades import FAILING_GWA, GWA_CUTOFFS, compute_grade, exact_percentage
+from ..utils.maintainer import maintainer_command
 
 _CENT = Decimal("0.01")
 
@@ -80,7 +80,7 @@ COLUMNS = (
 
 @click.command("grade-report")
 @click.option("--csv", "csv_path", type=click.Path(dir_okay=False), help="Also save every student to a new CSV file.")
-@with_appcontext
+@maintainer_command
 def grade_report(csv_path):
     """Compare every grade before and after the new rules. Changes nothing."""
     click.echo(f"Database: {DATABASE} (read only)\n")

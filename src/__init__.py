@@ -25,11 +25,15 @@ def start_server() -> Flask:
     server.register_blueprint(auth_bp)
     server.register_blueprint(cls_rcd_bp)
 
+    from .admin.commands import import_teachers, make_admin
+    from .admin.model import warn_without_admin
     from .class_record.commands import recalculate_grades
     from .class_record.report import grade_report
     from .student.commands import correct_student
-    server.cli.add_command(correct_student)
-    server.cli.add_command(recalculate_grades)
-    server.cli.add_command(grade_report)
+    for command in (import_teachers, make_admin, correct_student, recalculate_grades, grade_report):
+        server.cli.add_command(command)
+
+    with server.app_context():
+        warn_without_admin()
 
     return server

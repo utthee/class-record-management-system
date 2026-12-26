@@ -1,7 +1,6 @@
 import csv
 import random
 
-import psycopg2
 import pytest
 
 from src.class_record import report
@@ -102,7 +101,8 @@ def test_the_database_refuses_changes_during_the_report(run, monkeypatch):
 
     monkeypatch.setattr(report, "stored_grades", write)
     before = everything()
-    assert isinstance(run().exception, psycopg2.errors.ReadOnlySqlTransaction)
+    result = run()
+    assert result.exit_code == 1 and "read-only transaction" in result.output
     assert everything() == before
 
 

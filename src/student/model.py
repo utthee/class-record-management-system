@@ -1,5 +1,6 @@
 import re
 
+from ..utils.change_log import add_to_log, find_changes
 from ..utils.class_grades import lock_section
 from ..database import db_cursor, execute_query, FetchMode
 from ..utils.errors import ApiError
@@ -104,6 +105,18 @@ def update_details(cursor, original_id, details):
     )
   except UniqueViolation:
     raise ApiError("Student ID and Email must be unique.", 409)
+
+#A correction by an admin or the maintainer. It is logged, and the teachers of the
+#student are told when the email changed. current is what the person saw
+def correct_details(cursor, current, details, changed_by=None):
+  cursor.execute("SELECT * FROM students WHERE student_id = %s FOR UPDATE", (current["student_id"],))
+  if cursor.fetchone() != current:
+    raise ApiError("This student was changed by someone else just now. Try again.", 409)
+  changes = find_changes(current, details, STUDENT_FIELDS)
+  update_details(cursor, current["student_id"], details)
+  if "email" in changes:
+    cursor.execute("UPDATE students SET email_changed_at = now() WHERE student_id = %s", (details["student_id"],))
+  add_to_log(cursor, "correct_student", current["student_id"], changes, changed_by)
 
 #Student details are used by every section the student is in. A teacher may only
 #edit them if the student is in their sections and in no other teacher's section

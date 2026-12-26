@@ -1,13 +1,13 @@
 import click
-from flask.cli import with_appcontext
 
 from config import DATABASE
 from ..database import db_cursor
 from ..utils.class_grades import all_sections, is_outdated, lock_section, read_grades, recalculate, stored_grades
+from ..utils.maintainer import maintainer_command
 
 
 @click.command("recalculate-grades")
-@with_appcontext
+@maintainer_command
 def recalculate_grades():
     """Update stored percentages that do not match the saved scores."""
     click.echo(f"Database: {DATABASE}")
