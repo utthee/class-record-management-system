@@ -1,0 +1,44 @@
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import ClassFormPage from "../features/classroom/ClassFormPage";
+import ClassLayout from "../features/classroom/ClassLayout";
+import ClassworkTab from "../features/classroom/ClassworkTab";
+import OverviewTab from "../features/classroom/OverviewTab";
+import PeopleTab from "../features/classroom/PeopleTab";
+import GradesTab from "../features/grades/GradesTab";
+import HomePage from "../features/home/HomePage";
+import LoginPage from "../features/login/LoginPage";
+import ProfilePage from "../features/profile/ProfilePage";
+import App from "./App";
+import { CrashPage, NotFoundPage } from "./ErrorPages";
+import OldClassLink from "./OldClassLink";
+
+export const router = createBrowserRouter([
+  { path: "/login", element: <LoginPage />, errorElement: <CrashPage /> },
+  {
+    element: <App />,
+    errorElement: <CrashPage />,
+    children: [
+      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: "dashboard", element: <HomePage /> },
+      { path: "profile", element: <ProfilePage /> },
+      { path: "classes/new", element: <ClassFormPage /> },
+      { path: "classes/:year/:semester/:section/:subject/edit", element: <ClassFormPage /> },
+      {
+        path: "classes/:year/:semester/:section/:subject",
+        element: <ClassLayout />,
+        children: [
+          { index: true, element: <Navigate to="overview" replace /> },
+          { path: "overview", element: <OverviewTab /> },
+          { path: "classwork", element: <ClassworkTab /> },
+          { path: "people", element: <PeopleTab /> },
+          { path: "grades", element: <GradesTab /> },
+        ],
+      },
+      { path: "section/add/*", element: <Navigate to="/classes/new" replace /> },
+      { path: "section/edit/:year/:semester/:section/:subject", element: <OldClassLink tab="edit" /> },
+      { path: "section/:year/:semester/:section/:subject", element: <OldClassLink tab="grades" /> },
+      { path: "section/:year/:semester/:section/:subject/visualize_asmt", element: <OldClassLink tab="overview" /> },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+]);
