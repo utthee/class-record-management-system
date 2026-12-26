@@ -1,0 +1,492 @@
+-- Table structure for a new, empty database. If you already have a database,
+-- run the files in database/migrations instead.
+
+--
+-- PostgreSQL database dump
+--
+
+-- Started on 2026-12-26 18:29:33
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- TOC entry 230 (class 1255 OID 57636)
+-- Name: add_assessment(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.add_assessment() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  INSERT INTO takes (student_id, title, section_code, academic_year, semester, subject_code)
+  SELECT student_id, NEW.title, section_code, academic_year, semester, subject_code
+  FROM enrolls
+  WHERE section_code  = NEW.section_code
+    AND academic_year = NEW.academic_year
+    AND semester      = NEW.semester
+    AND subject_code  = NEW.subject_code;
+
+  RETURN NULL;
+END;
+$$;
+
+--
+-- TOC entry 229 (class 1255 OID 57634)
+-- Name: student_enrolls(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.student_enrolls() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  INSERT INTO takes (student_id, title, section_code, academic_year, semester, subject_code)
+	SELECT NEW.student_id, title, section_code, academic_year, semester, subject_code
+	FROM assessment
+	WHERE
+	section_code = NEW.section_code AND
+	academic_year = NEW.academic_year AND
+	semester = NEW.semester AND
+	subject_code = NEW.subject_code;
+
+  RETURN NULL;
+END;
+$$;
+
+--
+-- TOC entry 231 (class 1255 OID 57638)
+-- Name: unenroll_student(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.unenroll_student() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  DELETE FROM takes WHERE
+  student_id = OLD.student_id AND
+  section_code = OLD.section_code AND
+  subject_code = OLD.subject_code AND
+  academic_year = OLD.academic_year AND
+  semester = OLD.semester;
+  RETURN OLD;
+END;
+$$;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- TOC entry 223 (class 1259 OID 57495)
+-- Name: assessment; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.assessment (
+    title character varying(100) NOT NULL,
+    section_code character varying(20) NOT NULL,
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL,
+    subject_code character varying(10) NOT NULL,
+    max_score integer NOT NULL,
+    date_taken date NOT NULL,
+    benchmark real NOT NULL,
+    description character varying(128) NOT NULL,
+    type character varying(50) NOT NULL,
+    weight real NOT NULL
+);
+
+--
+-- TOC entry 222 (class 1259 OID 57485)
+-- Name: assessment_group; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.assessment_group (
+    group_title character varying(20) NOT NULL,
+    section_code character varying(10) NOT NULL,
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL,
+    subject_code character varying(10) NOT NULL,
+    weight real NOT NULL
+);
+
+--
+-- TOC entry 225 (class 1259 OID 57517)
+-- Name: assessment_learning_outcome; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.assessment_learning_outcome (
+    title character varying(100) NOT NULL,
+    section_code character varying(20) NOT NULL,
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL,
+    subject_code character varying(10) NOT NULL,
+    learning_outcome_code integer NOT NULL
+);
+
+--
+-- TOC entry 227 (class 1259 OID 57581)
+-- Name: enrolls; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.enrolls (
+    student_id character varying(10) NOT NULL,
+    section_code character varying(20) NOT NULL,
+    subject_code character varying(10) NOT NULL,
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL,
+    grade double precision NOT NULL
+);
+
+--
+-- TOC entry 218 (class 1259 OID 49159)
+-- Name: faculty; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.faculty (
+    faculty_id character varying(10) NOT NULL,
+    first_name character varying(50) NOT NULL,
+    last_name character varying(50) NOT NULL
+);
+
+--
+-- TOC entry 224 (class 1259 OID 57505)
+-- Name: learning_outcome; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.learning_outcome (
+    code integer NOT NULL,
+    section_code character varying(20) NOT NULL,
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL,
+    description text NOT NULL,
+    subject_code character varying(10) NOT NULL
+);
+
+--
+-- TOC entry 217 (class 1259 OID 49156)
+-- Name: offering_schedule; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.offering_schedule (
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL
+);
+
+--
+-- TOC entry 221 (class 1259 OID 57470)
+-- Name: section; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.section (
+    section_code character varying(20) NOT NULL,
+    subject_code character varying(10) NOT NULL,
+    subject_name character varying(128) NOT NULL,
+    academic_year character varying(9) NOT NULL,
+    semester integer NOT NULL,
+    user_id integer NOT NULL
+);
+
+--
+-- TOC entry 226 (class 1259 OID 57532)
+-- Name: students; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.students (
+    student_id character varying(10) NOT NULL,
+    first_name character varying(50) NOT NULL,
+    last_name character varying(50) NOT NULL,
+    year_level integer NOT NULL,
+    program_code character varying(10),
+    email character varying(255) NOT NULL
+);
+
+--
+-- TOC entry 228 (class 1259 OID 57596)
+-- Name: takes; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.takes (
+    student_id character varying(10) NOT NULL,
+    title character varying(100) NOT NULL,
+    section_code character varying(20) NOT NULL,
+    academic_year character varying(20) NOT NULL,
+    semester integer NOT NULL,
+    subject_code character varying(10) NOT NULL,
+    score real DEFAULT 0 NOT NULL
+);
+
+--
+-- TOC entry 220 (class 1259 OID 49230)
+-- Name: users; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.users (
+    id integer NOT NULL,
+    email character varying(255) NOT NULL,
+    name character varying(255),
+    picture text,
+    created_at timestamp without time zone DEFAULT now()
+);
+
+--
+-- TOC entry 219 (class 1259 OID 49229)
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.users_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- TOC entry 4979 (class 0 OID 0)
+-- Dependencies: 219
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+--
+-- TOC entry 4785 (class 2604 OID 49233)
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+--
+-- TOC entry 4799 (class 2606 OID 57489)
+-- Name: assessment_group assessment_group_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.assessment_group
+    ADD CONSTRAINT assessment_group_pkey PRIMARY KEY (group_title, section_code, academic_year, semester, subject_code);
+
+--
+-- TOC entry 4805 (class 2606 OID 57521)
+-- Name: assessment_learning_outcome assessment_learning_outcome_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.assessment_learning_outcome
+    ADD CONSTRAINT assessment_learning_outcome_pkey PRIMARY KEY (title, section_code, academic_year, semester, subject_code, learning_outcome_code);
+
+--
+-- TOC entry 4801 (class 2606 OID 57499)
+-- Name: assessment assessment_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.assessment
+    ADD CONSTRAINT assessment_pkey PRIMARY KEY (title, section_code, academic_year, semester, subject_code);
+
+--
+-- TOC entry 4811 (class 2606 OID 57585)
+-- Name: enrolls enrolls_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.enrolls
+    ADD CONSTRAINT enrolls_pkey PRIMARY KEY (student_id, section_code, subject_code, academic_year, semester);
+
+--
+-- TOC entry 4791 (class 2606 OID 49185)
+-- Name: faculty faculty_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.faculty
+    ADD CONSTRAINT faculty_pkey PRIMARY KEY (faculty_id);
+
+--
+-- TOC entry 4803 (class 2606 OID 57511)
+-- Name: learning_outcome learning_outcome_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.learning_outcome
+    ADD CONSTRAINT learning_outcome_pkey PRIMARY KEY (subject_code, code, section_code, academic_year, semester);
+
+--
+-- TOC entry 4789 (class 2606 OID 49192)
+-- Name: offering_schedule offering_schedule_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offering_schedule
+    ADD CONSTRAINT offering_schedule_pkey PRIMARY KEY (academic_year, semester);
+
+--
+-- TOC entry 4797 (class 2606 OID 57474)
+-- Name: section section_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.section
+    ADD CONSTRAINT section_pkey PRIMARY KEY (section_code, subject_code, academic_year, semester);
+
+--
+-- TOC entry 4807 (class 2606 OID 57538)
+-- Name: students students_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.students
+    ADD CONSTRAINT students_email_key UNIQUE (email);
+
+--
+-- TOC entry 4809 (class 2606 OID 57536)
+-- Name: students students_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.students
+    ADD CONSTRAINT students_pkey PRIMARY KEY (student_id);
+
+--
+-- TOC entry 4813 (class 2606 OID 57600)
+-- Name: takes takes_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.takes
+    ADD CONSTRAINT takes_pkey PRIMARY KEY (student_id, title, section_code, academic_year, semester, subject_code);
+
+--
+-- TOC entry 4793 (class 2606 OID 49240)
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+
+--
+-- TOC entry 4795 (class 2606 OID 49238)
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+--
+-- TOC entry 4826 (class 2620 OID 57637)
+-- Name: assessment after_add_assessment; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER after_add_assessment AFTER INSERT ON public.assessment FOR EACH ROW EXECUTE FUNCTION public.add_assessment();
+
+--
+-- TOC entry 4827 (class 2620 OID 57635)
+-- Name: enrolls after_student_enrolls; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER after_student_enrolls AFTER INSERT ON public.enrolls FOR EACH ROW EXECUTE FUNCTION public.student_enrolls();
+
+--
+-- TOC entry 4828 (class 2620 OID 57639)
+-- Name: enrolls before_unenroll_student; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER before_unenroll_student BEFORE DELETE ON public.enrolls FOR EACH ROW EXECUTE FUNCTION public.unenroll_student();
+
+--
+-- TOC entry 4819 (class 2606 OID 57522)
+-- Name: assessment_learning_outcome assessment_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.assessment_learning_outcome
+    ADD CONSTRAINT assessment_fkey FOREIGN KEY (title, section_code, academic_year, semester, subject_code) REFERENCES public.assessment(title, section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4821 (class 2606 OID 57629)
+-- Name: enrolls enrolls_section_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.enrolls
+    ADD CONSTRAINT enrolls_section_fkey FOREIGN KEY (section_code, subject_code, academic_year, semester) REFERENCES public.section(section_code, subject_code, academic_year, semester) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4818 (class 2606 OID 57512)
+-- Name: learning_outcome learning_outcome_fk; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.learning_outcome
+    ADD CONSTRAINT learning_outcome_fk FOREIGN KEY (section_code, subject_code, academic_year, semester) REFERENCES public.section(section_code, subject_code, academic_year, semester) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4820 (class 2606 OID 57527)
+-- Name: assessment_learning_outcome learning_outcome_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.assessment_learning_outcome
+    ADD CONSTRAINT learning_outcome_fkey FOREIGN KEY (learning_outcome_code, section_code, academic_year, semester, subject_code) REFERENCES public.learning_outcome(code, section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4814 (class 2606 OID 57480)
+-- Name: section offering_sched_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.section
+    ADD CONSTRAINT offering_sched_fkey FOREIGN KEY (academic_year, semester) REFERENCES public.offering_schedule(academic_year, semester);
+
+--
+-- TOC entry 4816 (class 2606 OID 57490)
+-- Name: assessment_group section_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.assessment_group
+    ADD CONSTRAINT section_fkey FOREIGN KEY (section_code, academic_year, semester, subject_code) REFERENCES public.section(section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4822 (class 2606 OID 57591)
+-- Name: enrolls section_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.enrolls
+    ADD CONSTRAINT section_fkey FOREIGN KEY (section_code, subject_code, academic_year, semester) REFERENCES public.section(section_code, subject_code, academic_year, semester) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4817 (class 2606 OID 57623)
+-- Name: assessment section_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.assessment
+    ADD CONSTRAINT section_fkey FOREIGN KEY (section_code, academic_year, semester, subject_code) REFERENCES public.section(section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4815 (class 2606 OID 57613)
+-- Name: section section_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.section
+    ADD CONSTRAINT section_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+--
+-- TOC entry 4823 (class 2606 OID 57586)
+-- Name: enrolls students_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.enrolls
+    ADD CONSTRAINT students_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4824 (class 2606 OID 57601)
+-- Name: takes takes_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.takes
+    ADD CONSTRAINT takes_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- TOC entry 4825 (class 2606 OID 57606)
+-- Name: takes takes_title_section_code_academic_year_semester_subject_co_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.takes
+    ADD CONSTRAINT takes_title_section_code_academic_year_semester_subject_co_fkey FOREIGN KEY (title, section_code, academic_year, semester, subject_code) REFERENCES public.assessment(title, section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE;
+
+-- Completed on 2026-12-26 18:29:33
+
+--
+-- PostgreSQL database dump complete
+--
