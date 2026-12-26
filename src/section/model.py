@@ -1,5 +1,4 @@
-from ..database import get_connection, release_connection, execute_query, FetchMode
-from psycopg2.extras import RealDictCursor
+from ..database import db_cursor, execute_query, FetchMode
 from psycopg2.errors import UniqueViolation
 
 from typing import Any
@@ -14,26 +13,21 @@ _semester_value_map : dict[str,str] = {
 }
 
 def get_all_sections(user_id : int):
-    try:
-        db = get_connection()
-        cursor = db.cursor(cursor_factory=RealDictCursor)
-        query = """
+    return execute_query(
+        """
             SELECT subject_code, section_code, academic_year, subject_name,
                    CASE semester
                        WHEN 1 THEN '1st Semester'
                        WHEN 2 THEN '2nd Semester'
                        WHEN 3 THEN 'Summer Term'
                    END AS semester
-            FROM section 
+            FROM section
             WHERE user_id=%s
-        """
-        cursor.execute(query, (user_id,))
-        return cursor.fetchall()
-    except Exception as e:
-        print(f"Error: {e}")
-    finally:
-        cursor.close()
-        release_connection(db)
+        """,
+        params=(user_id,),
+        fetch=FetchMode.ALL,
+        as_dict=True
+    )
 
 def get_academic_years() -> list[str]:
     """
@@ -55,6 +49,21 @@ def get_semesters(academic_year : str) -> list[int]:
         fetch=FetchMode.ALL
         )
 
+def _save_learning_outcomes(cursor, section : tuple, learning_outcomes : list[str]):
+    """
+    Number the learning outcomes from 1 and save them. Existing ones are updated.
+    """
+    cursor.executemany(
+        "INSERT INTO learning_outcome (code,section_code,subject_code,academic_year,semester,description) "
+        "VALUES (%s, %s, %s, %s, %s, %s) "
+        "ON CONFLICT (code,section_code,subject_code,academic_year,semester) "
+        "DO UPDATE SET description = EXCLUDED.description",
+        [(code, *section, description) for code, description in enumerate(learning_outcomes, start=1)]
+    )
+
+def _section_label(section_code, subject_code, academic_year, semester) -> str:
+    return f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]}"
+
 def add_section_db(
         section_code : str,
         academic_year : str,
@@ -64,320 +73,100 @@ def add_section_db(
         learning_outcomes : list[str],
         user_id : int
     ) -> tuple[str,int]:
-
+    section = (section_code, subject_code, academic_year, semester)
     try:
-        execute_query(
-            query=(
-                "INSERT INTO section (section_code,academic_year,semester,subject_code,subject_name,user_Id) "
-                "VALUES (%s, %s, %s, %s, %s, %s) "
-                ),
-            params=(section_code,academic_year,semester,subject_code,subject_name,user_id)
-        )
-        param_values = []
-        query_values = []
-        index = 1   
-        for learning_outcome in learning_outcomes:
-            param_values = param_values + [str(index),section_code,academic_year,semester,subject_code,learning_outcome]
-            query_values.append("(%s, %s, %s, %s, %s, %s)")
-            index = index + 1
-        query_values_str = ",".join(query_values)
-        execute_query(
-            query=(
-                "INSERT INTO learning_outcome (code,section_code,academic_year,semester,subject_code,description) VALUES "
-                f"{query_values_str}"
-                ),
-            params=tuple(param_values)
-        )
-        return (f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]} added successfully!", 201)
-    except UniqueViolation as e:
-        return (f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]} already exists!", 409)
-    except Exception as e:
-        return (f"Internal server error", 500)
+        with db_cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (*section, subject_name, user_id)
+            )
+            _save_learning_outcomes(cursor, section, learning_outcomes)
+    except UniqueViolation:
+        return (f"{_section_label(*section)} already exists!", 409)
+    return (f"{_section_label(*section)} added successfully!", 201)
 
-def get_section(
-        section_code : str,
-        academic_year : str,
-        semester : str,
-        subject_code : str,
-        user_id : int   
-    ) -> dict[Any]:
-
+def get_section(section : tuple) -> dict[str, Any]:
     section_details = execute_query(
-        query=(
-            "SELECT subject_name FROM section "
-            "WHERE "
-            "section_code = %s AND "
-            "subject_code = %s AND "
-            "academic_year = %s AND "
-            "semester = %s AND "
-            "user_id = %s"
-        ),
-        params=(section_code,subject_code,academic_year,_semester_value_map[semester],user_id),
+        "SELECT subject_name FROM section "
+        "WHERE section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s",
+        params=section,
         fetch=FetchMode.ONE,
         as_dict=True
     )
-
     learning_outcomes = execute_query(
-        query= (
-            "SELECT description FROM learning_outcome "
-            "WHERE "
-            "section_code = %s AND "
-            "subject_code = %s AND "
-            "academic_year = %s AND "
-            "semester = %s "
-            "ORDER BY code ASC"
-        ),
-        params=(section_code,subject_code,academic_year,_semester_value_map[semester]),
+        "SELECT description FROM learning_outcome "
+        "WHERE section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s "
+        "ORDER BY code ASC",
+        params=section,
         fetch=FetchMode.ALL
     )
-
-    learning_outcomes = [l[0] for l in learning_outcomes]
-
-    section_details["learning_outcomes"] = learning_outcomes
-
+    section_details["learning_outcomes"] = [l[0] for l in learning_outcomes]
     return section_details
 
 def edit_section_db(
-        orig_section_code : str,
-        orig_academic_year : str,
-        orig_semester : str,
-        orig_subject_code : str,
+        orig_section : tuple,
         section_code : str,
         academic_year : str,
         semester : str,
         subject_code : str,
         subject_name : str,
-        learning_outcomes : list[str],
-        user_id : str
+        learning_outcomes : list[str]
     ) -> tuple[str,int]:
-    orig_semester = _semester_value_map[orig_semester]
+    section = (section_code, subject_code, academic_year, semester)
     try:
-        execute_query(
-            query=(
-                "UPDATE section  "
-                "SET "
-                "section_code = %s, "
-                "subject_code = %s, "
-                "subject_name = %s, "
-                "academic_year = %s, "
-                "semester = %s "
-                "WHERE "
-                "section_code = %s AND "
-                "subject_code = %s AND "
-                "academic_year = %s AND "
-                "semester = %s AND "
-                "user_id = %s"
-                ),
-            params=(
-                section_code,
-                subject_code,
-                subject_name,
-                academic_year,
-                semester,
-                orig_section_code,
-                orig_subject_code,
-                orig_academic_year,
-                orig_semester,
-                user_id
-                )
-        )
-
-        existing_lo_code = execute_query(
-            query=(
-                "SELECT code from learning_outcome "
-                "WHERE "
-                "section_code = %s AND "
-                "academic_year = %s AND "
-                "semester = %s AND "
-                "subject_code = %s"
-            ),
-            params=(
-                section_code,
-                academic_year,
-                semester,
-                subject_code
-            ),
-            fetch=FetchMode.ALL
-        )
-        existing_codes = [row[0] for row in existing_lo_code]
-
-        index = 1   
-        for learning_outcome in learning_outcomes:
-            if index in existing_codes:
-                execute_query(
-                    query=(
-                        "UPDATE learning_outcome "
-                        "SET "
-                        "description = %s "
-                        "WHERE "
-                        "code = %s AND "
-                        "section_code = %s AND "
-                        "subject_code = %s AND "
-                        "academic_year = %s AND "
-                        "semester = %s"
-                        ),
-                    params=(
-                        learning_outcome,
-                        index,
-                        section_code,
-                        subject_code,
-                        academic_year,
-                        semester
-                    )
-                )
-
-            else:
-                execute_query(
-                    query=(
-                        "INSERT INTO learning_outcome (code,section_code,academic_year,semester,subject_code,description) VALUES (%s, %s, %s, %s, %s, %s)"
-                    ),
-                    params=(
-                        index,section_code,academic_year,semester,subject_code,learning_outcome
-                    )
-                )
-
-            index = index + 1
-        return (f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]} updated successfully!", 200)
-    except UniqueViolation as e:
-        return (f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]} already exists!", 409)
-    except Exception as e:
-        return (f"Internal server error", 500)
+        with db_cursor() as cursor:
+            cursor.execute(
+                "UPDATE section SET "
+                "section_code = %s, subject_code = %s, academic_year = %s, semester = %s, subject_name = %s "
+                "WHERE section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s",
+                (*section, subject_name, *orig_section)
+            )
+            _save_learning_outcomes(cursor, section, learning_outcomes)
+    except UniqueViolation:
+        return (f"{_section_label(*section)} already exists!", 409)
+    return (f"{_section_label(*section)} updated successfully!", 200)
 
 def duplicate_section_db(
-        orig_section_code : str,
-        orig_academic_year : str,
-        orig_semester : str,
-        orig_subject_code : str,
+        orig_section : tuple,
         section_code : str,
         academic_year : str,
         semester : str,
         subject_code : str,
-        user_id: int,
-        include_asmts: bool
-    ) -> tuple[str]:
-        try:
-            db = get_connection()
-            cursor = db.cursor(cursor_factory=RealDictCursor)
-
+        user_id : int,
+        include_asmts : bool
+    ) -> tuple[str,int]:
+    section = (section_code, subject_code, academic_year, semester)
+    # Every query copies rows from the original section to the new one
+    params = (*section, *orig_section)
+    from_original = "WHERE section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s"
+    try:
+        with db_cursor() as cursor:
             cursor.execute(
-                (
-                    "SELECT subject_name FROM section "
-                    "WHERE "
-                    "section_code = %s AND "
-                    "subject_code = %s AND "
-                    "academic_year = %s AND "
-                    "semester = %s AND "
-                    "user_id = %s"
-                ),
-                (orig_section_code,orig_subject_code,orig_academic_year,orig_semester,user_id)
+                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id) "
+                f"SELECT %s, %s, %s, %s, subject_name, %s FROM section {from_original}",
+                (*section, user_id, *orig_section)
             )
-
-            subject_name = cursor.fetchone()['subject_name']
-
             cursor.execute(
-                (
-                    "SELECT code, description FROM learning_outcome "
-                    "WHERE "
-                    "section_code = %s AND "
-                    "subject_code = %s AND "
-                    "academic_year = %s AND "
-                    "semester = %s "
-                    "ORDER BY code ASC"
-                ),
-                (orig_section_code,orig_subject_code,orig_academic_year,orig_semester)
+                "INSERT INTO learning_outcome (section_code,subject_code,academic_year,semester,code,description) "
+                f"SELECT %s, %s, %s, %s, code, description FROM learning_outcome {from_original}",
+                params
             )
-
-            learning_outcomes = cursor.fetchall()
-
-            cursor.execute(
-                (
-                    "INSERT INTO section (section_code,academic_year,semester,subject_code,subject_name,user_id) "
-                    "VALUES (%s, %s, %s, %s, %s, %s) "
-                ),
-                (section_code,academic_year,semester,subject_code,subject_name,user_id)
-            )
-            db.commit()
-
-            param_values = []
-            query_values = []
-            for learning_outcome in learning_outcomes:
-                param_values = param_values + [learning_outcome['code'],section_code,academic_year,
-                                                semester,subject_code,learning_outcome['description']]
-                query_values.append("(%s, %s, %s, %s, %s, %s)")
-            query_values_str = ",".join(query_values)
-
-            cursor.execute(
-                (
-                    "INSERT INTO learning_outcome (code,section_code,academic_year,semester,subject_code,description) VALUES "
-                    f"{query_values_str}"
-                ),
-                tuple(param_values)
-            )
-            db.commit()
-
             if include_asmts:
                 cursor.execute(
-                    (
-                        "SELECT title, max_score, date_taken, benchmark, description, type, weight FROM assessment WHERE "
-                        "section_code = %s AND "
-                        "subject_code = %s AND "
-                        "academic_year = %s AND "
-                        "semester = %s "
-                    ),
-                    (orig_section_code,orig_subject_code,orig_academic_year,orig_semester)
+                    "INSERT INTO assessment (section_code,subject_code,academic_year,semester,"
+                    "title,max_score,date_taken,benchmark,description,type,weight) "
+                    "SELECT %s, %s, %s, %s, title, max_score, date_taken, benchmark, description, type, weight "
+                    f"FROM assessment {from_original}",
+                    params
                 )
-
-                assessments = cursor.fetchall()
-
                 cursor.execute(
-                    (
-                        "SELECT title, learning_outcome_code FROM assessment_learning_outcome WHERE "
-                        "section_code = %s AND "
-                        "subject_code = %s AND "
-                        "academic_year = %s AND "
-                        "semester = %s "
-                    ),
-                    (orig_section_code,orig_subject_code,orig_academic_year,orig_semester)
+                    "INSERT INTO assessment_learning_outcome (section_code,subject_code,academic_year,semester,"
+                    "title,learning_outcome_code) "
+                    "SELECT %s, %s, %s, %s, title, learning_outcome_code "
+                    f"FROM assessment_learning_outcome {from_original}",
+                    params
                 )
-
-                asmt_map_loc = cursor.fetchall()
-
-                for asmt in assessments:
-                    cursor.execute(
-                        (
-                            "INSERT INTO assessment (title, max_score, date_taken, benchmark, description, type, weight, "
-                            "section_code, academic_year, semester, subject_code) "
-                            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
-                        ),
-                        (asmt['title'],asmt['max_score'],asmt['date_taken'],asmt['benchmark'],asmt['description'],asmt['type'],asmt['weight'],
-                        section_code,academic_year,semester,subject_code)
-                    )
-                    db.commit()
-
-                for asmt_loc in asmt_map_loc:
-                    cursor.execute(
-                        (
-                            "INSERT INTO assessment_learning_outcome (title, learning_outcome_code, "
-                            "section_code, academic_year, semester, subject_code) "
-                            "VALUES (%s, %s, %s, %s, %s, %s)"
-                        ),
-                        (asmt_loc['title'],asmt_loc['learning_outcome_code'],
-                        section_code,academic_year,semester,subject_code)
-                    )
-                    db.commit()
-
-            return ((
-                f"Section {subject_code} {section_code}, A.Y. {academic_year} {semester} duplicated successfully from "
-                f"section {orig_subject_code} {orig_section_code}, A.Y. {orig_academic_year} {orig_semester}"
-                )   
-                , 200
-            )
-        except UniqueViolation as e:
-            print(f"Error: {e}")
-            return (f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]} already exists!", 409)
-        except Exception as e:
-            print(f"Error: {e}")
-            return (f"Internal server error", 500)
-        finally:
-            cursor.close()
-            release_connection(db)
+    except UniqueViolation:
+        return (f"{_section_label(*section)} already exists!", 409)
+    return (f"{_section_label(*section)} duplicated successfully from {_section_label(*orig_section)}", 200)
