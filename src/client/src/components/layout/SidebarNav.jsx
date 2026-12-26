@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { useClasses } from "../../context/classesContext";
 import Icon from "./Icon";
-import { classPath, groupClassesByTerm } from "./groupClasses";
+import { classPath, groupClassesByTerm } from "../../lib/classes";
 import styles from "./SidebarNav.module.css";
 
 const linkClass = ({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`;

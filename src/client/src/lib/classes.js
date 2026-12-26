@@ -22,3 +22,26 @@ export function classPath(item) {
   const parts = [item.academic_year, item.semester, item.section_code, item.subject_code];
   return `/section/${parts.map(encodeURIComponent).join("/")}`;
 }
+
+const SEMESTER_NAMES = Object.keys(SEMESTER_ORDER);
+
+/** Address of a class page. Together, the four parts identify one class. */
+export function classUrl(item, tab = "grades") {
+  const parts = [item.academic_year, SEMESTER_ORDER[item.semester], item.section_code, item.subject_code];
+  return `/classes/${parts.map(encodeURIComponent).join("/")}/${tab}`;
+}
+
+/** Turn the address back into the values the API expects. */
+export function classFromParams({ year, semester, section, subject }) {
+  return {
+    academic_year: year,
+    semester: SEMESTER_NAMES[Number(semester) - 1] ?? semester,
+    section_code: section,
+    subject_code: subject,
+  };
+}
+
+/** "1st Semester, A.Y. 2026–2027" */
+export function termLabel({ academic_year, semester }) {
+  return `${semester}, A.Y. ${academic_year.replace("-", "–")}`;
+}
