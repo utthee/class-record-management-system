@@ -109,7 +109,7 @@ def _check_lower_max_score(cursor, section, title, max_score):
         scores = '1 saved score is' if count == 1 else f'{count} saved scores are'
         raise ApiError(f"The highest score can't be {max_score}, because {scores} above it (up to {highest:g}). Change the scores first.", 409)
 
-def add_assessment_db(section, title, date_held, description, max_score, benchmark,
+def add_assessment_db(section, title, date_held, description, max_score,
                       type_val, weight, learning_outcome_codes):
     try:
         with db_cursor() as cursor:
@@ -117,18 +117,18 @@ def add_assessment_db(section, title, date_held, description, max_score, benchma
             cursor.execute(
                 """
                     INSERT INTO assessment
-                    (title, description, max_score, type, weight, date_taken, benchmark,
+                    (title, description, max_score, type, weight, date_taken,
                      section_code, subject_code, academic_year, semester)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                (title, description, max_score, type_val, weight, date_held, benchmark, *section)
+                (title, description, max_score, type_val, weight, date_held, *section)
             )
             _link_learning_outcomes(cursor, section, title, learning_outcome_codes)
             recalculate(cursor, section)
     except UniqueViolation:
         raise ApiError('This assessment title already exists', 409)
 
-def edit_assessment_db(section, old_title, title, date_held, description, max_score, benchmark,
+def edit_assessment_db(section, old_title, title, date_held, description, max_score,
                        type_val, weight, learning_outcome_codes):
     try:
         with db_cursor() as cursor:
@@ -138,14 +138,14 @@ def edit_assessment_db(section, old_title, title, date_held, description, max_sc
                 """
                     UPDATE assessment
                     SET title = %s, description = %s, max_score = %s, type = %s,
-                        weight = %s, date_taken = %s, benchmark = %s
+                        weight = %s, date_taken = %s
                     WHERE title = %s
                     AND section_code = %s
                     AND subject_code = %s
                     AND academic_year = %s
                     AND semester = %s
                 """,
-                (title, description, max_score, type_val, weight, date_held, benchmark, old_title, *section)
+                (title, description, max_score, type_val, weight, date_held, old_title, *section)
             )
             cursor.execute(
                 """

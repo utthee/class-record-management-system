@@ -32,7 +32,6 @@ export default function AssessmentDialog({ section, item, assessments, learningO
       date: item?.date_taken ?? today(),
       maxScore: item ? String(item.max_score) : "",
       weight: item ? toPercent(item.weight) : "",
-      benchmark: item ? toPercent(item.benchmark) : "60",
       description: item?.description ?? "",
       outcome: item?.linked_outcomes?.[0] ?? null,
     },
@@ -46,7 +45,6 @@ export default function AssessmentDialog({ section, item, assessments, learningO
       date: required(values.date, "Choose the date"),
       maxScore: /^[1-9]\d{0,5}$/.test(values.maxScore.trim()) ? undefined : "Enter a whole number above 0",
       weight: checkPercent(values.weight, "weight"),
-      benchmark: checkPercent(values.benchmark, "benchmark"),
       description: required(values.description, "Add a short description"),
       // Classes from before learning outcomes were required still get assessments
       outcome: values.outcome === null && learningOutcomes.length > 0 ? "Choose a learning outcome" : undefined,
@@ -59,7 +57,6 @@ export default function AssessmentDialog({ section, item, assessments, learningO
         date_held: values.date,
         max_score: Number(values.maxScore),
         weight: toFraction(values.weight),
-        benchmark: toFraction(values.benchmark),
         description: values.description.trim(),
         selectedOutcomes: values.outcome === null ? [] : [values.outcome],
       };
@@ -100,7 +97,6 @@ export default function AssessmentDialog({ section, item, assessments, learningO
           Every student's percentage and GWA will be recalculated with the new values.
         </p>
       )}
-      <TextField label="Benchmark" inputMode="decimal" suffix="%" hint="The passing mark for this assessment" {...field("benchmark")} />
       <TextField label="Description" maxLength={128} {...field("description")} />
       <fieldset aria-describedby={errors.outcome ? "outcome-error" : undefined}>
         <legend className="mb-1.5 font-semibold">Learning outcome</legend>

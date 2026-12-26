@@ -251,8 +251,8 @@ def duplicate_section_db(
             if include_asmts:
                 cursor.execute(
                     "INSERT INTO assessment (section_code,subject_code,academic_year,semester,"
-                    "title,max_score,date_taken,benchmark,description,type,weight) "
-                    "SELECT %s, %s, %s, %s, title, max_score, date_taken, benchmark, description, type, weight "
+                    "title,max_score,date_taken,description,type,weight) "
+                    "SELECT %s, %s, %s, %s, title, max_score, date_taken, description, type, weight "
                     f"FROM assessment {from_original}",
                     params
                 )

@@ -17,7 +17,6 @@ def _read_assessment(data) -> dict:
         'date_held': read_date(data.get('date_held')),
         'description': read_text(data.get('description'), 'Description', 128).capitalize(),
         'max_score': read_max_score(data.get('max_score')),
-        'benchmark': read_share(data.get('benchmark'), 'Benchmark'),
         'type_val': read_text(data.get('type'), 'Type', 50).title(),
         'weight': read_share(data.get('weight'), 'Weight'),
         'learning_outcome_codes': outcomes
