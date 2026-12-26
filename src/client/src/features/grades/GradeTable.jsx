@@ -1,0 +1,141 @@
+import { Mail } from "lucide-react";
+import { memo, useMemo, useSyncExternalStore } from "react";
+import Avatar from "../../components/ui/Avatar";
+import { IconButton } from "../../components/ui/Button";
+import { percent } from "../../lib/assessments";
+import { cn } from "../../lib/cn";
+import ScoreCell from "./ScoreCell";
+import { rangeOf } from "./useGridSelection";
+
+function Totals({ book, studentId }) {
+  const { percentage, gwa, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
+  const style = "tabular border-b border-line bg-ground px-3 text-right text-lg lg:sticky";
+  return (
+    <>
+      <td role="gridcell" aria-label={`Percentage ${percentage}${isPending ? ", not final" : ""}`} className={cn(style, "font-bold lg:right-19 lg:border-l", isPending && "text-ink-soft")}>
+        {percentage}%
+      </td>
+      <td role="gridcell" aria-label={`GWA ${gwa}`} className={cn(style, "font-semibold lg:right-0", isPending && "text-ink-soft")}>{gwa}</td>
+    </>
+  );
+}
+
+/** Only gets new props when something in this row changes, so other rows are left alone. */
+const StudentRow = memo(function StudentRow({ book, student, row, columns, activeCol, mode, draft, left, right, handleCol, showsAbove, onDraft, onEmail }) {
+  return (
+    <tr>
+      <th scope="row" className="sticky left-0 z-[2] border-r border-b border-line border-r-line-strong/50 bg-sheet px-3 text-left font-normal sm:px-5">
+        <span className="flex items-center gap-3">
+          <Avatar firstName={student.first_name} lastName={student.last_name} className="hidden sm:grid" />
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="line-clamp-2 font-semibold sm:block sm:truncate">{student.last_name}, {student.first_name}</span>
+            <span className="tabular hidden text-sm text-ink-soft sm:block">{student.student_id}</span>
+          </span>
+          <IconButton icon={Mail} label={`Email grades to ${student.first_name} ${student.last_name}`} onClick={() => onEmail(student)} className="-mr-2 hidden text-ink-soft lg:grid" />
+        </span>
+      </th>
+      {columns.map((column, col) => (
+        <ScoreCell
+          key={column.title}
+          book={book}
+          student={student}
+          column={column}
+          row={row}
+          col={col}
+          mode={activeCol === col ? mode : undefined}
+          draft={activeCol === col ? draft : undefined}
+          isInRange={col >= left && col <= right}
+          hasHandle={handleCol === col}
+          showsAbove={showsAbove}
+          isGroupEnd={column.isGroupEnd}
+          onDraft={onDraft}
+        />
+      ))}
+      <Totals book={book} studentId={student.student_id} />
+    </tr>
+  );
+});
+
+export default function GradeTable({ book, students, groups, columns, grid, onEmail }) {
+  const { sel, handlers, setDraft } = grid;
+  const range = rangeOf(sel);
+  const isWide = range.top !== range.bottom || range.left !== range.right;
+  const shownTop = sel.fillTo === null ? range.top : Math.min(range.top, sel.fillTo);
+  const shownBottom = sel.fillTo === null ? range.bottom : Math.max(range.bottom, sel.fillTo);
+
+  const headerCell = "border-b border-line bg-ground";
+  const groupHeaders = useMemo(
+    () => groups.map(({ name, plural, items }) => (
+      <th key={name} scope="colgroup" colSpan={items.length} className="sticky top-0 z-[3] h-10 border-r border-b border-line border-r-line-strong/50 bg-ground px-2.5 text-left text-sm font-bold text-(--cover)">
+        <span className="sticky left-37 sm:left-58.5">{plural}</span>
+      </th>
+    )),
+    [groups],
+  );
+
+  return (
+    <div className="max-h-[calc(100dvh-9rem)] min-h-64 overflow-auto overscroll-x-contain border-y border-line sm:rounded-2xl sm:border-x">
+      <table
+        role="grid"
+        aria-label="Scores"
+        aria-multiselectable="true"
+        className="w-full border-separate border-spacing-0"
+        {...handlers}
+      >
+        <colgroup>
+          <col className="w-34 min-w-34 sm:w-56 sm:min-w-56" />
+          {columns.map(({ title }) => <col key={title} className="w-25 min-w-25" />)}
+          <col className="w-27 min-w-27" />
+          <col className="w-19 min-w-19" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 left-0 z-[4] w-34 min-w-34 border-r border-r-line-strong/50 px-3 pb-3 text-left align-bottom font-bold sm:w-56 sm:min-w-56 sm:px-5")}>
+              Student
+            </th>
+            {groupHeaders}
+            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-27 px-3 pb-3 text-right align-bottom font-bold lg:right-19 lg:z-[4] lg:border-l")}>Percentage</th>
+            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-19 px-3 pb-3 text-right align-bottom font-bold lg:right-0 lg:z-[4]")}>GWA</th>
+          </tr>
+          <tr>
+            {columns.map((column) => (
+              <th
+                key={column.title}
+                scope="col"
+                className={cn(headerCell, "sticky top-10 z-[3] h-22 max-w-32 min-w-25 border-r px-3 py-2 text-right align-bottom leading-tight", column.isGroupEnd && "border-r-line-strong/50")}
+              >
+                <span className="line-clamp-2 font-semibold break-words" title={column.title}>{column.title}</span>
+                <span className="tabular mt-1 block text-sm font-normal text-ink-soft">out of {column.max_score}</span>
+                <span className="tabular block text-sm font-normal text-ink-soft">{percent(column.weight)}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((student, row) => {
+            const isRowInRange = sel.isTouched && row >= shownTop && row <= shownBottom && (isWide || sel.fillTo !== null);
+            const isActiveRow = row === sel.row;
+            return (
+              <StudentRow
+                key={student.student_id}
+                book={book}
+                student={student}
+                row={row}
+                columns={columns}
+                activeCol={isActiveRow ? sel.col : -1}
+                mode={isActiveRow ? (sel.isTouched ? sel.mode : undefined) : undefined}
+                draft={isActiveRow && sel.mode !== "select" ? sel.draft : undefined}
+                left={isRowInRange ? range.left : -1}
+                right={isRowInRange ? range.right : -2}
+                handleCol={sel.isTouched && row === range.bottom ? range.right : -1}
+                showsAbove={row >= students.length - 2 && row > 1}
+                onDraft={setDraft}
+                onEmail={onEmail}
+              />
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -1,0 +1,214 @@
+import { EllipsisVertical, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { api } from "../../api/client";
+import Button, { IconButton } from "../../components/ui/Button";
+import Dialog from "../../components/ui/Dialog";
+import Menu from "../../components/ui/Menu";
+import SearchField from "../../components/ui/SearchField";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { groupByType } from "../../lib/assessments";
+import { classUrl } from "../../lib/classes";
+import { ScoreBook } from "../../lib/scoreBook";
+import { matchesStudent, sortStudents } from "../../lib/students";
+import { useApi } from "../../lib/useApi";
+import { useClass } from "../classroom/useClass";
+import WeightNotice from "../classroom/WeightNotice";
+import GradeTable from "./GradeTable";
+import LeaveGuard from "./LeaveGuard";
+import SaveStatus from "./SaveStatus";
+import UnsavedList from "./UnsavedList";
+import { useGridSelection } from "./useGridSelection";
+
+const DONE = { paste: "Pasted", clear: "Cleared", fill: "Filled" };
+
+async function loadGrades(section) {
+  const [record, { assessments }] = await Promise.all([
+    api.get("/api/class_record", section),
+    api.get("/api/section/assessments", section),
+  ]);
+  if (!record.assessments || !record.class_records) return { assessments, students: [], book: null };
+  return {
+    assessments,
+    students: sortStudents(record.class_records),
+    book: new ScoreBook({
+      rows: record.class_records,
+      assessments: record.assessments,
+      save: (score) => api.put("/api/v2/class_record", { ...section, ...score }),
+    }),
+  };
+}
+
+function Gradebook({ section, assessments, students, book, onPrint, onEmail }) {
+  const [search, setSearch] = useState("");
+  const [type, setType] = useState("all");
+  const [pendingClear, setPendingClear] = useState(null);
+  const [blockedAction, setBlockedAction] = useState(null);
+
+  const allGroups = useMemo(() => groupByType(assessments), [assessments]);
+  const groups = useMemo(() => allGroups.filter(({ name }) => type === "all" || name === type), [allGroups, type]);
+  const columns = useMemo(
+    () => groups.flatMap(({ items }) => items.map((item, index) => ({ ...item, isGroupEnd: index === items.length - 1 }))),
+    [groups],
+  );
+  const shown = useMemo(() => students.filter((student) => matchesStudent(student, search)), [students, search]);
+
+  const nameOf = (studentId) => {
+    const student = students.find(({ student_id }) => student_id === studentId);
+    return `${student.first_name} ${student.last_name}`;
+  };
+
+  const applyMany = (kind, cells) => {
+    const undo = book.setScores(
+      cells.map(({ row, col, text }) => ({ studentId: shown[row].student_id, title: columns[col].title, text })),
+    );
+    toast(`${DONE[kind]} ${cells.length} ${cells.length === 1 ? "score" : "scores"}`, {
+      duration: 15000,
+      action: { label: "Undo", onClick: undo },
+    });
+  };
+
+  const grid = useGridSelection({
+    rowCount: shown.length,
+    colCount: columns.length,
+    readText: (row, col) => (shown[row] && columns[col] ? book.getCell(shown[row].student_id, columns[col].title).text : ""),
+    onCommit: (row, col, text) => book.setScore(shown[row].student_id, columns[col].title, text),
+    onChangeMany: (kind, cells) => {
+      if (kind === "clear" && cells.length > 1) setPendingClear(cells);
+      else applyMany(kind, cells);
+    },
+    onTyping: (typing) => book.setTyping(typing),
+  });
+
+  const changeFilter = (setFilter) => (value) => {
+    grid.reset();
+    setFilter(value);
+  };
+
+  const showFirstInvalid = () => {
+    const invalid = book.getUnsaved().find(({ status }) => status === "invalid");
+    changeFilter(setSearch)("");
+    setType("all");
+    const row = students.findIndex(({ student_id }) => student_id === invalid.studentId);
+    const col = allGroups.flatMap(({ items }) => items).findIndex(({ title }) => title === invalid.title);
+    // Wait until the filters are cleared, so the cell exists
+    setTimeout(() => {
+      document.querySelector("[role=grid]").dataset.focused = "true";
+      grid.goTo(row, col, "edit");
+    });
+  };
+
+  /** Printing and emailing need every score to be saved first. */
+  const whenSaved = (label, action) => () => {
+    if (book.getUnsaved().length > 0) setBlockedAction(label);
+    else action();
+  };
+
+  const print = whenSaved("print", onPrint);
+  const emailAll = whenSaved("email grades", () => onEmail(students));
+
+  return (
+    <div className="px-0 py-4 sm:px-6 sm:py-6">
+      <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
+        <div className="flex w-full items-center gap-1 sm:w-64">
+          <SearchField label="Search students" value={search} onChange={changeFilter(setSearch)} className="min-w-0 flex-1" />
+          <div className="sm:hidden">
+            <Menu
+              trigger={<IconButton icon={EllipsisVertical} label="Grade options" className="-mr-2" />}
+              items={[
+                { label: "Print", icon: Printer, onSelect: print },
+                { label: "Email grades", icon: Mail, onSelect: emailAll },
+              ]}
+            />
+          </div>
+        </div>
+        <label>
+          <span className="sr-only">Assessment type</span>
+          <select value={type} onChange={(e) => changeFilter(setType)(e.target.value)} className="h-11 rounded-full border border-line-strong bg-sheet px-4 font-medium">
+            <option value="all">All types</option>
+            {allGroups.map(({ name, plural }) => <option key={name} value={name}>{plural}</option>)}
+          </select>
+        </label>
+        <SaveStatus book={book} onReview={showFirstInvalid} />
+        <div className="hidden gap-3 sm:flex lg:ml-auto">
+          <Button icon={Printer} onClick={print}>Print</Button>
+          <Button icon={Mail} onClick={emailAll}>Email grades</Button>
+        </div>
+      </div>
+
+      <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice assessments={assessments} /></div>
+
+      <div className="pt-4">
+        {shown.length === 0 ? (
+          <EmptyState icon={SearchX} title="No matches" text={`No student in this class matches “${search}”.`} />
+        ) : (
+          <GradeTable
+            book={book}
+            students={shown}
+            groups={groups}
+            columns={columns}
+            grid={grid}
+            onEmail={(student) => whenSaved("email grades", () => onEmail([student]))()}
+          />
+        )}
+      </div>
+      <p className="px-4 pt-3 text-ink-soft sm:px-0">A score of 0 may mean the work has not been scored yet.</p>
+
+      <Dialog
+        open={pendingClear !== null}
+        onClose={() => setPendingClear(null)}
+        title={`Clear ${pendingClear?.length} scores?`}
+        description="They will be saved as 0. You can undo this right after."
+        footer={
+          <>
+            <Button onClick={() => setPendingClear(null)}>Keep scores</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                applyMany("clear", pendingClear);
+                setPendingClear(null);
+              }}
+            >
+              Clear scores
+            </Button>
+          </>
+        }
+      />
+      <Dialog
+        open={blockedAction !== null}
+        onClose={() => setBlockedAction(null)}
+        title={`Save these scores before you ${blockedAction}`}
+        description="Fix or retry them, then try again."
+        footer={<Button variant="primary" onClick={() => setBlockedAction(null)}>Back to scores</Button>}
+      >
+        <UnsavedList items={book.getUnsaved()} nameOf={nameOf} />
+      </Dialog>
+      <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
+    </div>
+  );
+}
+
+export default function GradesTab({ onPrint, onEmail }) {
+  const { section } = useClass();
+  const { data, error, isLoading, reload } = useApi(classUrl(section), () => loadGrades(section));
+
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (isLoading) return <div className="space-y-3 p-6"><Skeleton className="h-11 max-w-md" label="Loading grades" /><Skeleton className="h-96" /></div>;
+  if (!data.book) {
+    const needsWork = data.assessments.length === 0;
+    return (
+      <EmptyState
+        icon={needsWork ? NotebookPen : UsersRound}
+        title={needsWork ? "Add classwork first" : "Add students first"}
+        text={needsWork ? "Each exam, quiz, or activity becomes a column here." : "Each student becomes a row here."}
+        action={
+          <Link to={classUrl(section, needsWork ? "classwork" : "people")} className="inline-flex min-h-11 items-center rounded-full bg-maroon px-5 font-semibold text-white hover:bg-maroon-deep">
+            {needsWork ? "Go to Classwork" : "Go to People"}
+          </Link>
+        }
+      />
+    );
+  }
+  return <Gradebook key={classUrl(section)} section={section} {...data} onPrint={onPrint} onEmail={onEmail} />;
+}
