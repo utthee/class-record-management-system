@@ -39,6 +39,8 @@ People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone ne
 | Correct students who are in the classes of several teachers | No | Yes |
 | Review students that teachers added, merge duplicates and import the official student list | No | Yes |
 | Add and remove school years | No | Yes |
+| Change the grading scale of their own classes, if admins allow it | Yes | Yes |
+| Change the school default scale, and turn custom scales on or off | No | Yes |
 | Manage programs and their POs, and see totals per program | No | Yes |
 | Read the change log | No | Yes |
 
@@ -55,7 +57,8 @@ Nobody can change their own role or status. Flask checks every rule, not only th
   never lowers it.
 * The percentage is rounded to two decimals before the final grade is looked up. Halves round up, so 49.995 becomes 50.00.
 
-**Final grade**
+**Final grade.** Each class has its own grading scale: the lowest percentage for each grade. This is the school default at
+first:
 
 | Percentage | Final grade | | Percentage | Final grade |
 | --- | --- | --- | --- | --- |
@@ -64,6 +67,12 @@ Nobody can change their own role or status. Flask checks every rule, not only th
 | 86 to 91.99 | 1.50 | | 56 to 61.99 | 2.75 |
 | 80 to 85.99 | 1.75 | | 50 to 55.99 | 3.00 |
 | 74 to 79.99 | 2.00 | | Below 50 | 5.00 |
+
+* A new class gets a copy of the school default. Changing the default later does not change existing classes.
+* A teacher sees every final grade that changes before a new scale is saved. Percentages and scores never change with it.
+* The grades from 1.00 to 5.00 are fixed. Each lowest percentage must be below the one of the better grade, so there is no
+  gap or overlap.
+* If an admin turns custom scales off, teachers can't change a scale anymore. Existing scales and grades stay.
 
 **Learning outcomes.** A student's result for an LO is the average of the assessments linked to it. Each one counts the
 same, and missing scores are left out. A class has one target, 60% at first. An LO can have its own target instead. Targets
@@ -237,6 +246,7 @@ describe two earlier updates step by step.
 ### Where the rules are
 
 * **Grades:** `src/utils/grades.py`. After a change, update `tests/test_grades.py` and run `flask recalculate-grades`.
+  Grading scales are in `src/utils/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
 * **Program outcomes:** `src/utils/program_outcomes.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives each PO
   its code. Codes only change when an admin edits them, and deleted ones are not reused.
 * **Targets of learning outcomes:** `src/utils/targets.py`. An empty target uses the one of the class.
