@@ -45,7 +45,7 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
    ```bash
    pip install -r requirements.txt
    cd src/client
-   npm install --legacy-peer-deps
+   npm install
    npm run build
    cd ../..
    ```
