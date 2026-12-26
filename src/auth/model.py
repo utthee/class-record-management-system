@@ -3,11 +3,15 @@ from google.auth.transport import requests as grequests
 from ..database import db_cursor
 from config import CLIENT_ID
 
+# Clocks are never exactly the same. Without this, Google's tokens are refused when the clock of
+# this computer is only a second slow. Expired tokens are still refused right after it.
+CLOCK_DIFFERENCE = 10  # seconds
+
 
 def verify_google_token(token: str):
     """Verify Google ID token and return decoded info."""
     try:
-        return id_token.verify_oauth2_token(token, grequests.Request(), CLIENT_ID)
+        return id_token.verify_oauth2_token(token, grequests.Request(), CLIENT_ID, clock_skew_in_seconds=CLOCK_DIFFERENCE)
     except ValueError:
         raise ValueError("Invalid Google token")
 
