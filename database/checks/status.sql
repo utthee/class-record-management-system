@@ -17,7 +17,8 @@ SELECT
         WHERE table_schema = 'public' AND table_name = 'section' AND column_name = 'outcome_target') AS "009 done",
     to_regclass('public.removed_benchmark') IS NOT NULL AS "010 done",
     EXISTS (SELECT 1 FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = 'students' AND column_name = 'needs_review') AS "011 done";
+        WHERE table_schema = 'public' AND table_name = 'students' AND column_name = 'needs_review') AS "011 done",
+    to_regclass('public.school_setting') IS NOT NULL AS "012 done";
 
 SELECT
     (SELECT count(*) FROM public.users) AS users,

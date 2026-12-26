@@ -38,13 +38,17 @@ def lock_student(cursor, section, student_id):
 
 
 def read_grades(cursor, section, student_id=None) -> dict[str, StudentScores]:
-    """Compute the grade of every student in a class, or of one student."""
+    """Compute the grade of every student in a class, or of one student, with the grading scale of the class."""
     # A plain cursor returns tuples and a dictionary cursor returns dictionaries
     def rows(query, params):
         cursor.execute(query, params)
         names = [column.name for column in cursor.description]
         return [row if isinstance(row, dict) else dict(zip(names, row)) for row in cursor.fetchall()]
 
+    found = rows(f"SELECT grading_scale FROM section WHERE {IN_SECTION}", section)
+    if not found:
+        return {}
+    scale = found[0]["grading_scale"]
     assessments = {
         row["title"]: row
         for row in rows(f"SELECT title, max_score, weight FROM assessment WHERE {IN_SECTION} ORDER BY date_taken, title", section)
@@ -63,7 +67,7 @@ def read_grades(cursor, section, student_id=None) -> dict[str, StudentScores]:
             needs_review.append(row["title"])
 
     return {
-        student: StudentScores(scores, needs_review, compute_grade(scores, assessments))
+        student: StudentScores(scores, needs_review, compute_grade(scores, assessments, scale))
         for student, (scores, needs_review) in students.items()
     }
 
@@ -88,7 +92,10 @@ def find_high_scores(cursor, section) -> list[dict]:
 
 
 def recalculate(cursor, section, student_id=None) -> dict[str, StudentScores]:
-    """Save the percentage of every student in a class, or of one student."""
+    """
+    Save the percentage of every student in a class, or of one student. The final grade is never
+    stored. It always follows from the percentage and the grading scale of the class.
+    """
     grades = read_grades(cursor, section, student_id)
     cursor.executemany(
         f"UPDATE enrolls SET grade = %s WHERE {IN_SECTION} AND student_id = %s",

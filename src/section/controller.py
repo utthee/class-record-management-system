@@ -6,6 +6,7 @@ from .program_outcomes import get_class_outcomes, set_link
 from src.utils.access import for_teachers, get_owned_section, read_section
 from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id, convert_semester_value
+from src.utils.grading_scale import preview_scale, save_scale
 from src.utils.targets import set_class_target, set_outcome_target
 from src.utils.validation import read_text
 
@@ -140,6 +141,18 @@ def change_outcome_target():
         raise ApiError("The target is missing from the request.")
     set_outcome_target(section, data.get("code"), data.get("description"), data["target"])
     return jsonify({"message": "Target saved"}), 200
+
+@sec_bp.route("/api/section/grading_scale/preview", methods=["POST"])
+@for_teachers
+def preview_grading_scale():
+    data = request.get_json()
+    return jsonify(preview_scale(get_owned_section(data), data.get("minimums")))
+
+@sec_bp.route("/api/section/grading_scale", methods=["PUT"])
+@for_teachers
+def change_grading_scale():
+    data = request.get_json()
+    return jsonify({"changed": save_scale(get_owned_section(data), data.get("minimums"), data.get("token"))})
 
 @sec_bp.route("/api/section/program_outcomes", methods=["GET"])
 @for_teachers

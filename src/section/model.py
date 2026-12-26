@@ -1,6 +1,7 @@
 from ..database import db_cursor, execute_query, FetchMode
 from ..utils.class_grades import IN_SECTION, lock_section
 from ..utils.errors import ApiError
+from ..utils.grading_scale import describe_scale
 from .deleted import already_exists
 from psycopg2.errors import UniqueViolation
 
@@ -47,7 +48,8 @@ def get_all_sections(user_id : int):
                          AND t.academic_year = section.academic_year
                          AND t.semester = section.semester
                          AND t.score > a.max_score
-                   ) AS high_score_count
+                   ) AS high_score_count,
+                   has_custom_scale AND grading_scale <> (SELECT grading_scale FROM school_setting) AS has_custom_scale
             FROM section
             WHERE user_id=%s AND deleted_at IS NULL
         """,
@@ -149,8 +151,8 @@ def add_section_db(
     try:
         with db_cursor() as cursor:
             cursor.execute(
-                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
+                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id,grading_scale) "
+                "SELECT %s, %s, %s, %s, %s, %s, grading_scale FROM school_setting",
                 (*section, subject_name, user_id)
             )
             _save_learning_outcomes(cursor, section, learning_outcomes)
@@ -173,6 +175,8 @@ def get_section(section : tuple) -> dict[str, Any]:
         params=section,
         fetch=FetchMode.ALL
     )
+    with db_cursor() as cursor:
+        section_details["grading_scale"] = describe_scale(cursor, section)
     section_details["learning_outcomes"] = [l[0] for l in learning_outcomes]
     section_details["own_targets"] = [l[1] for l in learning_outcomes]  # None uses the target of the class
     return section_details
@@ -231,9 +235,14 @@ def duplicate_section_db(
             lock_section(cursor, orig_section)
             if _count_learning_outcomes(cursor, orig_section) == 0:
                 raise ApiError("Add a learning outcome to this class first. Every new class needs at least one.", 409)
+            # Without custom scales, the copy starts with the school default like every new class
             cursor.execute(
-                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id,outcome_target) "
-                f"SELECT %s, %s, %s, %s, subject_name, %s, outcome_target FROM section {from_original}",
+                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id,outcome_target,"
+                "grading_scale,has_custom_scale) "
+                "SELECT %s, %s, %s, %s, s.subject_name, %s, s.outcome_target, "
+                "CASE WHEN can_customize_scale THEN s.grading_scale ELSE school_setting.grading_scale END, "
+                "can_customize_scale AND s.has_custom_scale "
+                f"FROM section s, school_setting {from_original}",
                 (*section, user_id, *orig_section)
             )
             cursor.execute(

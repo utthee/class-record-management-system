@@ -8,6 +8,13 @@ _semester_map: dict[str, str] = {
     "Summer Term": "3"
 }
 
+SEMESTER_NAMES: dict[str, str] = {number: name for name, number in _semester_map.items()}
+
+def class_label(section) -> str:
+    """The name of a class in messages and the change log."""
+    section_code, subject_code, academic_year, semester = section
+    return f"{subject_code} {section_code}, {SEMESTER_NAMES[str(semester)]} {academic_year}"
+
 def get_current_user_id() -> int:
     """
     Get the ID of the logged in user. It is set by check_access, which

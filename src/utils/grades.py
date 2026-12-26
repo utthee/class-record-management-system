@@ -11,13 +11,11 @@ Fractions keep every step exact, so a true 62 can never become 61.999.
 from decimal import Decimal
 from fractions import Fraction
 from math import floor
-from typing import Mapping, NamedTuple
+from typing import Mapping, NamedTuple, Sequence
 
-# Lowest percentage for each final grade, from best to worst
-ORIGINAL_CUTOFFS = (
-    (98, "1.00"), (92, "1.25"), (86, "1.50"), (80, "1.75"), (74, "2.00"),
-    (68, "2.25"), (62, "2.50"), (56, "2.75"), (50, "3.00"),
-)
+# The grades that a scale has a lowest percentage for, from best to worst. Everything lower is 5.00.
+# They are fixed. Only the percentages can change, see grading_scale.py
+PASSING_GRADES = tuple(Decimal(grade) for grade in ("1.00", "1.25", "1.50", "1.75", "2.00", "2.25", "2.50", "2.75", "3.00"))
 FAILING_GRADE = Decimal("5.00")
 
 
@@ -57,11 +55,14 @@ def round_half_up(value: Fraction) -> Decimal:
     return Decimal(floor(value * 100 + Fraction(1, 2))).scaleb(-2)
 
 
-def find_final_grade(percentage: Decimal) -> Decimal:
-    """Find the final grade of a percentage that is already rounded."""
-    for cutoff, final_grade in ORIGINAL_CUTOFFS:
-        if percentage >= cutoff:
-            return Decimal(final_grade)
+def find_final_grade(percentage: Decimal, scale: Sequence[Decimal]) -> Decimal:
+    """
+    Find the final grade of a percentage that is already rounded. `scale` has the lowest
+    percentage of each passing grade.
+    """
+    for lowest, final_grade in zip(scale, PASSING_GRADES, strict=True):
+        if percentage >= lowest:
+            return final_grade
     return FAILING_GRADE
 
 
@@ -78,14 +79,14 @@ def average_result(scores: Mapping, assessments: Mapping) -> Decimal | None:
     return round_half_up(sum(results) / len(results)) if results else None
 
 
-def compute_grade(scores: Mapping, assessments: Mapping) -> Grade:
+def compute_grade(scores: Mapping, assessments: Mapping, scale: Sequence[Decimal]) -> Grade:
     """
     Compute the grade of one student. `scores` has a score or None per title,
-    and `assessments` has a max_score and weight per title.
+    `assessments` has a max_score and weight per title, and `scale` is the one of the class.
     """
     missing = tuple(title for title in assessments if scores.get(title) is None)
     exact = exact_percentage(scores, assessments)
     if exact is None:
         return Grade(None, None, missing)
     percentage = round_half_up(exact)
-    return Grade(percentage, find_final_grade(percentage), missing)
+    return Grade(percentage, find_final_grade(percentage, scale), missing)

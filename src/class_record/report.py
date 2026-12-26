@@ -2,7 +2,8 @@
 Compares the grades before and after the new rules. It only reads data.
 
 "Before" is what the app used to show: missing scores counted as 0, and the final grade
-was found before rounding. "After" comes from src/utils/grades.py.
+was found before rounding. "After" comes from src/utils/grades.py. Both use the grading
+scale that the class has now, so only the rules are compared.
 """
 import csv
 from decimal import ROUND_HALF_UP, Decimal
@@ -12,7 +13,7 @@ import click
 from config import DATABASE
 from ..database import db_cursor
 from ..utils.class_grades import IN_SECTION, all_sections, find_high_scores, is_outdated, read_grades, stored_grades
-from ..utils.grades import FAILING_GRADE, ORIGINAL_CUTOFFS, compute_grade, exact_percentage
+from ..utils.grades import compute_grade, exact_percentage, find_final_grade
 from ..utils.maintainer import maintainer_command
 
 _CENT = Decimal("0.01")
@@ -31,10 +32,9 @@ def old_percentage(scores, assessments) -> float:
     return total
 
 
-def old_grade(scores, assessments) -> tuple[str, str]:
+def old_grade(scores, assessments, scale) -> tuple[str, str]:
     percentage = old_percentage(scores, assessments)
-    final_grade = next((final_grade for cutoff, final_grade in ORIGINAL_CUTOFFS if percentage >= cutoff), str(FAILING_GRADE))
-    return str(Decimal(percentage).quantize(_CENT, ROUND_HALF_UP)), final_grade
+    return str(Decimal(percentage).quantize(_CENT, ROUND_HALF_UP)), str(find_final_grade(percentage, scale))
 
 
 def _plain(value) -> str:
@@ -42,9 +42,9 @@ def _plain(value) -> str:
     return f"{float(value):.6f}".rstrip("0").rstrip(".")
 
 
-def explain(scores, assessments) -> list[str]:
+def explain(scores, assessments, scale) -> list[str]:
     """Say why the grade is different. An empty list means that nothing changed."""
-    grade = compute_grade(scores, assessments)
+    grade = compute_grade(scores, assessments, scale)
     reasons = []
     if grade.missing:
         titles = ", ".join(grade.missing)
@@ -55,7 +55,7 @@ def explain(scores, assessments) -> list[str]:
 
     # What is left with missing scores counted as 0 comes from rounding
     filled = {title: scores.get(title) or 0 for title in assessments}
-    before, new = old_grade(filled, assessments), compute_grade(filled, assessments)
+    before, new = old_grade(filled, assessments, scale), compute_grade(filled, assessments, scale)
     exact = exact_percentage(filled, assessments)
     if exact is not None and before[0] != str(new.percentage):
         reasons.append(f"The exact result is {_plain(exact)}, and half now always rounds up: {before[0]} becomes {new.percentage}.")
@@ -106,14 +106,16 @@ def grade_report(csv_path):
                 section
             )
             students = cursor.fetchall()
+            cursor.execute(f"SELECT grading_scale FROM section WHERE {IN_SECTION}", section)
+            scale = cursor.fetchone()[0]
             grades, stored = read_grades(cursor, section), stored_grades(cursor, section)
 
             lines, old_zeros, outdated, too_high = [], 0, 0, 0
             for student_id, last_name, first_name in students:
                 result = grades[student_id]
-                before = old_grade(result.scores, assessments)
+                before = old_grade(result.scores, assessments, scale)
                 percentage, final_grade, missing = result.grade
-                reasons = explain(result.scores, assessments) if assessments else []
+                reasons = explain(result.scores, assessments, scale) if assessments else []
                 old_zeros += len(result.needs_review)
                 outdated += is_outdated(stored[student_id], percentage)
                 too_high += sum(

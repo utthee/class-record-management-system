@@ -16,7 +16,7 @@ LOGGED_FIELDS = {
     # programs and their outcomes
     "program_name", "outcomes", "outcome_code", "description", "is_active", "order",
     # classes
-    "class_status",
+    "class_status", "grading_scale", "can_customize_scale",
 }
 
 

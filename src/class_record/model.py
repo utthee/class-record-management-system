@@ -4,12 +4,15 @@ from ..database import db_cursor, execute_query, FetchMode
 from ..student.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
 from ..utils.grades import average_result
+from ..utils.grading_scale import describe_scale
 from ..utils.targets import read_targets
 from ..utils.validation import read_score
 from ..utils.class_grades import IN_SECTION, describe, find_high_scores, lock_section, lock_student, read_grades, recalculate
 
 def get_class_record(*section, user_id: int):
     with db_cursor(as_dict=True) as cursor:
+        # The grades and the scale that is printed with them must be from the same moment
+        cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         cursor.execute(
             f"SELECT title, weight, max_score FROM assessment WHERE {IN_SECTION} ORDER BY date_taken, title",
             section
@@ -26,6 +29,7 @@ def get_class_record(*section, user_id: int):
         )
         students = cursor.fetchall()
         grades = read_grades(cursor, section)
+        grading_scale = describe_scale(cursor, section)
 
     # One row per student with one entry per assessment title. Titles are always
     # in title case, so they never clash with the lowercase keys.
@@ -37,7 +41,8 @@ def get_class_record(*section, user_id: int):
         'assessments': {
             a['title']: {'weight': a['weight'], 'max_score': a['max_score']}
             for a in asmts
-        }
+        },
+        'grading_scale': grading_scale
     }
 
 def update_class_record(*section, asmt_title: str, data: dict, student_id: str) -> dict:

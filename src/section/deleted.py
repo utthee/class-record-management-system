@@ -6,8 +6,7 @@ from ..database import FetchMode, db_cursor, execute_query
 from ..utils.change_log import add_to_log
 from ..utils.class_grades import IN_SECTION, lock_section
 from ..utils.errors import ApiError
-
-SEMESTERS = {"1": "1st Semester", "2": "2nd Semester", "3": "Summer Term"}
+from ..utils.general import SEMESTER_NAMES, class_label
 
 # How much a class has. A missing score is not counted
 CONTENTS = ", ".join(
@@ -17,11 +16,6 @@ CONTENTS = ", ".join(
         ("enrolls", "student_count", ""), ("assessment", "assessment_count", ""), ("takes", "score_count", " AND t.score IS NOT NULL"),
     )
 )
-
-
-def label(section) -> str:
-    section_code, subject_code, academic_year, semester = section
-    return f"{subject_code} {section_code}, {SEMESTERS[str(semester)]} {academic_year}"
 
 
 def get_contents(section) -> dict:
@@ -35,7 +29,7 @@ def get_deleted_sections(user_id: int) -> list[dict]:
         "FROM section WHERE user_id = %s AND deleted_at IS NOT NULL ORDER BY deleted_at DESC, subject_code, section_code",
         (user_id,), FetchMode.ALL, as_dict=True
     )
-    return [{**row, "semester": SEMESTERS[str(row["semester"])], "deleted_at": row["deleted_at"].isoformat()} for row in rows]
+    return [{**row, "semester": SEMESTER_NAMES[str(row["semester"])], "deleted_at": row["deleted_at"].isoformat()} for row in rows]
 
 
 def delete_section(section, typed_code):
@@ -46,7 +40,7 @@ def delete_section(section, typed_code):
         # Waits for scores that are being saved. Later ones find no class
         lock_section(cursor, section, exclusive=True)
         cursor.execute(f"UPDATE section SET deleted_at = now() WHERE {IN_SECTION}", section)
-        add_to_log(cursor, "delete_class", label(section), {"class_status": ["active", "deleted"]})
+        add_to_log(cursor, "delete_class", class_label(section), {"class_status": ["active", "deleted"]})
 
 
 def restore_section(section, user_id: int):
@@ -58,7 +52,7 @@ def restore_section(section, user_id: int):
         # The same answer for a class of someone else
         if cursor.rowcount == 0:
             raise ApiError("This class is not in your deleted classes.", 404)
-        add_to_log(cursor, "restore_class", label(section), {"class_status": ["deleted", "active"]})
+        add_to_log(cursor, "restore_class", class_label(section), {"class_status": ["deleted", "active"]})
 
 
 def already_exists(section, user_id: int, message: str) -> ApiError:
@@ -68,5 +62,5 @@ def already_exists(section, user_id: int, message: str) -> ApiError:
         (*section, user_id), FetchMode.ONE
     )
     if own_deleted:
-        return ApiError(f"{label(section)} is in your deleted classes. Restore it, or change the section or the term.", 409, code="deleted_class")
+        return ApiError(f"{class_label(section)} is in your deleted classes. Restore it, or change the section or the term.", 409, code="deleted_class")
     return ApiError(message, 409)
