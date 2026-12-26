@@ -42,12 +42,6 @@ def release_connection(conn):
     if _connection_pool:
         _connection_pool.putconn(conn)
 
-def close_pool():
-    global _connection_pool
-    if _connection_pool:
-        _connection_pool.closeall()
-        _connection_pool = None
-
 @contextmanager
 def db_cursor(as_dict : bool = False):
     """

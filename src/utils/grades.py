@@ -24,10 +24,6 @@ class Grade(NamedTuple):
     final_grade: Decimal | None
     missing: tuple[str, ...]  # titles of the assessments without a score
 
-    @property
-    def is_incomplete(self) -> bool:
-        return bool(self.missing)
-
 
 def _exact(number) -> Fraction:
     # str() gives the number as it was typed. A float 0.07 is not exactly 0.07.

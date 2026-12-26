@@ -1,6 +1,5 @@
 from src import start_server
 from config import DEBUG
-import os
 
 server = start_server()
 

@@ -6,7 +6,7 @@ import pytest
 
 from src.database import FetchMode, execute_query
 from src.utils.sessions import start_session
-from tests.conftest import ADMIN, CS101, CS102, OTHER_TEACHER, TEACHER, assessment, one
+from tests.conftest import ADMIN, CS101, CS102, TEACHER, assessment, one
 
 PROGRAMS = "/api/admin/programs"
 OUTCOMES = "/api/admin/program_outcomes"

@@ -96,12 +96,6 @@ def send_class_record_email_batch():
         raise ApiError(str(e), 502)
     return jsonify({"message": _sent_message("Batch emails sent successfully!")}), 200
 
-@cls_rcd_bp.route("/api/clo", methods=["GET"])
-@for_teachers
-def api_clo():
-    section = get_owned_section(request.args)
-    return jsonify(get_clo(*section))
-
 @cls_rcd_bp.route("/api/achievements", methods=["GET"])
 @for_teachers
 def api_achievement():

@@ -32,7 +32,6 @@ CLASS_ROUTES = [
     ("GET", "/api/section/details", None),
     ("GET", "/api/students", None),
     ("GET", "/api/class_record", None),
-    ("GET", "/api/clo", None),
     ("GET", "/api/achievements", None),
     ("GET", "/api/section/assessments", None),
     ("PUT", "/api/section", TAKE_OVER),

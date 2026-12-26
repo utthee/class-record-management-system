@@ -47,7 +47,7 @@ def test_every_difference_is_explained():
             for title, a in assessments.items()
         }
         new = compute_grade(scores, assessments, SCALE)
-        is_different = old_grade(scores, assessments, SCALE) != (str(new.percentage), str(new.final_grade)) or new.is_incomplete
+        is_different = old_grade(scores, assessments, SCALE) != (str(new.percentage), str(new.final_grade)) or bool(new.missing)
         assert bool(explain(scores, assessments, SCALE)) == is_different, (scores, assessments)
         explained += is_different
     assert explained > 1000

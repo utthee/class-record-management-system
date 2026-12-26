@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from ..database import db_cursor, execute_query, FetchMode
+from ..database import db_cursor
 from ..student.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
 from ..utils.grades import average_result
@@ -94,18 +94,6 @@ def review_zeros(*section, answer: str, items: list[dict]) -> int:
         for student_id in students:
             recalculate(cursor, section, student_id)
     return reviewed
-
-def get_clo(section_code, subject_code, academic_year, semester):
-    return execute_query(
-        "SELECT * FROM learning_outcome WHERE "
-        "section_code = %s AND "
-        "subject_code = %s AND "
-        "academic_year = %s AND "
-        "semester = %s",
-        params=(section_code, subject_code, academic_year, semester),
-        fetch=FetchMode.ALL,
-        as_dict=True
-    )
 
 def read_outcome_results(cursor, section) -> dict[str, dict[int, Decimal | None]]:
     """The result of every student per learning outcome that has an assessment."""

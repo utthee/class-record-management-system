@@ -6,7 +6,7 @@ email_service = EmailService()
 
 def start_server() -> Flask:
     server = Flask(__name__, static_folder="client/dist", static_url_path="/")
-    email_service.init_app(server)
+    email_service.warn_without_key()
     register_error_handlers(server)
 
     from .utils.access import check_access, require_json_object

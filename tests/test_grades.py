@@ -49,13 +49,13 @@ def test_approved_change_missing_scores_are_left_out():
     # The original code counted the missing quiz as 0: 48.00 and 5.00
     result = compute_grade({"Quiz": None, "Final": 80}, NORMAL, SCALE)
     assert (str(result.percentage), str(result.final_grade)) == ("80.00", "1.75")
-    assert result.is_incomplete and result.missing == ("Quiz",)
+    assert bool(result.missing) and result.missing == ("Quiz",)
 
 
 def test_a_real_zero_is_not_missing():
     result = compute_grade({"Quiz": 0, "Final": 80}, NORMAL, SCALE)
     assert (str(result.percentage), str(result.final_grade)) == ("48.00", "5.00")
-    assert not result.is_incomplete
+    assert not bool(result.missing)
 
 
 @pytest.mark.parametrize("assessments,percentage", [(NORMAL, "50.00"), (UNDER, "40.00"), (OVER, "65.00")])
@@ -68,7 +68,7 @@ def test_missing_scores_keep_the_total_weight(assessments, percentage):
 def test_no_grade_when_nothing_is_scored(scores, assessments):
     result = compute_grade(scores, assessments, SCALE)
     assert result.percentage is None and result.final_grade is None
-    assert result.is_incomplete == bool(assessments)
+    assert bool(result.missing) == bool(assessments)
 
 
 ONE = {"Exam": {"max_score": 100, "weight": 1}}
