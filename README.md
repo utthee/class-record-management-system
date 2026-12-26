@@ -38,7 +38,7 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
 
    If you already have a database, back it up and run the files in `database/migrations` instead.
 
-2. Copy `.env.example` to `.env` and fill it in.
+2. Copy `.env.example` to `.env` and fill it in. Only the accounts in `TEACHER_EMAILS` can log in.
 
 3. Install the packages and build the frontend.
 
