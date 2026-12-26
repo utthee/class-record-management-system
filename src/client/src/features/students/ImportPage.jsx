@@ -130,7 +130,7 @@ export default function ImportPage({ title, subtitle, intro, groups: titles, not
         )}
         <div className="pb-5 empty:hidden"><FormError message={error} /></div>
         <div data-form-bar="" className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center justify-end gap-3 border-t border-line bg-sheet px-5 py-4 sm:-mx-10 sm:px-10">
-          {problems > 0 && <p className="mr-auto text-ink-soft">Fix or skip {count(problems, "row")} first.</p>}
+          {problems > 0 && <p className="mr-auto w-full text-ink-soft sm:w-auto">Fix or skip {count(problems, "row")} first.</p>}
           <Button onClick={() => navigate(backTo)}>Cancel</Button>
           <Button variant="primary" disabled={!isReady} onClick={submit}>{isSaving ? "Saving…" : isChecking ? "Checking…" : saveLabel(groups)}</Button>
         </div>

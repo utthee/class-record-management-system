@@ -23,7 +23,7 @@ export default function ReviewList({ data, onCorrect, onMerge, onReviewed }) {
         {data.students.map((student) => {
           const name = `${student.first_name} ${student.last_name}`;
           return (
-            <li key={student.student_id} className="flex items-start gap-4 py-4 md:items-center">
+            <li key={student.student_id} className="flex flex-col gap-3 py-4 sm:flex-row sm:gap-4 md:items-center">
               <Avatar firstName={student.first_name} lastName={student.last_name} className="hidden size-12 text-base sm:grid" />
               <div className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
                 <div className="min-w-0">
@@ -37,7 +37,7 @@ export default function ReviewList({ data, onCorrect, onMerge, onReviewed }) {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <Button icon={Check} aria-label={`Mark ${name} as correct`} onClick={() => approve(student)} className="px-3 sm:px-5"><span className="hidden sm:inline">Correct as is</span></Button>
+                <Button icon={Check} aria-label={`Mark ${name} as correct`} onClick={() => approve(student)}>Correct as is</Button>
                 <Menu
                   trigger={<IconButton icon={EllipsisVertical} label={`Options for ${name}`} />}
                   items={[

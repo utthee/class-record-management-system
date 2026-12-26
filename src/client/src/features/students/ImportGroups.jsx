@@ -1,4 +1,4 @@
-import { ArrowRight, Pencil, SkipForward, Undo2 } from "lucide-react";
+import { ArrowRight, ChevronRight, Pencil, SkipForward, Undo2 } from "lucide-react";
 import Button from "../../components/ui/Button";
 import { FIELD_NAMES, rowName } from "../../lib/studentImport";
 
@@ -56,7 +56,8 @@ export default function ImportGroup({ group, title, text, rows, isOpen, actions 
   if (!rows) return null;
   return (
     <details open={isOpen} className="group border-t border-line py-4">
-      <summary className="flex min-h-11 items-center rounded-xl text-xl font-bold">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-xl text-xl font-bold [&::-webkit-details-marker]:hidden">
+        <ChevronRight size={20} aria-hidden="true" className="mr-2 shrink-0 text-ink-soft transition-transform group-open:rotate-90" />
         {title} <span className="ml-2 text-lg font-semibold text-ink-soft">{rows.length}</span>
       </summary>
       {text && <p className="max-w-prose text-ink-soft">{text}</p>}

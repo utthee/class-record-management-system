@@ -45,7 +45,7 @@ function ConfirmStep({ plan, onMerged, onBack, onClose }) {
         <dt className="text-ink-soft">Duplicate</dt><dd className="font-semibold break-words">{nameOf(duplicate)}</dd>
         <dt className="text-ink-soft">Keep</dt><dd className="font-semibold break-words">{nameOf(correct)}</dd>
       </dl>
-      <h3 className="mt-5 font-semibold">{classes.length === 0 ? "The duplicate is in no class" : `What moves: ${count(classes.length, "class", "classes")} and ${count(score_count, "score")}`}</h3>
+      <h3 className="mt-5 font-semibold">{classes.length === 0 ? "The duplicate is in no class" : has_conflict ? "Classes of the duplicate" : `What moves: ${count(classes.length, "class", "classes")} and ${count(score_count, "score")}`}</h3>
       <ul className="mt-1 divide-y divide-line">
         {classes.map((item) => (
           <li key={[item.academic_year, item.semester, item.section_code, item.subject_code].join("/")} className="py-2">
