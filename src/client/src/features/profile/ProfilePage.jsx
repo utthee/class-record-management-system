@@ -26,6 +26,9 @@ export default function ProfilePage() {
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight break-words sm:text-4xl">{user.name}</h1>
           <p className="mt-1 text-lg break-all text-ink-soft">{user.email}</p>
+          {(user.faculty_id || user.department) && (
+            <p className="mt-1 text-ink-soft">{[user.faculty_id && `Faculty ID ${user.faculty_id}`, user.department].filter(Boolean).join(", ")}</p>
+          )}
         </div>
         <Button icon={LogOut} onClick={signOut}>Sign out</Button>
       </div>

@@ -1,4 +1,8 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
+import AdminLayout from "../features/admin/AdminLayout";
+import LogTab from "../features/admin/LogTab";
+import SharedStudentsTab from "../features/admin/SharedStudentsTab";
+import TeachersTab from "../features/admin/TeachersTab";
 import ClassFormPage from "../features/classroom/ClassFormPage";
 import ClassLayout from "../features/classroom/ClassLayout";
 import ClassworkTab from "../features/classroom/ClassworkTab";
@@ -21,6 +25,16 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: "dashboard", element: <HomePage /> },
       { path: "profile", element: <ProfilePage /> },
+      {
+        path: "admin",
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <Navigate to="teachers" replace /> },
+          { path: "teachers", element: <TeachersTab /> },
+          { path: "students", element: <SharedStudentsTab /> },
+          { path: "log", element: <LogTab /> },
+        ],
+      },
       { path: "classes/new", element: <ClassFormPage /> },
       { path: "classes/:year/:semester/:section/:subject/edit", element: <ClassFormPage /> },
       {

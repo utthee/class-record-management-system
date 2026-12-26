@@ -135,7 +135,7 @@ def edit_student(user_id, original_id, details):
     if teachers != {user_id}:
       raise ApiError(
         "This student is also in another teacher's class, so you can't change their details. "
-        "Ask the person who maintains this system to correct them.", 403
+        "Ask an administrator to correct them.", 403
       )
     # The teacher knows about their own change, so an older notice is not needed
     cursor.execute(

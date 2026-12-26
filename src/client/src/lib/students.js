@@ -8,3 +8,21 @@ export function matchesStudent(student, search) {
     .toLowerCase();
   return search.toLowerCase().split(/[\s,]+/).every((word) => text.includes(word));
 }
+
+const FIELDS = ["student_id", "first_name", "last_name", "year_level", "program_code", "email"];
+
+/** The details of a student as text, for a form. */
+export const studentValues = (student) => Object.fromEntries(FIELDS.map((name) => [name, String(student[name] ?? "")]));
+
+export const cleanStudent = (values) => Object.fromEntries(FIELDS.map((name) => [name, values[name].trim()]));
+
+const isBlank = (text) => text.trim() === "";
+
+/** What is wrong in the form. Flask checks the same things. */
+export const studentErrors = (values) => ({
+  student_id: isBlank(values.student_id) ? "Enter the student ID" : undefined,
+  first_name: isBlank(values.first_name) ? "Enter the first name" : undefined,
+  last_name: isBlank(values.last_name) ? "Enter the last name" : undefined,
+  year_level: /^[1-9]$/.test(values.year_level.trim()) ? undefined : "Enter a year from 1 to 9",
+  email: /^\S+@\S+\.\S+$/.test(values.email.trim()) ? undefined : "Enter a complete email address",
+});

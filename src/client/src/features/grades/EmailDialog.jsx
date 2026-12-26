@@ -6,6 +6,7 @@ import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { FormError } from "../../components/ui/Field";
 import { gradeEmail } from "../../lib/gradeEmail";
+import { shortDate } from "../../lib/changeLog";
 import { loadReport } from "../../lib/gradeReport";
 import { countOf } from "../../lib/gradeWarnings";
 import WarningList from "./WarningList";
@@ -21,6 +22,7 @@ export default function EmailDialog({ section, details, students, warnings, onCl
 
   const withEmail = students.filter(({ email }) => email);
   const waiting = withEmail.filter(({ student_id }) => !sentIds.includes(student_id));
+  const changedEmails = waiting.filter((student) => student.email_changed_at);
   const isSingle = students.length === 1;
   const [first] = students;
 
@@ -66,12 +68,25 @@ export default function EmailDialog({ section, details, students, warnings, onCl
       footer={
         <>
           <Button onClick={onClose} disabled={isSending}>Cancel</Button>
-          <Button variant="primary" onClick={send} disabled={isSending || waiting.length === 0}>{isSending ? "Sending…" : warnings.length > 0 ? "Send anyway" : "Send"}</Button>
+          <Button variant="primary" onClick={send} disabled={isSending || waiting.length === 0}>{isSending ? "Sending…" : warnings.length + changedEmails.length > 0 ? "Send anyway" : "Send"}</Button>
         </>
       }
     >
       <div className="mt-4 space-y-3 empty:hidden">
         <WarningList warnings={warnings} />
+        {changedEmails.length > 0 && (
+          <div className="rounded-xl bg-warn-tint px-4 py-3 text-warn">
+            <p className="font-semibold">Check {changedEmails.length === 1 ? "this address" : "these addresses"} first. An administrator changed {changedEmails.length === 1 ? "it" : "them"}:</p>
+            <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
+              {changedEmails.map((student) => (
+                <li key={student.student_id}>
+                  {student.first_name} {student.last_name}, on {shortDate(student.email_changed_at)}
+                  <span className="block break-all">{student.email}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {withEmail.length < students.length && !isSingle && (
           <p className="rounded-xl bg-warn-tint px-4 py-3 text-warn">{countOf(students.length - withEmail.length)} without an email address will be skipped.</p>
         )}

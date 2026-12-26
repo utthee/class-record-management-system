@@ -1,11 +1,18 @@
-/** A failed request. `status` is 0 when the server could not be reached. */
+/**
+ * A failed request. `status` is 0 when the server could not be reached. `code` is a
+ * short name for errors that the app reacts to, such as "inactive".
+ */
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, code) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
   }
 }
+
+export const ACCESS_CHANGED = "access-changed";
+const ACCESS_CODES = ["waiting", "declined", "inactive", "not_admin"];
 
 async function request(method, path, { query, body } = {}) {
   const url = query ? `${path}?${new URLSearchParams(query)}` : path;
@@ -27,7 +34,9 @@ async function request(method, path, { query, body } = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null || data.success === false) {
     const message = data?.error || data?.message || "Something went wrong. Please try again.";
-    throw new ApiError(message, response.status);
+    // Signed out, deactivated, or no longer an admin: App.jsx checks the account again
+    if (response.status === 401 || ACCESS_CODES.includes(data?.code)) globalThis.dispatchEvent?.(new Event(ACCESS_CHANGED));
+    throw new ApiError(message, response.status, data?.code);
   }
   return data;
 }

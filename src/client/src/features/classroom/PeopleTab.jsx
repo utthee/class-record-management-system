@@ -10,6 +10,7 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { shortDate } from "../../lib/changeLog";
 import { classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
@@ -76,7 +77,10 @@ export default function PeopleTab() {
                     <p className="tabular text-ink-soft">{student.student_id}</p>
                   </div>
                   <p className="hidden text-ink-soft md:block">{student.program_code}, year {student.year_level}</p>
-                  <p className="truncate text-ink-soft">{student.email}</p>
+                  <div className="min-w-0 text-ink-soft">
+                    <p className="truncate">{student.email}</p>
+                    {student.email_changed_at && <p className="text-sm font-semibold text-warn">Email changed on {shortDate(student.email_changed_at)}</p>}
+                  </div>
                 </div>
                 <Menu
                   trigger={<IconButton icon={EllipsisVertical} label={`Options for ${name}`} />}

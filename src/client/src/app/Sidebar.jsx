@@ -1,4 +1,4 @@
-import { ChevronRight, ChevronsUpDown, House, LogOut, UserRound } from "lucide-react";
+import { ChevronRight, ChevronsUpDown, House, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import Logo from "../components/ui/Logo";
 import Menu from "../components/ui/Menu";
@@ -6,6 +6,7 @@ import { Skeleton } from "../components/ui/States";
 import { classUrl, groupClassesByTerm } from "../lib/classes";
 import { cn } from "../lib/cn";
 import { useSession } from "./sessionContext";
+import { isAdmin } from "./user";
 import { UserAvatar } from "./UserAvatar";
 
 const linkStyle = (isActive) =>
@@ -110,6 +111,12 @@ export default function Sidebar({ onNavigate }) {
           <House size={22} aria-hidden="true" className="mx-px" />
           Home
         </NavLink>
+        {isAdmin(user) && (
+          <NavLink to="/admin" onClick={onNavigate} className={({ isActive }) => cn(linkStyle(isActive), "mt-1")}>
+            <ShieldCheck size={22} aria-hidden="true" className="mx-px" />
+            Admin
+          </NavLink>
+        )}
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-4">
           <Classes onNavigate={onNavigate} />
         </div>
@@ -120,7 +127,7 @@ export default function Sidebar({ onNavigate }) {
             <UserAvatar />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{user.name}</span>
-              <span className="block truncate text-sm text-ink-soft">Teacher</span>
+              <span className="block truncate text-sm text-ink-soft">{isAdmin(user) ? "Admin" : "Teacher"}</span>
             </span>
             <ChevronsUpDown size={18} aria-hidden="true" className="text-ink-soft" />
           </button>

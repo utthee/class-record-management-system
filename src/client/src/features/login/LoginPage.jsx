@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
-import { saveUser } from "../../app/user";
 import Logo from "../../components/ui/Logo";
 import Weave from "../../components/ui/Weave";
 import { APP_COVER } from "../../lib/covers";
@@ -13,7 +12,9 @@ const CONNECTION_ERROR = {
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [error, setError] = useState(null);
+  const { state } = useLocation();
+  // Why someone was signed out, for example because the account was deactivated
+  const [error, setError] = useState(state?.notice ? { title: "You can't use this account", text: state.notice } : null);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
 
@@ -36,12 +37,11 @@ export default function LoginPage() {
         });
         const data = await res.json();
         if (res.ok) {
-          saveUser(data.user);
           navigate("/dashboard");
         } else {
           setError(
             res.status === 403
-              ? { title: data.error, text: "Try a different account, or ask the administrator to add your email." }
+              ? { title: "You can't use this account", text: data.error }
               : { title: "Sign-in failed", text: "Please try again. If it keeps happening, contact the administrator." },
           );
         }
@@ -116,7 +116,7 @@ export default function LoginPage() {
           <div className="mt-8">
             {/* The Google Sign-In button renders here */}
             <div id="googleSignInDiv" className="min-h-11" />
-            <p className="mt-4 text-ink-soft">Use your approved MSU-IIT account.</p>
+            <p className="mt-4 text-ink-soft">Use your MSU-IIT account. New teachers need approval.</p>
             <p role="status" className="mt-2 min-h-6 font-semibold">{isSigningIn ? "Signing in…" : ""}</p>
           </div>
         </div>

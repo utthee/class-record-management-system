@@ -8,7 +8,9 @@ import { FormError, TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import { cn } from "../../lib/cn";
 import { readStudentIds } from "../../lib/csv";
+import { cleanStudent, studentErrors, studentValues } from "../../lib/students";
 import { required, useForm } from "../../lib/useForm";
+import StudentFields from "./StudentFields";
 
 const countOf = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
@@ -54,29 +56,21 @@ export function LockedStudentDialog({ student, onClose }) {
           </div>
         ))}
       </dl>
-      <p className="mt-5">If something is wrong, ask the person who maintains this system to correct it.</p>
+      <p className="mt-5">If something is wrong, ask an administrator to correct it.</p>
     </Dialog>
   );
 }
 
 export function EditStudentDialog({ student, onSaved, onClose }) {
   const form = useForm({
-    initial: { ...student, program_code: student.program_code ?? "", year_level: String(student.year_level) },
-    validate: (values) => ({
-      student_id: required(values.student_id, "Enter the student ID"),
-      first_name: required(values.first_name, "Enter the first name"),
-      last_name: required(values.last_name, "Enter the last name"),
-      year_level: /^[1-9]$/.test(values.year_level.trim()) ? undefined : "Enter a year from 1 to 9",
-      email: /^\S+@\S+\.\S+$/.test(values.email.trim()) ? undefined : "Enter a complete email address",
-    }),
+    initial: studentValues(student),
+    validate: studentErrors,
     send: async (values) => {
-      const cleaned = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, String(value).trim()]));
-      await api.post("/api/edit/student", { ...cleaned, originalId: student.student_id });
+      await api.post("/api/edit/student", { ...cleanStudent(values), originalId: student.student_id });
       toast.success("Student details saved");
       onSaved();
     },
   });
-  const { field } = form;
   return (
     <FormDialog
       title="Edit student"
@@ -86,14 +80,7 @@ export function EditStudentDialog({ student, onSaved, onClose }) {
       sendingLabel="Saving…"
       onClose={onClose}
     >
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextField label="First name" maxLength={50} {...field("first_name")} />
-        <TextField label="Last name" maxLength={50} {...field("last_name")} />
-        <TextField label="Student ID" maxLength={10} className="sm:col-span-2" {...field("student_id")} />
-        <TextField label="Program" maxLength={10} {...field("program_code")} />
-        <TextField label="Year level" inputMode="numeric" {...field("year_level")} />
-        <TextField label="Email" type="email" maxLength={255} className="sm:col-span-2" {...field("email")} />
-      </div>
+      <StudentFields field={form.field} />
     </FormDialog>
   );
 }
