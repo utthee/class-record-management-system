@@ -1,7 +1,9 @@
 from flask import jsonify, request
 from . import sec_bp
 from .model import *
+from .program_outcomes import get_class_outcomes, set_link
 from src.utils.access import for_teachers, get_owned_section
+from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id, convert_semester_value
 
 @sec_bp.route("/api/section", methods=['GET'])
@@ -25,7 +27,7 @@ def add_section():
     subject_name = data['subjectNameValue']
     academic_year = data['academicYearValue']
     semester = convert_semester_value(data['semesterValue'])
-    learning_outcomes = data['learningOutcomeValues']
+    learning_outcomes = read_learning_outcomes(data.get('learningOutcomeValues'))
     status = add_section_db(
         section_code=section_code,
         academic_year=academic_year,
@@ -81,7 +83,7 @@ def edit_section():
     subject_name = data['subjectNameValue']
     academic_year = data['academicYearValue']
     semester = convert_semester_value(data['semesterValue'])
-    learning_outcomes = data['learningOutcomeValues']
+    learning_outcomes = read_learning_outcomes(data.get('learningOutcomeValues'))
     status = edit_section_db(
         orig_section=orig_section,
         section_code=section_code,
@@ -89,7 +91,31 @@ def edit_section():
         subject_name=subject_name,
         academic_year=academic_year,
         semester=semester,
-        learning_outcomes=learning_outcomes
+        learning_outcomes=learning_outcomes,
+        saved_outcomes=data.get('savedOutcomes')
     )
 
     return jsonify({'message' : status[0]}), status[1]
+
+@sec_bp.route("/api/section/learning_outcomes", methods=["DELETE"])
+@for_teachers
+def remove_learning_outcome():
+    data = request.get_json()
+    section = get_owned_section(data)
+    if type(data.get("code")) is not int:
+        raise ApiError("Choose a learning outcome.")
+    delete_learning_outcome(section, data["code"], data.get("description"))
+    return jsonify({"message": "Learning outcome deleted"}), 200
+
+@sec_bp.route("/api/section/program_outcomes", methods=["GET"])
+@for_teachers
+def program_outcomes():
+    return jsonify(get_class_outcomes(get_owned_section(request.args)))
+
+@sec_bp.route("/api/section/program_outcomes/link", methods=["PUT"])
+@for_teachers
+def link_program_outcome():
+    data = request.get_json()
+    section = get_owned_section(data)
+    set_link(section, data.get("code"), data.get("description"), data.get("program_outcome_id"), data.get("is_linked"))
+    return jsonify({"message": "Link saved"}), 200

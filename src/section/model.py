@@ -1,4 +1,6 @@
 from ..database import db_cursor, execute_query, FetchMode
+from ..utils.class_grades import IN_SECTION, lock_section
+from ..utils.errors import ApiError
 from psycopg2.errors import UniqueViolation
 
 from typing import Any
@@ -27,7 +29,14 @@ def get_all_sections(user_id : int):
                          AND e.subject_code = section.subject_code
                          AND e.academic_year = section.academic_year
                          AND e.semester = section.semester
-                   ) AS student_count
+                   ) AS student_count,
+                   NOT EXISTS (
+                       SELECT 1 FROM learning_outcome lo
+                       WHERE lo.section_code = section.section_code
+                         AND lo.subject_code = section.subject_code
+                         AND lo.academic_year = section.academic_year
+                         AND lo.semester = section.semester
+                   ) AS needs_setup
             FROM section
             WHERE user_id=%s
         """,
@@ -56,6 +65,15 @@ def get_semesters(academic_year : str) -> list[int]:
         fetch=FetchMode.ALL
         )
 
+def read_learning_outcomes(values) -> list[str]:
+    """Check the learning outcomes of a class form. An empty list must be handled by the caller."""
+    if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+        raise ApiError("The learning outcomes are not in the right format.")
+    cleaned = [value.strip() for value in values]
+    if any(not value for value in cleaned) and any(cleaned):
+        raise ApiError("Describe every learning outcome, or remove the empty ones.")
+    return [value for value in cleaned if value]
+
 def _save_learning_outcomes(cursor, section : tuple, learning_outcomes : list[str]):
     """
     Number the learning outcomes from 1 and save them. Existing ones are updated.
@@ -67,6 +85,40 @@ def _save_learning_outcomes(cursor, section : tuple, learning_outcomes : list[st
         "DO UPDATE SET description = EXCLUDED.description",
         [(code, *section, description) for code, description in enumerate(learning_outcomes, start=1)]
     )
+
+def _count_learning_outcomes(cursor, section : tuple) -> int:
+    cursor.execute(f"SELECT count(*) FROM learning_outcome WHERE {IN_SECTION}", section)
+    return cursor.fetchone()[0]
+
+def delete_learning_outcome(section : tuple, code : int, description : str):
+    """
+    Delete a learning outcome that no assessment uses, and number the later ones again.
+    description is what the teacher saw, in case the numbers changed in the meantime.
+    """
+    with db_cursor() as cursor:
+        # Two people can't both delete one of the last two, because the second one waits here
+        lock_section(cursor, section, exclusive=True)
+        cursor.execute(f"SELECT description FROM learning_outcome WHERE {IN_SECTION} AND code = %s", (*section, code))
+        found = cursor.fetchone()
+        if found is None or found[0] != description:
+            raise ApiError("The learning outcomes have changed. Refresh the page and try again.", 409)
+        if _count_learning_outcomes(cursor, section) == 1:
+            raise ApiError("This is the last learning outcome. A class needs at least one, so add another one first.", 409)
+
+        cursor.execute(
+            f"SELECT count(*) FROM assessment_learning_outcome WHERE {IN_SECTION} AND learning_outcome_code = %s",
+            (*section, code)
+        )
+        used = cursor.fetchone()[0]
+        if used:
+            assessments = "1 assessment" if used == 1 else f"{used} assessments"
+            raise ApiError(f"LO{code} is used by {assessments}. Link {'it' if used == 1 else 'them'} to another learning outcome first.", 409)
+
+        cursor.execute(f"DELETE FROM learning_outcome WHERE {IN_SECTION} AND code = %s", (*section, code))
+        cursor.execute(f"SELECT code FROM learning_outcome WHERE {IN_SECTION} AND code > %s ORDER BY code", (*section, code))
+        # One at a time and in order, so no two have the same number. Links to them follow
+        for (later,) in cursor.fetchall():
+            cursor.execute(f"UPDATE learning_outcome SET code = %s WHERE {IN_SECTION} AND code = %s", (later - 1, *section, later))
 
 def _section_label(section_code, subject_code, academic_year, semester) -> str:
     return f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]}"
@@ -81,6 +133,8 @@ def add_section_db(
         user_id : int
     ) -> tuple[str,int]:
     section = (section_code, subject_code, academic_year, semester)
+    if not learning_outcomes:
+        raise ApiError("A class needs at least one learning outcome.")
     try:
         with db_cursor() as cursor:
             cursor.execute(
@@ -118,11 +172,22 @@ def edit_section_db(
         semester : str,
         subject_code : str,
         subject_name : str,
-        learning_outcomes : list[str]
+        learning_outcomes : list[str],
+        saved_outcomes : list[str] | None = None
     ) -> tuple[str,int]:
+    """saved_outcomes are the learning outcomes that the form started with."""
     section = (section_code, subject_code, academic_year, semester)
     try:
         with db_cursor() as cursor:
+            lock_section(cursor, orig_section, exclusive=True)
+            # They are saved by position. If one was deleted in the meantime, the others would get wrong names
+            if saved_outcomes is not None:
+                cursor.execute(f"SELECT description FROM learning_outcome WHERE {IN_SECTION} ORDER BY code", orig_section)
+                if [row[0] for row in cursor.fetchall()] != saved_outcomes:
+                    raise ApiError("The learning outcomes were changed somewhere else. Refresh the page and try again.", 409)
+            # A class from before this rule can still be renamed while it needs setup
+            if not learning_outcomes and _count_learning_outcomes(cursor, orig_section) > 0:
+                raise ApiError("A class needs at least one learning outcome.")
             cursor.execute(
                 "UPDATE section SET "
                 "section_code = %s, subject_code = %s, academic_year = %s, semester = %s, subject_name = %s "
@@ -149,6 +214,10 @@ def duplicate_section_db(
     from_original = "WHERE section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s"
     try:
         with db_cursor() as cursor:
+            # The learning outcomes must not be deleted while they are copied
+            lock_section(cursor, orig_section)
+            if _count_learning_outcomes(cursor, orig_section) == 0:
+                raise ApiError("Add a learning outcome to this class first. Every new class needs at least one.", 409)
             cursor.execute(
                 "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id) "
                 f"SELECT %s, %s, %s, %s, subject_name, %s FROM section {from_original}",
@@ -157,6 +226,13 @@ def duplicate_section_db(
             cursor.execute(
                 "INSERT INTO learning_outcome (section_code,subject_code,academic_year,semester,code,description) "
                 f"SELECT %s, %s, %s, %s, code, description FROM learning_outcome {from_original}",
+                params
+            )
+            cursor.execute(
+                "INSERT INTO learning_outcome_link (section_code,subject_code,academic_year,semester,"
+                "learning_outcome_code,program_outcome_id) "
+                "SELECT %s, %s, %s, %s, learning_outcome_code, program_outcome_id "
+                f"FROM learning_outcome_link {from_original}",
                 params
             )
             if include_asmts:
