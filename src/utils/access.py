@@ -71,24 +71,29 @@ def require_json_object():
             raise ApiError("The request is not in the right format.")
 
 
-def get_owned_section(values) -> Section:
-    """
-    Read the section from the request values and make sure it belongs to the
-    current user. Accepts both naming styles used by the frontend.
-    """
-    section = Section(
+def read_section(values) -> Section:
+    """Read the section from the request values. Accepts both naming styles used by the frontend."""
+    return Section(
         section_code=values.get("section_code") or values.get("sec_code"),
         subject_code=values.get("subject_code") or values.get("sub_code"),
         academic_year=values.get("academic_year") or values.get("a_year"),
         semester=convert_semester_value(values.get("semester") or values.get("sem")),
     )
+
+
+def get_owned_section(values) -> Section:
+    """
+    Read the section from the request values and make sure it belongs to the
+    current user and is not deleted.
+    """
+    section = read_section(values)
     owned = execute_query(
         "SELECT 1 FROM section WHERE section_code = %s AND subject_code = %s "
-        "AND academic_year = %s AND semester = %s AND user_id = %s",
+        "AND academic_year = %s AND semester = %s AND user_id = %s AND deleted_at IS NULL",
         params=(*section, get_current_user_id()),
         fetch=FetchMode.ONE,
     )
-    # Same answer for "does not exist" and "not yours", so nothing is leaked.
+    # Same answer for "does not exist", "deleted" and "not yours", so nothing is leaked.
     if not owned:
         raise ApiError("Section not found.", 404)
     return section

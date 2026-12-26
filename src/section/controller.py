@@ -1,10 +1,12 @@
 from flask import jsonify, request
 from . import sec_bp
+from .deleted import delete_section, get_contents, get_deleted_sections, restore_section
 from .model import *
 from .program_outcomes import get_class_outcomes, set_link
-from src.utils.access import for_teachers, get_owned_section
+from src.utils.access import for_teachers, get_owned_section, read_section
 from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id, convert_semester_value
+from src.utils.validation import read_text
 
 @sec_bp.route("/api/section", methods=['GET'])
 @for_teachers
@@ -39,32 +41,45 @@ def add_section():
     )
     return jsonify({"message": status[0]}), status[1]
 
-@sec_bp.route("/api/section/<orig_a_year>/<orig_sem>/<orig_sec_code>/<orig_sub_code>/duplicate", methods=["POST"])
+@sec_bp.route("/api/section/duplicate", methods=["POST"])
 @for_teachers
-def duplicate_section(orig_a_year, orig_sem, orig_sec_code, orig_sub_code):
-    orig_section = get_owned_section({
-        "section_code": orig_sec_code,
-        "subject_code": orig_sub_code,
-        "academic_year": orig_a_year,
-        "semester": orig_sem
-    })
+def duplicate_section():
+    # The class is in the body, because its codes may contain / and other special characters
     data = request.get_json()
-    academic_year = data['academic_year']
-    semester = data['semester']
-    section_code = data['section_code']
-    subject_code = data['subject_code']
-    include_asmts = data['include_asmts']
-
-    status = duplicate_section_db(
+    orig_section = get_owned_section(data)
+    message, status = duplicate_section_db(
         orig_section=orig_section,
-        section_code=section_code,
-        academic_year=academic_year,
-        semester=convert_semester_value(semester),
-        subject_code=subject_code,
+        section_code=read_text(data.get('new_section_code'), "Section", 20),
+        academic_year=data.get('new_academic_year'),
+        semester=convert_semester_value(data.get('new_semester')),
+        subject_code=orig_section.subject_code,
         user_id=get_current_user_id(),
-        include_asmts=include_asmts
+        include_asmts=bool(data.get('include_asmts'))
     )
-    return jsonify({"message": f"{status[0]}"}), status[1]
+    return jsonify({"message": message}), status
+
+@sec_bp.route("/api/section/contents", methods=["GET"])
+@for_teachers
+def section_contents():
+    return jsonify(get_contents(get_owned_section(request.args)))
+
+@sec_bp.route("/api/section", methods=["DELETE"])
+@for_teachers
+def remove_section():
+    data = request.get_json()
+    delete_section(get_owned_section(data), data.get("typed_section_code"))
+    return jsonify({"message": "Class deleted"}), 200
+
+@sec_bp.route("/api/section/deleted", methods=["GET"])
+@for_teachers
+def deleted_sections():
+    return jsonify({"classes": get_deleted_sections(get_current_user_id())})
+
+@sec_bp.route("/api/section/restore", methods=["POST"])
+@for_teachers
+def restore():
+    restore_section(read_section(request.get_json()), get_current_user_id())
+    return jsonify({"message": "Class restored"}), 200
 
 @sec_bp.route("/api/section/details", methods=["GET"])
 @for_teachers
@@ -92,6 +107,7 @@ def edit_section():
         academic_year=academic_year,
         semester=semester,
         learning_outcomes=learning_outcomes,
+        user_id=get_current_user_id(),
         saved_outcomes=data.get('savedOutcomes')
     )
 

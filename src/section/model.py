@@ -1,6 +1,7 @@
 from ..database import db_cursor, execute_query, FetchMode
 from ..utils.class_grades import IN_SECTION, lock_section
 from ..utils.errors import ApiError
+from .deleted import already_exists
 from psycopg2.errors import UniqueViolation
 
 from typing import Any
@@ -38,7 +39,7 @@ def get_all_sections(user_id : int):
                          AND lo.semester = section.semester
                    ) AS needs_setup
             FROM section
-            WHERE user_id=%s
+            WHERE user_id=%s AND deleted_at IS NULL
         """,
         params=(user_id,),
         fetch=FetchMode.ALL,
@@ -144,7 +145,7 @@ def add_section_db(
             )
             _save_learning_outcomes(cursor, section, learning_outcomes)
     except UniqueViolation:
-        return (f"{_section_label(*section)} already exists!", 409)
+        raise already_exists(section, user_id, f"{_section_label(*section)} already exists!")
     return (f"{_section_label(*section)} added successfully!", 201)
 
 def get_section(section : tuple) -> dict[str, Any]:
@@ -173,6 +174,7 @@ def edit_section_db(
         subject_code : str,
         subject_name : str,
         learning_outcomes : list[str],
+        user_id : int,
         saved_outcomes : list[str] | None = None
     ) -> tuple[str,int]:
     """saved_outcomes are the learning outcomes that the form started with."""
@@ -196,7 +198,7 @@ def edit_section_db(
             )
             _save_learning_outcomes(cursor, section, learning_outcomes)
     except UniqueViolation:
-        return (f"{_section_label(*section)} already exists!", 409)
+        raise already_exists(section, user_id, f"{_section_label(*section)} already exists!")
     return (f"{_section_label(*section)} updated successfully!", 200)
 
 def duplicate_section_db(
@@ -251,5 +253,5 @@ def duplicate_section_db(
                     params
                 )
     except UniqueViolation:
-        return (f"{_section_label(*section)} already exists!", 409)
+        raise already_exists(section, user_id, f"{_section_label(*section)} already exists!")
     return (f"{_section_label(*section)} duplicated successfully from {_section_label(*orig_section)}", 200)

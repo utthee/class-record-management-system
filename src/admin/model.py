@@ -117,7 +117,7 @@ def get_users() -> list[dict]:
     """Everyone who asked for access or was added. Has no class or score details."""
     return execute_query(
         "SELECT id, email, name, role, status, faculty_id, department, "
-        "(SELECT count(*) FROM section WHERE section.user_id = users.id) AS class_count "
+        "(SELECT count(*) FROM section WHERE section.user_id = users.id AND deleted_at IS NULL) AS class_count "
         "FROM users ORDER BY lower(COALESCE(name, email)), id",
         fetch=FetchMode.ALL,
         as_dict=True

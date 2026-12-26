@@ -16,6 +16,7 @@ EMAIL = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
 OWN_ROUTES = [
     ("GET", "/api/section", None),
     ("GET", "/api/section/academic_years", None),
+    ("GET", "/api/section/deleted", None),
     ("POST", "/api/section", {**TAKE_OVER, "sectionCodeValue": "NEW"}),
 ]
 # Routes about one student. They are refused unless the student is in your class.
@@ -25,6 +26,9 @@ STUDENT_ROUTES = [
     ("POST", "/api/class_record/send_email", EMAIL),
     ("POST", "/api/class_record/send_email_batch", {"emails": [{"to": "ana@example.com", "subject": "Hi", "html": "Hi"}]}),
 ]
+# A deleted class. Only its teacher can restore it.
+RESTORE = ("POST", "/api/section/restore", {**CS101, "section_code": "OLD"})
+STUDENT_ROUTES.append(RESTORE)
 ADMIN_ROUTES = [
     ("GET", "/api/admin/users", None),
     ("POST", "/api/admin/users", {"email": "added@g.msuiit.edu.ph"}),
@@ -35,10 +39,10 @@ ADMIN_ROUTES = [
     ("PUT", "/api/admin/students", {**ANA, "first_name": "Anna"}),
     ("GET", "/api/admin/log", None),
     ("GET", "/api/admin/programs", None),
-    ("POST", "/api/admin/programs", {"code": "BSN", "name": "New", "outcomes": [{"code": "PO1", "description": "One"}]}),
+    ("POST", "/api/admin/programs", {"code": "BSN", "name": "New", "outcomes": [{"description": "One"}]}),
     ("PUT", "/api/admin/programs", {"code": "BSX", "name": "Renamed"}),
     ("DELETE", "/api/admin/programs", {"code": "BSX"}),
-    ("POST", "/api/admin/program_outcomes", {"program_code": "BSCS", "code": "PO3", "description": "Three"}),
+    ("POST", "/api/admin/program_outcomes", {"program_code": "BSCS", "description": "Three"}),
     ("PUT", "/api/admin/program_outcomes/order", {"program_code": "BSCS", "ids": [2, 1]}),
     ("PUT", "/api/admin/program_outcomes/<int:outcome_id>", {"code": "PO2", "description": "Changed"}),
     ("PUT", "/api/admin/program_outcomes/<int:outcome_id>/status", {"is_active": False}),
@@ -54,6 +58,7 @@ DECLINED = 6
 
 @pytest.fixture(autouse=True)
 def prepare(two_teachers, monkeypatch):  # noqa: F811
+    execute_query("INSERT INTO section VALUES ('OLD', 'CS101', 'Deleted', '2026-2027', 1, 1, now())")
     execute_query("INSERT INTO users (email, status) VALUES ('declined@g.msuiit.edu.ph', 'declined')")
     # Emails that are allowed are only counted
     monkeypatch.setattr("resend.Emails.send", lambda *args: {})
@@ -74,6 +79,8 @@ def call(client, method, route, body):
     route = route.replace("<int:user_id>", str(OTHER_TEACHER)).replace("<int:outcome_id>", "2")
     if route == "/api/admin/program_results":
         return client.get(route, query_string=body)
+    if route == RESTORE[1]:
+        return client.post(route, json=body)
     return send(client, method, route, body, CS101)
 
 
@@ -90,7 +97,7 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 49
+    assert len(routes) == 53
 
 
 @pytest.mark.parametrize("method,route,body", ALL)

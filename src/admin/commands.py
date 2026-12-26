@@ -30,7 +30,7 @@ def import_teachers(changed_by):
         users = _find_users(cursor, emails)
         approve = [email for email in emails if email not in users or users[email]["status"] == "waiting"]
         cursor.execute(
-            "SELECT email, (SELECT count(*) FROM section WHERE user_id = users.id) AS classes "
+            "SELECT email, (SELECT count(*) FROM section WHERE user_id = users.id AND deleted_at IS NULL) AS classes "
             "FROM users WHERE status = 'waiting' AND NOT lower(email) = ANY(%s) ORDER BY email",
             (emails,)
         )

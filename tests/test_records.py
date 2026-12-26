@@ -155,10 +155,9 @@ def test_add_edit_and_read_section(teacher):
 
 def test_duplicate_section(teacher):
     teacher.post("/api/section/assessments/add", json=assessment())
-    url = "/api/section/2026-2027/1st Semester/CS3/CS101/duplicate"
+    url = "/api/section/duplicate"
     copy = {
-        "academic_year": "2026-2027", "semester": "2nd Semester", "section_code": "CS3",
-        "subject_code": "CS101", "include_asmts": True,
+        **CS101, "new_academic_year": "2026-2027", "new_semester": "2nd Semester", "new_section_code": "CS3", "include_asmts": True,
     }
     assert teacher.post(url, json=copy).status_code == 200
     assert teacher.post(url, json=copy).status_code == 409

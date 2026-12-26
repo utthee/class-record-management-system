@@ -22,7 +22,8 @@ def lock_section(cursor, section, exclusive: bool = False):
     can be saved at once. Changing assessments needs the class for itself.
     """
     cursor.execute(
-        f"SELECT 1 AS found FROM section WHERE {IN_SECTION} FOR {'UPDATE' if exclusive else 'SHARE'}",
+        # If the class is deleted while this waits, it is not found anymore
+        f"SELECT 1 AS found FROM section WHERE {IN_SECTION} AND deleted_at IS NULL FOR {'UPDATE' if exclusive else 'SHARE'}",
         section
     )
     if cursor.fetchone() is None:
@@ -91,8 +92,9 @@ def describe(result: StudentScores) -> dict:
 # ---- For the commands
 
 def all_sections(cursor) -> list[tuple]:
+    """Without deleted classes. A stored percentage is only a copy, so a restored class needs nothing."""
     cursor.execute(
-        "SELECT section_code, subject_code, academic_year, semester FROM section "
+        "SELECT section_code, subject_code, academic_year, semester FROM section WHERE deleted_at IS NULL "
         "ORDER BY academic_year DESC, semester DESC, subject_code, section_code"
     )
     return cursor.fetchall()

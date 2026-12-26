@@ -21,8 +21,7 @@ TAKE_OVER = {
     "semesterValue": "1", "learningOutcomeValues": ["Taken"],
 }
 SCORE = {"asmtId": "Midterm Exam", "asmtScore": 1, "percentage": "1", "student_id": "2099-0001"}
-DUPLICATE = "/api/section/<orig_a_year>/<orig_sem>/<orig_sec_code>/<orig_sub_code>/duplicate"
-COPY = {"academic_year": "2026-2027", "semester": "2", "section_code": "X9", "subject_code": "MINE", "include_asmts": True}
+COPY = {"new_academic_year": "2026-2027", "new_semester": "2", "new_section_code": "X9", "include_asmts": True}
 
 # Every route that works on one class: (method, route, request body)
 CLASS_ROUTES = [
@@ -33,7 +32,9 @@ CLASS_ROUTES = [
     ("GET", "/api/achievements", None),
     ("GET", "/api/section/assessments", None),
     ("PUT", "/api/section", TAKE_OVER),
-    ("POST", DUPLICATE, COPY),
+    ("POST", "/api/section/duplicate", COPY),
+    ("GET", "/api/section/contents", None),
+    ("DELETE", "/api/section", {"typed_section_code": "CS3"}),
     ("DELETE", "/api/section/learning_outcomes", {"code": 2, "description": "Read programs"}),
     ("GET", "/api/section/program_outcomes", None),
     ("PUT", "/api/section/program_outcomes/link", {
@@ -54,6 +55,7 @@ CLASS_ROUTES = [
 # These have no class in the request. Each has its own test in this file.
 OTHER_ROUTES = {
     ("GET", "/api/section"), ("POST", "/api/section"), ("GET", "/api/section/academic_years"),
+    ("GET", "/api/section/deleted"), ("POST", "/api/section/restore"),
     ("POST", "/api/edit/student"), ("POST", "/api/student/email_notice/dismiss"),
     ("POST", "/api/class_record/send_email"), ("POST", "/api/class_record/send_email_batch"),
 }
@@ -76,14 +78,11 @@ def two_teachers(clean_database, teacher, other_teacher):
 
 def everything():
     tables = ("section", "learning_outcome", "assessment", "assessment_learning_outcome", "students", "enrolls", "takes",
-              "program", "program_outcome", "learning_outcome_link")
+              "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code")
     return {table: sorted(map(str, execute_query(f"SELECT * FROM {table}", fetch=FetchMode.ALL))) for table in tables}
 
 
 def send(client, method, route, body, section):
-    if route == DUPLICATE:
-        url = "/api/section/{academic_year}/{semester}/{section_code}/{subject_code}/duplicate".format(**section)
-        return client.open(url, method=method, json=body)
     if body == "file":
         data = {"file": (BytesIO(b"student_id\n2099-0002\n"), "students.csv")}
         return client.open(route, method=method, data=data, query_string=section)
@@ -115,7 +114,7 @@ def test_the_same_requests_work_for_the_owner(teacher, method, route, body):
     assert send(teacher, method, route, body, CS101).status_code in (200, 201)
 
 
-@pytest.mark.parametrize("method,route,body", [row for row in CLASS_ROUTES if row[1] != DUPLICATE])
+@pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
 def test_cannot_mix_your_class_with_theirs(other_teacher, method, route, body):
     """Name your own class in one place and theirs in the other. Theirs must never be used."""
     before = everything()

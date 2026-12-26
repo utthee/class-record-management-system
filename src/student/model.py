@@ -24,7 +24,8 @@ EMAIL_NOTICE = """
     ) THEN NULL ELSE st.email_changed_at END AS email_changed_at
 """
 
-#is_shared: also in a class of another teacher, so the details can't be edited
+#is_shared: also in a class of another teacher, so the details can't be edited. A deleted
+#class counts too, because it can be restored
 def get_section_students(user_id, sec_code, subject_code, a_year, sem):
   return execute_query(
     f"""
@@ -49,6 +50,7 @@ def get_section_students(user_id, sec_code, subject_code, a_year, sem):
 #Will not delete student from student table
 def unenroll_student(student_id, sec_code, subject_code, a_year, sem):
   with db_cursor() as cursor:
+    lock_section(cursor, (sec_code, subject_code, a_year, sem))
     cursor.execute(
       """
       DELETE FROM enrolls
@@ -79,7 +81,7 @@ def get_taught_emails(user_id):
     f"""
     SELECT DISTINCT lower(st.email)
     FROM {ENROLLED_SECTIONS} JOIN students st ON st.student_id = e.student_id
-    WHERE s.user_id = %s
+    WHERE s.user_id = %s AND s.deleted_at IS NULL
     """,
     params=(user_id,),
     fetch=FetchMode.ALL
@@ -136,11 +138,12 @@ def edit_student(user_id, original_id, details):
     # The lock keeps another teacher from adding the student during the edit
     cursor.execute("SELECT 1 FROM students WHERE student_id = %s FOR UPDATE", (original_id,))
     cursor.execute(
-      f"SELECT DISTINCT s.user_id FROM {ENROLLED_SECTIONS} WHERE e.student_id = %s",
+      f"SELECT s.user_id, s.deleted_at FROM {ENROLLED_SECTIONS} WHERE e.student_id = %s",
       (original_id,)
     )
-    teachers = {row[0] for row in cursor.fetchall()}
-    if user_id not in teachers:
+    classes = cursor.fetchall()
+    teachers = {teacher for teacher, _ in classes}
+    if (user_id, None) not in classes:
       raise ApiError("Student not found in your sections.", 404)
     if teachers != {user_id}:
       raise ApiError(
@@ -161,7 +164,7 @@ def dismiss_email_notice(user_id, student_id, email):
     cursor.execute("SELECT email, email_changed_at FROM students WHERE student_id = %s FOR SHARE", (student_id,))
     student = cursor.fetchone()
     cursor.execute(
-      f"SELECT 1 FROM {ENROLLED_SECTIONS} WHERE e.student_id = %s AND s.user_id = %s LIMIT 1",
+      f"SELECT 1 FROM {ENROLLED_SECTIONS} WHERE e.student_id = %s AND s.user_id = %s AND s.deleted_at IS NULL LIMIT 1",
       (student_id, user_id)
     )
     if student is None or cursor.fetchone() is None:
