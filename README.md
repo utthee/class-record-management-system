@@ -41,7 +41,7 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
 
    Follow the checklist in [docs/moving-to-the-real-database.md](docs/moving-to-the-real-database.md).
 
-2. Copy `.env.example` to `.env` and fill it in. Only the accounts in `TEACHER_EMAILS` can log in.
+2. Copy `.env.example` to `.env` and fill it in.
 
 3. Install the packages and build the frontend.
 
@@ -53,7 +53,14 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
    cd ../..
    ```
 
-4. Start the app, then open the address it shows.
+4. Approve the first people. The accounts in `TEACHER_EMAILS` become teachers, and one of them becomes the first admin.
+
+   ```bash
+   flask import-teachers --by "Your name"
+   flask make-admin your.name@g.msuiit.edu.ph --by "Your name"
+   ```
+
+5. Start the app, then open the address it shows.
 
    ```bash
    flask run
@@ -69,16 +76,22 @@ weights and the GWA cutoffs. After changing a rule, update `tests/test_grades.py
 * `flask grade-report` compares every grade before and after the new rules. It never changes data.
 * `flask recalculate-grades` updates stored percentages. It shows what will change and asks first.
 
-### Correcting a shared student
+### Teachers and admins
 
-Teachers can't edit a student who is also in another teacher's class. The person who maintains the system can,
-in a terminal on the computer that hosts the app. Every change is saved in the `student_change_log` table.
+Teachers manage their own classes. Admins also approve and deactivate teachers, assign roles, correct students who are
+shared by several teachers, and read the change log. They can't open the classes or scores of someone else.
 
-```bash
-flask correct-student 2099-0001 --by "Your name" --email new.address@example.com
-```
+* Someone new signs in and waits until an admin approves them in the Admin area. An admin can also add them first.
+* Every route has a rule in Flask: `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused.
+* Admin actions are saved in the `change_log` table. Nobody can edit or delete them.
 
-Run `flask correct-student --help` to see what else can be corrected.
+These commands are for the person who maintains the system. They only run in a terminal on the computer that hosts the
+app, and every change is logged.
+
+* `flask make-admin EMAIL --by "Your name"` creates the first admin, or restores one if no admin can sign in.
+* `flask correct-student ID --by "Your name" --email new.address@g.msuiit.edu.ph` corrects any student.
+
+To add roles to an existing database, follow [docs/releasing-roles.md](docs/releasing-roles.md).
 
 ### Tests
 
