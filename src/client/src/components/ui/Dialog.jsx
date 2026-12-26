@@ -4,7 +4,7 @@ import { IconButton } from "./Button";
 
 /** Start in the first field, or on the first button at the bottom if there are no fields. */
 function focusFirst(event) {
-  const target = event.currentTarget.querySelector("form input, form select") ?? event.currentTarget.querySelector("[data-footer] button");
+  const target = event.currentTarget.querySelector("form :is(input, textarea, [role=combobox])") ?? event.currentTarget.querySelector("[data-footer] button");
   if (!target) return;
   event.preventDefault();
   target.focus();

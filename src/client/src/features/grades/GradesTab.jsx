@@ -8,6 +8,7 @@ import Button, { IconButton } from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
+import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByType } from "../../lib/assessments";
 import { classUrl } from "../../lib/classes";
@@ -190,13 +191,12 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
               />
             </div>
           </div>
-          <label>
-            <span className="sr-only">Assessment type</span>
-            <select value={type} onChange={(e) => changeFilter(setType)(e.target.value)} className="h-11 rounded-full border border-line-strong bg-sheet px-4 font-medium">
-              <option value="all">All types</option>
-              {allGroups.map(({ name, plural }) => <option key={name} value={name}>{plural}</option>)}
-            </select>
-          </label>
+          <Select
+            aria-label="Assessment type"
+            value={type}
+            onChange={changeFilter(setType)}
+            options={[{ value: "all", label: "All types" }, ...allGroups.map(({ name, plural }) => ({ value: name, label: plural }))]}
+          />
           <SaveStatus book={book} onReview={showFirstInvalid} />
           <div className="hidden gap-3 sm:flex lg:ml-auto">
             <Button icon={Printer} onClick={print}>Print</Button>

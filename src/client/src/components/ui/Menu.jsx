@@ -20,7 +20,7 @@ export default function Menu({ trigger, items, header, align = "end", side }) {
               key={label}
               onSelect={onSelect}
               className={cn(
-                "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 font-medium outline-none data-highlighted:bg-hover",
+                "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 font-medium focus-visible:-outline-offset-3 data-highlighted:bg-hover",
                 danger && "text-bad",
               )}
             >

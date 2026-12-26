@@ -1,11 +1,9 @@
 import { useEffect, useId, useRef } from "react";
 import { cn } from "../../lib/cn";
+import Select from "./Select";
 
-const control = (error) =>
-  cn(
-    "h-12 w-full min-w-0 rounded-xl border bg-sheet px-4 text-base disabled:bg-ground",
-    error ? "border-bad ring-1 ring-bad" : "border-line-strong",
-  );
+const border = (error) => (error ? "border-bad ring-1 ring-bad" : "border-line-strong");
+const control = (error) => cn("h-12 w-full min-w-0 rounded-xl border bg-sheet px-4 text-base disabled:bg-ground", border(error));
 
 function Field({ id, label, labelClassName, hint, error, className, children }) {
   return (
@@ -75,16 +73,11 @@ export function TextArea({ label, labelClassName, hint, error, className, value,
 }
 
 /** options: ["A", "B"] or [{ value, label }] */
-export function SelectField({ label, hint, error, className, options, onChange, ...props }) {
+export function SelectField({ label, hint, error, className, ...props }) {
   const id = useId();
   return (
     <Field id={id} label={label} hint={hint} error={error} className={className}>
-      <select {...noteProps(id, hint, error)} onChange={(e) => onChange(e.target.value)} className={control(error)} {...props}>
-        {options.map((option) => {
-          const { value, label: text } = typeof option === "string" ? { value: option, label: option } : option;
-          return <option key={value} value={value}>{text}</option>;
-        })}
-      </select>
+      <Select {...noteProps(id, hint, error)} className={cn("h-12 w-full rounded-xl text-base", border(error))} {...props} />
     </Field>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/client";
+import Select from "../../components/ui/Select";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { SEMESTERS, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
@@ -29,13 +30,12 @@ export default function ProgramResults({ code }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-bold">Results</h3>
         {terms.length > 0 && (
-          <label>
-            <span className="sr-only">Term</span>
-            <select value={chosen} onChange={(e) => setChosen(e.target.value)} className="h-11 max-w-full rounded-full border border-line-strong bg-sheet px-4 font-medium">
-              <option value="">All terms</option>
-              {terms.map((item) => <option key={term(item)} value={`${item.academic_year}/${item.semester}`}>{term(item)}</option>)}
-            </select>
-          </label>
+          <Select
+            aria-label="Term"
+            value={chosen}
+            onChange={setChosen}
+            options={[{ value: "", label: "All terms" }, ...terms.map((item) => ({ value: `${item.academic_year}/${item.semester}`, label: term(item) }))]}
+          />
         )}
       </div>
       {error && <ErrorState message={error.message} onRetry={reload} />}

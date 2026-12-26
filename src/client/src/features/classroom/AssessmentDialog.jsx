@@ -84,7 +84,7 @@ export default function AssessmentDialog({ section, item, assessments, learningO
     >
       <TextField label="Title" maxLength={100} {...field("title")} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField label="Type" options={[{ value: "", label: "Choose a type" }, ...TYPES.map(({ name }) => name)]} {...field("type")} />
+        <SelectField label="Type" placeholder="Choose a type" options={TYPES.map(({ name }) => name)} {...field("type")} />
         <TextField label="Date" type="date" {...field("date")} />
         <TextField label="Highest score" inputMode="numeric" {...field("maxScore")} />
         <TextField
