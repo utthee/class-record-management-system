@@ -204,7 +204,7 @@ shows every change before it is saved. Teachers can also add single students, or
 wait under "Needs review" in Admin, but can already be graded.
 
 **School years.** An admin adds the next one in Admin, Settings. The app fills it in and reminds admins when the current
-one is missing. A year that any class uses, also a deleted one, can't be removed.
+one is missing. A year that any class uses, even a deleted one, can't be removed.
 
 ### If something goes wrong
 

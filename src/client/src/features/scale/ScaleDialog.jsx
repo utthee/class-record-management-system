@@ -7,13 +7,14 @@ import { count } from "../../lib/programOutcomes";
 export default function ScaleDialog({ plan, onConfirm, onClose }) {
   const { changes, graded_count, is_default } = plan;
   const total = changes.length;
+  const who = total > 0
+    ? `${total} of ${count(graded_count, "graded student")} ${total === 1 ? "gets" : "get"} another grade`
+    : graded_count === 1 ? "The only graded student keeps their grade" : `All ${graded_count} graded students keep their grade`;
   return (
     <ConfirmDialog
       title={total === 0 ? `No ${finalGrade} changes` : `Change ${count(total, finalGrade)}?`}
       description={
-        graded_count === 0
-          ? "Nobody in this class has a grade yet."
-          : `${total === 0 ? "All" : total} of ${count(graded_count, "graded student")} ${total === 0 ? "keep their grade" : total === 1 ? "gets another grade" : "get another grade"}. Scores and percentages stay the same.`
+        graded_count === 0 ? "Nobody in this class has a grade yet." : `${who}. Scores and percentages stay the same.`
       }
       confirmLabel={is_default ? "Use school default" : "Save scale"}
       workingLabel="Saving…"

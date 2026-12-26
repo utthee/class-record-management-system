@@ -51,7 +51,7 @@ export default function SchoolYears() {
     <>
       {data.is_current_missing && <div className="mt-5"><YearNotice year={data.current_year} /></div>}
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-xl text-ink-soft">Teachers can create classes in these years. A year with classes can&apos;t be removed, also if they are deleted.</p>
+        <p className="max-w-xl text-ink-soft">Teachers can create classes in these years. A year with classes can&apos;t be removed, even if they are deleted.</p>
         <Button variant="primary" icon={Plus} onClick={() => setIsAdding(true)}>Add school year</Button>
       </div>
       <ul className="mt-3 divide-y divide-line">
