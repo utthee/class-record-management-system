@@ -27,6 +27,7 @@ NEW_STUDENT = {
 COPY = {"new_academic_year": "2026-2027", "new_semester": "2", "new_section_code": "X9", "include_asmts": True}
 
 # Every route that works on one class: (method, route, request body)
+NEW_SCALE = [98, 92, 86, 80, 74, 68, 62, 56, 40]
 CLASS_ROUTES = [
     ("GET", "/api/section/details", None),
     ("GET", "/api/students", None),
@@ -40,6 +41,8 @@ CLASS_ROUTES = [
     ("DELETE", "/api/section", {"typed_section_code": "CS3"}),
     ("DELETE", "/api/section/learning_outcomes", {"code": 2, "description": "Read programs"}),
     ("PUT", "/api/section/target", {"target": 75}),
+    ("POST", "/api/section/grading_scale/preview", {"minimums": NEW_SCALE}),
+    ("PUT", "/api/section/grading_scale", {"minimums": NEW_SCALE}),
     ("PUT", "/api/section/learning_outcomes/target", {"code": 2, "description": "Read programs", "target": 80}),
     ("GET", "/api/section/program_outcomes", None),
     ("PUT", "/api/section/program_outcomes/link", {
@@ -85,13 +88,16 @@ def two_teachers(clean_database, teacher, other_teacher):
 
 def everything():
     tables = ("section", "learning_outcome", "assessment", "assessment_learning_outcome", "students", "enrolls", "takes",
-              "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code")
+              "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "school_setting")
     return {table: sorted(map(str, execute_query(f"SELECT * FROM {table}", fetch=FetchMode.ALL))) for table in tables}
 
 
 def send(client, method, route, body, section):
     if route == "/api/student/lookup":
         return client.get(route, query_string={**section, "student_id": "2099-0002"})
+    if route == "/api/section/grading_scale":
+        # Only what the preview showed can be saved
+        body = {**body, "token": client.post(f"{route}/preview", json={**body, **section}).json.get("token")}
     # Some routes read the class from the address and others from the body
     return client.open(route, method=method, query_string=section, json=body and {**body, **section})
 

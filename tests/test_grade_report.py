@@ -7,7 +7,7 @@ from src.class_record import report
 from src.class_record.report import explain, old_grade
 from src.database import FetchMode, execute_query
 from src.utils.grades import compute_grade
-from tests.conftest import CS101, assessment
+from tests.conftest import CS101, SCALE, assessment
 
 
 def setup(quiz, final):
@@ -31,7 +31,7 @@ NORMAL, UNDER, OVER = setup(0.4, 0.6), setup(0.4, 0.4), setup(0.7, 0.6)
     (25, 49.9934, NORMAL, "50.00", "5.00"),
 ])
 def test_before_is_the_original_formula(quiz, final, assessments, percentage, final_grade):
-    assert old_grade({"Quiz": quiz, "Final": final}, assessments) == (percentage, final_grade)
+    assert old_grade({"Quiz": quiz, "Final": final}, assessments, SCALE) == (percentage, final_grade)
 
 
 def test_every_difference_is_explained():
@@ -46,9 +46,9 @@ def test_every_difference_is_explained():
             title: None if random.random() < 0.05 else random.randint(0, a["max_score"] * 4) / 4
             for title, a in assessments.items()
         }
-        new = compute_grade(scores, assessments)
-        is_different = old_grade(scores, assessments) != (str(new.percentage), str(new.final_grade)) or new.is_incomplete
-        assert bool(explain(scores, assessments)) == is_different, (scores, assessments)
+        new = compute_grade(scores, assessments, SCALE)
+        is_different = old_grade(scores, assessments, SCALE) != (str(new.percentage), str(new.final_grade)) or new.is_incomplete
+        assert bool(explain(scores, assessments, SCALE)) == is_different, (scores, assessments)
         explained += is_different
     assert explained > 1000
 

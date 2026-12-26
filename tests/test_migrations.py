@@ -5,7 +5,7 @@ import psycopg2
 import pytest
 
 import config
-from tests.conftest import TEST_DATABASE
+from tests.conftest import SCALE, TEST_DATABASE
 
 DATABASE = Path(__file__).parent.parent / "database"
 MIGRATIONS = sorted(path.name for path in (DATABASE / "rollbacks").glob("*.sql"))
@@ -35,8 +35,9 @@ def structure(cursor):
 def data(cursor):
     rows = {}
     for table in ("students", "section", "enrolls", "takes", "assessment"):
-        cursor.execute(f"SELECT * FROM {table} ORDER BY 1, 2, 3")
-        rows[table] = cursor.fetchall()
+        # By name, because a column that is removed and added again comes last
+        cursor.execute(f"SELECT to_jsonb(t) FROM public.{table} t ORDER BY to_jsonb(t)::text")
+        rows[table] = [row for (row,) in cursor.fetchall()]
     return rows
 
 
@@ -66,12 +67,12 @@ def takes(cursor, columns="title, score, needs_review"):
 def test_undo_all_and_repeat(cursor, scores):
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "011_new_students.sql"
+    assert MIGRATIONS[-1] == "012_grading_scales.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 
     columns = {row[:2] for row in structure(cursor)}
-    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "removed_benchmark"}
+    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "removed_benchmark", "school_setting"}
     assert ("takes", "needs_review") not in columns
     assert takes(cursor, "title, score") == [("New", 0), ("Old", 0), ("Quiz", 33.3)]
     # The missing score became 0, but it is listed so nothing is lost
@@ -85,7 +86,8 @@ def test_undo_all_and_repeat(cursor, scores):
         run(cursor, "migrations", name)
     cursor.execute("DROP TABLE public.rollback_004_missing_scores, public.rollback_005_users, public.rollback_005_change_log, "
                    "public.rollback_007_program_outcome, public.rollback_007_learning_outcome_link, "
-                   "public.rollback_008_deleted_section, public.rollback_008_deleted_outcome_code, public.rollback_009_outcome_target, public.rollback_011_students")
+                   "public.rollback_008_deleted_section, public.rollback_008_deleted_outcome_code, public.rollback_009_outcome_target, public.rollback_011_students, "
+                   "public.rollback_012_grading_scale, public.rollback_012_school_setting")
     assert structure(cursor) == new
     assert data(cursor)["students"] == students
     # Every zero is kept and marked, because nobody can tell which ones are missing
@@ -327,3 +329,49 @@ def test_new_students_need_the_earlier_migrations(cursor):
     run(cursor, "rollbacks", BENCHMARK)
     with pytest.raises(psycopg2.errors.RaiseException, match="010 is missing"):
         run(cursor, "migrations", STUDENTS)
+
+
+SCALES = "012_grading_scales.sql"
+
+
+def test_every_class_starts_with_the_original_scale(cursor, scores):
+    run(cursor, "rollbacks", SCALES)
+    before = data(cursor)
+    run(cursor, "migrations", SCALES)
+    cursor.execute("SELECT DISTINCT grading_scale::int[], has_custom_scale FROM public.section")
+    assert cursor.fetchall() == [(SCALE, False)]
+    cursor.execute("SELECT grading_scale::int[], can_customize_scale FROM public.school_setting")
+    assert cursor.fetchall() == [(SCALE, True)]
+    after = data(cursor)
+    for row in after["section"]:
+        del row["grading_scale"], row["has_custom_scale"]
+    assert after == before
+
+
+def test_scales_and_settings_are_saved_by_the_rollback(cursor, scores):
+    custom = [99, 92, 86, 80, 74, 68, 62, 56, 55.5]
+    cursor.execute("UPDATE public.section SET grading_scale = %s::numeric[], has_custom_scale = true WHERE subject_code = 'CS101'", (custom,))
+    cursor.execute("UPDATE public.school_setting SET can_customize_scale = false")
+    run(cursor, "rollbacks", SCALES)
+    cursor.execute("SELECT subject_code, grading_scale::float[], has_custom_scale FROM public.rollback_012_grading_scale")
+    assert cursor.fetchall() == [("CS101", custom, True)]
+    cursor.execute("SELECT grading_scale::int[], can_customize_scale FROM public.rollback_012_school_setting")
+    assert cursor.fetchall() == [(SCALE, False)]
+
+
+def test_scales_need_the_earlier_migrations(cursor):
+    run(cursor, "rollbacks", SCALES)
+    run(cursor, "rollbacks", STUDENTS)
+    with pytest.raises(psycopg2.errors.RaiseException, match="011 is missing"):
+        run(cursor, "migrations", SCALES)
+
+
+@pytest.mark.parametrize("scale", [
+    "{98,92,86,80,74,68,62,56}", "{98,92,86,80,74,68,62,56,50,40}", "{101,92,86,80,74,68,62,56,50}", "{98,92,86,80,74,68,62,56,0}",
+    "{98,98,86,80,74,68,62,56,50}", "{92,98,86,80,74,68,62,56,50}", "{98,NULL,86,80,74,68,62,56,50}", "{NaN,92,86,80,74,68,62,56,50}",
+    "{}", "{{98,92,86,80,74,68,62,56,50}}", "[0:8]={98,92,86,80,74,68,62,56,50}", "{98,92,86,80,74,68,62,56,-1}",
+])
+def test_the_database_refuses_a_broken_scale(cursor, scale):
+    for table in ("section", "school_setting"):
+        with pytest.raises(psycopg2.errors.CheckViolation):
+            cursor.execute(f"UPDATE public.{table} SET grading_scale = %s::numeric[]", (scale,))

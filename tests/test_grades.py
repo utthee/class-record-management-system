@@ -4,7 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from src.utils.grades import average_result, compute_grade, exact_percentage
+from src.utils.grades import average_result, compute_grade, exact_percentage, find_final_grade
+from tests.conftest import SCALE
 
 
 @pytest.fixture(autouse=True)
@@ -19,8 +20,8 @@ def setup(quiz, final):
 NORMAL, UNDER, OVER = setup(0.4, 0.6), setup(0.4, 0.4), setup(0.7, 0.6)
 
 
-def grade(scores, assessments=NORMAL):
-    result = compute_grade(scores, assessments)
+def grade(scores, assessments=NORMAL, scale=SCALE):
+    result = compute_grade(scores, assessments, scale)
     return str(result.percentage), str(result.final_grade)
 
 
@@ -46,13 +47,13 @@ def test_approved_change_round_before_finding_the_final_grade():
 
 def test_approved_change_missing_scores_are_left_out():
     # The original code counted the missing quiz as 0: 48.00 and 5.00
-    result = compute_grade({"Quiz": None, "Final": 80}, NORMAL)
+    result = compute_grade({"Quiz": None, "Final": 80}, NORMAL, SCALE)
     assert (str(result.percentage), str(result.final_grade)) == ("80.00", "1.75")
     assert result.is_incomplete and result.missing == ("Quiz",)
 
 
 def test_a_real_zero_is_not_missing():
-    result = compute_grade({"Quiz": 0, "Final": 80}, NORMAL)
+    result = compute_grade({"Quiz": 0, "Final": 80}, NORMAL, SCALE)
     assert (str(result.percentage), str(result.final_grade)) == ("48.00", "5.00")
     assert not result.is_incomplete
 
@@ -65,7 +66,7 @@ def test_missing_scores_keep_the_total_weight(assessments, percentage):
 
 @pytest.mark.parametrize("scores,assessments", [({}, NORMAL), ({"Quiz": None, "Final": None}, NORMAL), ({}, {})])
 def test_no_grade_when_nothing_is_scored(scores, assessments):
-    result = compute_grade(scores, assessments)
+    result = compute_grade(scores, assessments, SCALE)
     assert result.percentage is None and result.final_grade is None
     assert result.is_incomplete == bool(assessments)
 
@@ -91,6 +92,31 @@ def test_just_below_at_and_above_every_cutoff(cutoff, final_grade, grade_below):
     assert at("0") == (f"{cutoff}.00", final_grade)
     assert at("0.0049") == (f"{cutoff}.00", final_grade)
     assert at("0.01") == (f"{cutoff}.01", final_grade)
+
+
+CUSTOM = [Decimal(lowest) for lowest in ("100", "95.5", "90", "85.25", "79.99", "75", "70.01", "65", "60")]
+GRADES = ("1.00", "1.25", "1.50", "1.75", "2.00", "2.25", "2.50", "2.75", "3.00", "5.00")
+
+
+@pytest.mark.parametrize("position", range(9), ids=GRADES[:9])
+def test_just_below_at_and_above_every_cutoff_of_a_custom_scale(position):
+    cutoff = CUSTOM[position]
+    for difference, moved in (("-0.01", 1), ("-0.0051", 1), ("-0.005", 0), ("0", 0), ("0.0049", 0), ("0.01", 0)):
+        percentage, final_grade = grade({"Exam": cutoff + Decimal(difference)}, ONE, CUSTOM)
+        assert final_grade == GRADES[position + moved], (cutoff, difference, percentage)
+
+
+def test_the_scale_never_changes_the_percentage():
+    for score in (0, 33.3, 49.995, 77.5, 100):
+        assert grade({"Exam": score}, ONE)[0] == grade({"Exam": score}, ONE, CUSTOM)[0]
+
+
+def test_every_percentage_has_exactly_one_grade():
+    """No gap and no overlap: better percentages never have a worse grade, and every grade is used."""
+    for scale in ([Decimal(lowest) for lowest in SCALE], CUSTOM):
+        found = [find_final_grade(Decimal(number).scaleb(-2), scale) for number in range(0, 10_001)]
+        assert found == sorted(found, reverse=True)
+        assert [str(value) for value in dict.fromkeys(reversed(found))] == list(GRADES)
 
 
 def test_a_true_62_is_not_lost_to_calculation_errors():

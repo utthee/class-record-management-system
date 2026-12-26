@@ -6,9 +6,9 @@ import pytest
 
 from src.database import FetchMode, execute_query
 from src.utils.sessions import start_session
-from tests.conftest import ADMIN, CS101, INACTIVE, OTHER_TEACHER, TEACHER, WAITING
+from tests.conftest import ADMIN, CS101, INACTIVE, OTHER_TEACHER, SCALE, TEACHER, WAITING
 # two_teachers prepares the same data for this file
-from tests.test_other_teachers import ANA, CLASS_ROUTES, NEW_STUDENT, TAKE_OVER, everything, send, two_teachers  # noqa: F401
+from tests.test_other_teachers import ANA, CLASS_ROUTES, NEW_SCALE, NEW_STUDENT, TAKE_OVER, everything, send, two_teachers  # noqa: F401
 
 ANA_SAVED = {field: value for field, value in ANA.items() if field != "originalId"}
 EMAIL = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
@@ -40,6 +40,9 @@ ADMIN_ROUTES = [
     ("GET", "/api/admin/students", None),
     ("PUT", "/api/admin/students", {**ANA, "first_name": "Anna"}),
     ("GET", "/api/admin/log", None),
+    ("GET", "/api/admin/grading_scale", None),
+    ("PUT", "/api/admin/grading_scale", {"minimums": NEW_SCALE, "saved_minimums": SCALE}),
+    ("PUT", "/api/admin/grading_scale/custom", {"can_customize": False}),
     ("GET", "/api/admin/students/review", None),
     ("PUT", "/api/admin/students/review", {**ANA_SAVED, "student_id": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "email": "ben@example.com"}),
     ("POST", "/api/admin/students/import/preview", {"rows": [NEW_STUDENT]}),
@@ -109,7 +112,7 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 64
+    assert len(routes) == 69
 
 
 @pytest.mark.parametrize("method,route,body", ALL)

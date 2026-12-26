@@ -120,5 +120,8 @@ def assessment(title="Midterm Exam", **changes):
     }
 
 
+SCALE = [98, 92, 86, 80, 74, 68, 62, 56, 50]  # the original grading scale
+
+
 def one(query, params=()):
     return execute_query(query, params, FetchMode.ONE)
