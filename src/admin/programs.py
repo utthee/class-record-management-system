@@ -6,7 +6,7 @@ from ..database import FetchMode, db_cursor, execute_query
 from ..utils.change_log import add_to_log
 from ..utils.class_grades import IN_SECTION
 from ..utils.errors import ApiError
-from ..utils.program_outcomes import TARGET, ClassResults, clean_program, describe, student_result, summarize_for_admins
+from ..utils.program_outcomes import SMALLEST_GROUP, TARGET, ClassResults, clean_program, describe, student_result, summarize_for_admins
 from ..utils.validation import read_text
 from .model import lock_admins
 
@@ -264,6 +264,6 @@ def get_program_results(program_code, academic_year: str | None, semester: str |
         for item, row in zip(classes, rows):
             item["results"][outcome_id] = row if row == "hidden" else describe(row)
     return {
-        "outcomes": totals, "classes": classes, "target": int(TARGET),
+        "outcomes": totals, "classes": classes, "target": int(TARGET), "smallest_group": SMALLEST_GROUP,
         "terms": [{"academic_year": year, "semester": term} for year, term in terms],
     }
