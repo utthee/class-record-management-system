@@ -2,13 +2,13 @@ import { CloudOff } from "lucide-react";
 import { cn } from "../../lib/cn";
 import Button from "./Button";
 
-export function EmptyState({ icon: Icon, title, text, action, className }) {
+export function EmptyState({ icon: Icon, title, text, action, className, as: Heading = "h2" }) {
   return (
     <div className={cn("flex flex-col items-center px-6 py-16 text-center", className)}>
       <span className="grid size-16 place-items-center rounded-2xl bg-hover text-ink-soft">
         <Icon size={30} aria-hidden="true" />
       </span>
-      <h2 className="mt-5 text-xl font-bold">{title}</h2>
+      <Heading className="mt-5 text-xl font-bold">{title}</Heading>
       <p className="mt-1 max-w-sm text-ink-soft">{text}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>

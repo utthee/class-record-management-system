@@ -12,13 +12,13 @@ const TINTS = [
 ];
 
 /** Initials in a circle. The name must also be shown as text next to it. */
-export default function Avatar({ firstName, lastName, className }) {
+export default function Avatar({ firstName, lastName, className = "size-10 text-sm" }) {
   const initials = `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase();
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold select-none",
+        "grid shrink-0 place-items-center rounded-full font-bold select-none",
         TINTS[hash(`${firstName} ${lastName}`) % TINTS.length],
         className,
       )}

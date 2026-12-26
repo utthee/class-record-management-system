@@ -2,6 +2,14 @@ import { X } from "lucide-react";
 import { Dialog as Radix } from "radix-ui";
 import { IconButton } from "./Button";
 
+/** Start in the first field, or on the first button at the bottom if there are no fields. */
+function focusFirst(event) {
+  const target = event.currentTarget.querySelector("form input, form select") ?? event.currentTarget.querySelector("[data-footer] button");
+  if (!target) return;
+  event.preventDefault();
+  target.focus();
+}
+
 /** `footer` holds the buttons. On phones the dialog sits at the bottom of the screen. */
 export default function Dialog({ open, onClose, title, description, footer, children }) {
   return (
@@ -9,6 +17,7 @@ export default function Dialog({ open, onClose, title, description, footer, chil
       <Radix.Portal>
         <Radix.Overlay className="fixed inset-0 z-50 bg-ink/50" />
         <Radix.Content
+          onOpenAutoFocus={focusFirst}
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-3xl bg-sheet shadow-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[min(32rem,calc(100vw-3rem))] sm:-translate-1/2 sm:rounded-3xl"
           {...(description ? {} : { "aria-describedby": undefined })}
         >
@@ -23,7 +32,7 @@ export default function Dialog({ open, onClose, title, description, footer, chil
             {children}
           </div>
           {footer && (
-            <div className="flex flex-col-reverse gap-3 border-t border-line p-4 sm:flex-row sm:justify-end sm:px-6">{footer}</div>
+            <div data-footer="" className="flex flex-col-reverse gap-3 border-t border-line p-4 sm:flex-row sm:justify-end sm:px-6">{footer}</div>
           )}
         </Radix.Content>
       </Radix.Portal>
