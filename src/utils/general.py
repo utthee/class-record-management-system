@@ -1,6 +1,6 @@
-from flask import request
-from config import SECRET_KEY
-import jwt
+from flask import g
+
+from .errors import ApiError
 
 _semester_map: dict[str, str] = {
     "1st Semester": "1",
@@ -10,14 +10,14 @@ _semester_map: dict[str, str] = {
 
 def get_current_user_id() -> int:
     """
-    Get current user ID by decoding the JWT google_auth token stored in the client's browser. \n
-    NOTE: This function was designed under the assumption that the current user is
-    authorized properly, hence why it is getting the user ID from the JWT google_auth token.
+    Get the ID of the logged in user. It is set by require_login, which
+    checks the login token before the route runs.
     """
+    return g.user_id
 
-    token = request.cookies.get("auth_token")
-
-    return jwt.decode(token, SECRET_KEY, algorithms=["HS256"])['user_id']
-
-def convert_semester_value(semester: str):
-    return _semester_map[semester]
+def convert_semester_value(semester: str | int) -> str:
+    """Convert a semester name to its number. Numbers are accepted as they are."""
+    value = _semester_map.get(semester, str(semester))
+    if value not in _semester_map.values():
+        raise ApiError("Invalid semester.")
+    return value

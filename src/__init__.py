@@ -1,11 +1,16 @@
 from flask import Flask
 from .utils.email_service import EmailService
+from .utils.errors import register_error_handlers
 
 email_service = EmailService()
 
 def start_server() -> Flask:
     server = Flask(__name__, static_folder="client/dist", static_url_path="/")
     email_service.init_app(server)
+    register_error_handlers(server)
+
+    from .utils.access import require_login
+    server.before_request(require_login)
 
     from .assessment import asmt_bp
     from .section import sec_bp
