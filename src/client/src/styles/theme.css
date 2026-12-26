@@ -60,3 +60,18 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The Report of Grades replaces the app on paper */
+@media print {
+  @page {
+    margin: 0.75in;
+  }
+
+  html[data-printing] body {
+    background: #ffffff;
+  }
+
+  html[data-printing] body > :not(#print-report) {
+    display: none !important;
+  }
+}

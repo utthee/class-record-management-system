@@ -26,7 +26,7 @@ const StudentRow = memo(function StudentRow({ book, student, row, columns, activ
     <tr>
       <th scope="row" className="sticky left-0 z-[2] border-r border-b border-line border-r-line-strong/50 bg-sheet px-3 text-left font-normal sm:px-5">
         <span className="flex items-center gap-3">
-          <Avatar firstName={student.first_name} lastName={student.last_name} className="hidden sm:grid" />
+          <Avatar firstName={student.first_name} lastName={student.last_name} className="hidden size-10 text-sm sm:grid" />
           <span className="min-w-0 flex-1 leading-tight">
             <span className="line-clamp-2 font-semibold sm:block sm:truncate">{student.last_name}, {student.first_name}</span>
             <span className="tabular hidden text-sm text-ink-soft sm:block">{student.student_id}</span>

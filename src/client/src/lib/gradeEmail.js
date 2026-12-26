@@ -1,0 +1,69 @@
+import { percent } from "./assessments.js";
+
+const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+
+/** The same bands as before the redesign. */
+function performance(percentage) {
+  if (percentage >= 90) return "Excellent";
+  if (percentage >= 80) return "Good Standing";
+  if (percentage >= 75) return "Satisfactory";
+  return "Needs Improvement";
+}
+
+/**
+ * The email for one student. `student` has names, email, percentage, gwa and a
+ * score per assessment title. Email apps need inline styles and tables.
+ */
+export function gradeEmail({ student, assessments, section, subjectName, teacher }) {
+  const e = escapeHtml;
+  const name = `${student.first_name} ${student.last_name}`;
+  const row = (label, value, isStrong) => `
+          <tr>
+            <td style="padding:10px 0;border-bottom:1px solid #e2dfe3;color:${isStrong ? "#241f26" : "#625b65"};">${label}</td>
+            <td align="right" style="padding:10px 0;border-bottom:1px solid #e2dfe3;font-weight:bold;white-space:nowrap;">${value}</td>
+          </tr>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your grades in ${e(section.subject_code)}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#f4f3f5;color:#241f26;font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;">
+  <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;">
+    <tr>
+      <td style="padding:28px 32px;background-color:#a51d22;border-radius:16px 16px 0 0;color:#ffffff;">
+        <h1 style="margin:0;font-size:26px;line-height:1.25;">${e(subjectName)}</h1>
+        <p style="margin:6px 0 0;">${e(section.subject_code)}, section ${e(section.section_code)}<br>${e(section.semester)}, A.Y. ${e(section.academic_year)}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px 32px;">
+        <p style="margin:0 0 20px;">Dear ${e(name)},</p>
+        <p style="margin:0 0 20px;">Here are your grades for this class.</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${row("Percentage", `${e(student.percentage)}%`, true)}${row("GWA", e(student.gwa), true)}${row("Performance", performance(Number(student.percentage)), true)}
+        </table>
+        <h2 style="margin:0 0 4px;font-size:19px;">Scores</h2>
+        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">${assessments
+          .map(({ title, weight, max_score }) => row(`${e(title)}<br><span style="font-size:14px;">${percent(weight)} of grade</span>`, `${e(student[title])} out of ${e(max_score)}`))
+          .join("")}
+        </table>
+        <p style="margin:0 0 24px;color:#625b65;font-size:14px;">A score of 0 may mean the work has not been scored yet.</p>
+        <p style="margin:0;">If you have questions about your grades, please contact your instructor.</p>
+        <p style="margin:20px 0 0;"><strong>${e(teacher)}</strong><br>Instructor</p>
+      </td>
+    </tr>
+  </table>
+  <p style="margin:16px 0 0;text-align:center;color:#625b65;font-size:13px;">Sent from the Class Record System.</p>
+</body>
+</html>`;
+
+  return {
+    to: student.email,
+    subject: `Grades for ${section.subject_code} - ${section.section_code}`,
+    html,
+    text: `Grades for ${name}: ${student.percentage}% (GWA: ${student.gwa})`,
+  };
+}

@@ -1,8 +1,9 @@
 import { EllipsisVertical, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import { useSession } from "../../app/sessionContext";
 import Button, { IconButton } from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import Menu from "../../components/ui/Menu";
@@ -10,13 +11,18 @@ import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByType } from "../../lib/assessments";
 import { classUrl } from "../../lib/classes";
+import { cn } from "../../lib/cn";
+import { loadReport } from "../../lib/gradeReport";
 import { ScoreBook } from "../../lib/scoreBook";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import { useClass } from "../classroom/useClass";
 import WeightNotice from "../classroom/WeightNotice";
+import EmailDialog from "./EmailDialog";
 import GradeTable from "./GradeTable";
 import LeaveGuard from "./LeaveGuard";
+import OutcomesView from "./OutcomesView";
+import PrintReport from "./PrintReport";
 import SaveStatus from "./SaveStatus";
 import UnsavedList from "./UnsavedList";
 import { useGridSelection } from "./useGridSelection";
@@ -40,7 +46,16 @@ async function loadGrades(section) {
   };
 }
 
-function Gradebook({ section, assessments, students, book, onPrint, onEmail }) {
+const VIEWS = [
+  { id: "scores", label: "Scores" },
+  { id: "outcomes", label: "Learning outcomes" },
+];
+
+function Gradebook({ section, details, assessments, students, book }) {
+  const { user } = useSession();
+  const [view, setView] = useState("scores");
+  const [recipients, setRecipients] = useState(null);
+  const [report, setReport] = useState(null);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [pendingClear, setPendingClear] = useState(null);
@@ -105,55 +120,80 @@ function Gradebook({ section, assessments, students, book, onPrint, onEmail }) {
     else action();
   };
 
-  const print = whenSaved("print", onPrint);
-  const emailAll = whenSaved("email grades", () => onEmail(students));
+  const print = whenSaved("print", async () => {
+    try {
+      setReport((await loadReport(section)).students);
+    } catch (error) {
+      toast.error(error.message);
+    }
+  });
+  const finishPrint = useCallback(() => setReport(null), []);
+  const emailTo = (list) => whenSaved("email grades", () => setRecipients(list))();
+  const emailAll = () => emailTo(students);
+  const hasZero = ({ student_id }) => assessments.some(({ title }) => book.getCell(student_id, title).text === "0");
 
   return (
     <div className="px-0 py-4 sm:px-6 sm:py-6">
-      <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
-        <div className="flex w-full items-center gap-1 sm:w-64">
-          <SearchField label="Search students" value={search} onChange={changeFilter(setSearch)} className="min-w-0 flex-1" />
-          <div className="sm:hidden">
-            <Menu
-              trigger={<IconButton icon={EllipsisVertical} label="Grade options" className="-mr-2" />}
-              items={[
-                { label: "Print", icon: Printer, onSelect: print },
-                { label: "Email grades", icon: Mail, onSelect: emailAll },
-              ]}
-            />
+      <div role="group" aria-label="View" className="mx-4 mb-4 flex rounded-full bg-ground p-1 sm:mx-0 sm:inline-flex">
+        {VIEWS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
+            className={cn("min-h-10 flex-1 rounded-full px-5 font-semibold whitespace-nowrap", view === id ? "bg-sheet text-(--cover) shadow-sm" : "text-ink-soft hover:text-ink")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "outcomes" && <OutcomesView section={section} details={details} />}
+      <div className={cn(view !== "scores" && "hidden")}>
+        <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
+          <div className="flex w-full items-center gap-1 sm:w-64">
+            <SearchField label="Search students" value={search} onChange={changeFilter(setSearch)} className="min-w-0 flex-1" />
+            <div className="sm:hidden">
+              <Menu
+                trigger={<IconButton icon={EllipsisVertical} label="Grade options" className="-mr-2" />}
+                items={[
+                  { label: "Print", icon: Printer, onSelect: print },
+                  { label: "Email grades", icon: Mail, onSelect: emailAll },
+                ]}
+              />
+            </div>
+          </div>
+          <label>
+            <span className="sr-only">Assessment type</span>
+            <select value={type} onChange={(e) => changeFilter(setType)(e.target.value)} className="h-11 rounded-full border border-line-strong bg-sheet px-4 font-medium">
+              <option value="all">All types</option>
+              {allGroups.map(({ name, plural }) => <option key={name} value={name}>{plural}</option>)}
+            </select>
+          </label>
+          <SaveStatus book={book} onReview={showFirstInvalid} />
+          <div className="hidden gap-3 sm:flex lg:ml-auto">
+            <Button icon={Printer} onClick={print}>Print</Button>
+            <Button icon={Mail} onClick={emailAll}>Email grades</Button>
           </div>
         </div>
-        <label>
-          <span className="sr-only">Assessment type</span>
-          <select value={type} onChange={(e) => changeFilter(setType)(e.target.value)} className="h-11 rounded-full border border-line-strong bg-sheet px-4 font-medium">
-            <option value="all">All types</option>
-            {allGroups.map(({ name, plural }) => <option key={name} value={name}>{plural}</option>)}
-          </select>
-        </label>
-        <SaveStatus book={book} onReview={showFirstInvalid} />
-        <div className="hidden gap-3 sm:flex lg:ml-auto">
-          <Button icon={Printer} onClick={print}>Print</Button>
-          <Button icon={Mail} onClick={emailAll}>Email grades</Button>
+
+        <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice assessments={assessments} /></div>
+
+        <div className="pt-4">
+          {shown.length === 0 ? (
+            <EmptyState icon={SearchX} title="No matches" text={`No student in this class matches “${search}”.`} />
+          ) : (
+            <GradeTable
+              book={book}
+              students={shown}
+              groups={groups}
+              columns={columns}
+              grid={grid}
+              onEmail={(student) => emailTo([student])}
+            />
+          )}
         </div>
+        <p className="px-4 pt-3 text-ink-soft sm:px-0">A score of 0 may mean the work has not been scored yet.</p>
       </div>
-
-      <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice assessments={assessments} /></div>
-
-      <div className="pt-4">
-        {shown.length === 0 ? (
-          <EmptyState icon={SearchX} title="No matches" text={`No student in this class matches “${search}”.`} />
-        ) : (
-          <GradeTable
-            book={book}
-            students={shown}
-            groups={groups}
-            columns={columns}
-            grid={grid}
-            onEmail={(student) => whenSaved("email grades", () => onEmail([student]))()}
-          />
-        )}
-      </div>
-      <p className="px-4 pt-3 text-ink-soft sm:px-0">A score of 0 may mean the work has not been scored yet.</p>
 
       <Dialog
         open={pendingClear !== null}
@@ -184,13 +224,15 @@ function Gradebook({ section, assessments, students, book, onPrint, onEmail }) {
       >
         <UnsavedList items={book.getUnsaved()} nameOf={nameOf} />
       </Dialog>
+      {recipients && <EmailDialog section={section} details={details} students={recipients} hasZero={hasZero} onClose={() => setRecipients(null)} />}
+      {report && <PrintReport section={section} subjectName={details.subject_name} students={report} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
     </div>
   );
 }
 
-export default function GradesTab({ onPrint, onEmail }) {
-  const { section } = useClass();
+export default function GradesTab() {
+  const { section, details } = useClass();
   const { data, error, isLoading, reload } = useApi(classUrl(section), () => loadGrades(section));
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
@@ -210,5 +252,5 @@ export default function GradesTab({ onPrint, onEmail }) {
       />
     );
   }
-  return <Gradebook key={classUrl(section)} section={section} {...data} onPrint={onPrint} onEmail={onEmail} />;
+  return <Gradebook key={classUrl(section)} section={section} details={details} {...data} />;
 }
