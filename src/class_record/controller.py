@@ -19,14 +19,13 @@ def api_class_record():
 def save_class_record():
     data = request.get_json()
     section = get_owned_section(data)
-    update_class_record(
+    saved = update_class_record(
         *section,
         asmt_title=data.get("asmtId"),
         data=data,
-        percentage=data.get("percentage"),
         student_id=data.get("student_id")
     )
-    return jsonify({"message":"Data successfully saved!"}), 200
+    return jsonify({"message": "Data successfully saved!", **saved}), 200
 
 def _check_recipients(recipients):
     allowed = get_taught_emails(get_current_user_id())

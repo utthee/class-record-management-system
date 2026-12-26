@@ -30,7 +30,7 @@ def test_any_title_works_in_the_class_record(teacher, title):
 
 def test_class_record_without_assessments(teacher):
     assert teacher.get("/api/class_record", query_string=CS101).json == {
-        "class_records": None, "assessments": None, "columns": None,
+        "class_records": None, "assessments": None,
     }
 
 

@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from src.utils.grades import compute_grade, exact_percentage
+from src.utils.grades import average_result, compute_grade, exact_percentage
 
 
 @pytest.fixture(autouse=True)
@@ -111,3 +111,10 @@ def test_unrounded_result_matches_the_original_formula():
         scores = {title: random.randint(0, a["max_score"] * 4) / 4 for title, a in assessments.items()}
         original = sum(scores[t] / a["max_score"] * 100 * a["weight"] for t, a in assessments.items())
         assert float(exact_percentage(scores, assessments)) == pytest.approx(original, abs=1e-9)
+
+
+def test_learning_outcome_average_leaves_out_missing_scores():
+    assessments = {"A": {"max_score": 7}, "B": {"max_score": 50}, "C": {"max_score": 10}}
+    assert average_result({"A": 4.2, "B": None, "C": None}, assessments) == 60  # not 59.999
+    assert average_result({"A": 4.2, "B": 50, "C": 0}, assessments) == Decimal("53.33")
+    assert average_result({"A": None}, assessments) is None

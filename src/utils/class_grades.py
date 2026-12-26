@@ -1,0 +1,88 @@
+"""
+Applies the grade rules in grades.py to the scores in the database.
+In these functions, section is (section_code, subject_code, academic_year, semester).
+"""
+from typing import NamedTuple
+
+from .errors import ApiError
+from .grades import Grade, compute_grade
+
+IN_SECTION = "section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s"
+
+
+class StudentScores(NamedTuple):
+    scores: dict[str, float | None]
+    needs_review: list[str]  # titles of old zeros that may be missing scores
+    grade: Grade
+
+
+def lock_section(cursor, section, exclusive: bool = False):
+    """
+    Lock a class until the transaction ends. Saving scores shares the lock, so many
+    can be saved at once. Changing assessments needs the class for itself.
+    """
+    cursor.execute(
+        f"SELECT 1 AS found FROM section WHERE {IN_SECTION} FOR {'UPDATE' if exclusive else 'SHARE'}",
+        section
+    )
+    if cursor.fetchone() is None:
+        raise ApiError("Section not found.", 404)
+
+
+def lock_student(cursor, section, student_id):
+    """Make a second save for the same student wait until the first one is finished."""
+    cursor.execute(f"SELECT 1 FROM enrolls WHERE {IN_SECTION} AND student_id = %s FOR UPDATE", (*section, student_id))
+    if cursor.fetchone() is None:
+        raise ApiError("Student or assessment not found in this section.", 404)
+
+
+def read_grades(cursor, section, student_id=None) -> dict[str, StudentScores]:
+    """Compute the grade of every student in a class, or of one student."""
+    # A plain cursor returns tuples and a dictionary cursor returns dictionaries
+    def rows(query, params):
+        cursor.execute(query, params)
+        names = [column.name for column in cursor.description]
+        return [row if isinstance(row, dict) else dict(zip(names, row)) for row in cursor.fetchall()]
+
+    assessments = {
+        row["title"]: row
+        for row in rows(f"SELECT title, max_score, weight FROM assessment WHERE {IN_SECTION} ORDER BY date_taken, title", section)
+    }
+    students = {}
+    for row in rows(
+        "SELECT student_id, title, score, needs_review FROM enrolls "
+        "LEFT JOIN takes USING (student_id, section_code, subject_code, academic_year, semester) "
+        f"WHERE {IN_SECTION} AND student_id = COALESCE(%s, student_id) ORDER BY title",
+        (*section, student_id)
+    ):
+        scores, needs_review = students.setdefault(row["student_id"], ({}, []))
+        if row["title"] is not None:
+            scores[row["title"]] = row["score"]
+        if row["needs_review"]:
+            needs_review.append(row["title"])
+
+    return {
+        student: StudentScores(scores, needs_review, compute_grade(scores, assessments))
+        for student, (scores, needs_review) in students.items()
+    }
+
+
+def recalculate(cursor, section, student_id=None) -> dict[str, StudentScores]:
+    """Save the percentage of every student in a class, or of one student."""
+    grades = read_grades(cursor, section, student_id)
+    cursor.executemany(
+        f"UPDATE enrolls SET grade = %s WHERE {IN_SECTION} AND student_id = %s",
+        [(result.grade.percentage, *section, student) for student, result in grades.items()]
+    )
+    return grades
+
+
+def describe(result: StudentScores) -> dict:
+    """The grade as it is sent to the browser. Percentages are text, so 80.00 keeps its zeros."""
+    percentage, gwa, missing = result.grade
+    return {
+        "percentage": None if percentage is None else str(percentage),
+        "gwa": None if gwa is None else str(gwa),
+        "missing": list(missing),
+        "needs_review": result.needs_review,
+    }

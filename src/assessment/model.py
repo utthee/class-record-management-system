@@ -1,3 +1,4 @@
+from ..utils.class_grades import lock_section, recalculate
 from ..database import db_cursor
 from ..utils.errors import ApiError
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation
@@ -51,6 +52,7 @@ def get_assessments(section):
 
 def delete_assessment_db(section, title):
     with db_cursor() as cursor:
+        lock_section(cursor, section, exclusive=True)
         cursor.execute(
             """
                 DELETE FROM assessment
@@ -64,6 +66,7 @@ def delete_assessment_db(section, title):
         )
         if cursor.rowcount == 0:
             raise ApiError('Assessment not found', 404)
+        recalculate(cursor, section)
 
 def _link_learning_outcomes(cursor, section, title, learning_outcome_codes):
     try:
@@ -84,7 +87,6 @@ def _check_lower_max_score(cursor, section, title, max_score):
         """
             SELECT max_score FROM assessment
             WHERE title = %s AND section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s
-            FOR UPDATE
         """,
         (title, *section)
     )
@@ -111,6 +113,7 @@ def add_assessment_db(section, title, date_held, description, max_score, benchma
                       type_val, weight, learning_outcome_codes):
     try:
         with db_cursor() as cursor:
+            lock_section(cursor, section, exclusive=True)
             cursor.execute(
                 """
                     INSERT INTO assessment
@@ -121,6 +124,7 @@ def add_assessment_db(section, title, date_held, description, max_score, benchma
                 (title, description, max_score, type_val, weight, date_held, benchmark, *section)
             )
             _link_learning_outcomes(cursor, section, title, learning_outcome_codes)
+            recalculate(cursor, section)
     except UniqueViolation:
         raise ApiError('This assessment title already exists', 409)
 
@@ -128,6 +132,7 @@ def edit_assessment_db(section, old_title, title, date_held, description, max_sc
                        type_val, weight, learning_outcome_codes):
     try:
         with db_cursor() as cursor:
+            lock_section(cursor, section, exclusive=True)
             _check_lower_max_score(cursor, section, old_title, max_score)
             cursor.execute(
                 """
@@ -154,5 +159,6 @@ def edit_assessment_db(section, old_title, title, date_held, description, max_sc
                 (title, *section)
             )
             _link_learning_outcomes(cursor, section, title, learning_outcome_codes)
+            recalculate(cursor, section)
     except UniqueViolation:
         raise ApiError('This assessment title already exists', 409)

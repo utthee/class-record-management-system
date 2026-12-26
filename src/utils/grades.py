@@ -65,6 +65,19 @@ def find_gwa(percentage: Decimal) -> Decimal:
     return FAILING_GWA
 
 
+def average_result(scores: Mapping, assessments: Mapping) -> Decimal | None:
+    """
+    The average result of one student in some assessments, as used for learning
+    outcomes. Every assessment counts the same, and missing scores are left out.
+    """
+    results = [
+        _exact(scores[title]) / _exact(assessment["max_score"]) * 100
+        for title, assessment in assessments.items()
+        if scores.get(title) is not None
+    ]
+    return round_half_up(sum(results) / len(results)) if results else None
+
+
 def compute_grade(scores: Mapping, assessments: Mapping) -> Grade:
     """
     Compute the grade of one student. `scores` has a score or None per title,

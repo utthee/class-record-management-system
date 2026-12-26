@@ -1,5 +1,6 @@
 import re
 
+from ..utils.class_grades import lock_section
 from ..database import db_cursor, execute_query, FetchMode
 from ..utils.errors import ApiError
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation
@@ -138,6 +139,8 @@ def get_student_by_id(student_id):
 #A new student has no scores yet, so there is no grade to save
 def enroll_by_import(students, section_code, subject_code, a_year, sem):
   with db_cursor() as cursor:
+    # An assessment added at the same moment would miss the new students
+    lock_section(cursor, (section_code, subject_code, a_year, sem))
     cursor.executemany(
       "INSERT INTO enrolls (student_id, section_code, subject_code, academic_year, semester) VALUES (%s, %s, %s, %s, %s)",
       [(student, section_code, subject_code, a_year, sem) for student in students]
