@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from . import admin_bp
-from . import model
+from . import model, programs
 from ..utils.access import for_admins
 
 
@@ -56,3 +56,78 @@ def correct_student():
 @for_admins
 def change_log():
     return jsonify(model.get_log(request.args.get("before", type=int)))
+
+
+# ---- Programs and their outcomes. The code is in the body, because it may contain a slash.
+
+@admin_bp.route("/api/admin/programs", methods=["GET"])
+@for_admins
+def get_programs():
+    return jsonify({"programs": programs.get_programs()})
+
+
+@admin_bp.route("/api/admin/programs", methods=["POST"])
+@for_admins
+def add_program():
+    data = request.get_json()
+    programs.add_program(data.get("code"), data.get("name"), data.get("outcomes"))
+    return jsonify({"success": True}), 201
+
+
+@admin_bp.route("/api/admin/programs", methods=["PUT"])
+@for_admins
+def rename_program():
+    data = request.get_json()
+    programs.rename_program(data.get("code"), data.get("name"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/programs", methods=["DELETE"])
+@for_admins
+def delete_program():
+    programs.delete_program(request.get_json().get("code"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/program_outcomes", methods=["POST"])
+@for_admins
+def add_outcome():
+    data = request.get_json()
+    programs.add_outcome(data.get("program_code"), data)
+    return jsonify({"success": True}), 201
+
+
+@admin_bp.route("/api/admin/program_outcomes/order", methods=["PUT"])
+@for_admins
+def order_outcomes():
+    data = request.get_json()
+    programs.order_outcomes(data.get("program_code"), data.get("ids"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/program_outcomes/<int:outcome_id>", methods=["PUT"])
+@for_admins
+def edit_outcome(outcome_id):
+    programs.edit_outcome(outcome_id, request.get_json())
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/program_outcomes/<int:outcome_id>/status", methods=["PUT"])
+@for_admins
+def set_outcome_active(outcome_id):
+    programs.set_outcome_active(outcome_id, request.get_json().get("is_active"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/program_outcomes/<int:outcome_id>", methods=["DELETE"])
+@for_admins
+def delete_outcome(outcome_id):
+    programs.delete_outcome(outcome_id)
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/program_results", methods=["GET"])
+@for_admins
+def program_results():
+    args = request.args
+    return jsonify(programs.get_program_results(args.get("program"), args.get("academic_year"), args.get("semester")))

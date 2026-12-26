@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from ..database import db_cursor, execute_query, FetchMode
 from ..student.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
@@ -99,39 +101,43 @@ def get_clo(section_code, subject_code, academic_year, semester):
         as_dict=True
     )
 
+def read_outcome_results(cursor, section) -> dict[str, dict[int, Decimal | None]]:
+    """The result of every student per learning outcome that has an assessment."""
+    # A dictionary cursor and a plain one both work
+    cursor.execute(
+        f"SELECT learning_outcome_code, title, max_score FROM assessment_learning_outcome "
+        f"JOIN assessment USING (title, section_code, subject_code, academic_year, semester) WHERE {IN_SECTION} "
+        "ORDER BY learning_outcome_code, title",
+        section
+    )
+    outcomes = {}
+    for row in cursor.fetchall():
+        code, title, max_score = row.values() if isinstance(row, dict) else row
+        outcomes.setdefault(code, {})[title] = {'max_score': max_score}
+    return {
+        student: {code: average_result(result.scores, assessments) for code, assessments in outcomes.items()}
+        for student, result in read_grades(cursor, section).items()
+    }
+
 def get_data_for_achievement(*section):
     """The average result of each student per learning outcome."""
     with db_cursor(as_dict=True) as cursor:
-        cursor.execute(
-            f"SELECT learning_outcome_code, title, max_score FROM assessment_learning_outcome "
-            f"JOIN assessment USING (title, section_code, subject_code, academic_year, semester) WHERE {IN_SECTION} "
-            "ORDER BY learning_outcome_code, title",
-            section
-        )
-        outcomes = {}
-        for row in cursor.fetchall():
-            outcomes.setdefault(row['learning_outcome_code'], {})[row['title']] = row
-
         cursor.execute(
             "SELECT student_id, first_name, last_name FROM students "
             f"JOIN enrolls USING (student_id) WHERE {IN_SECTION} ORDER BY last_name, first_name, student_id",
             section
         )
         students = cursor.fetchall()
-        grades = read_grades(cursor, section)
-
-    def average(student_id, assessments):
-        result = average_result(grades[student_id].scores, assessments)
-        return None if result is None else float(result)
+        results = read_outcome_results(cursor, section)
 
     return [
         {
             **student,
             'total_students': len(students),
             'clo_info': [
-                {'learning_outcome_code': code, 'average_normalized': average(student['student_id'], assessments)}
-                for code, assessments in outcomes.items()
+                {'learning_outcome_code': code, 'average_normalized': None if result is None else float(result)}
+                for code, result in results[student['student_id']].items()
             ]
         }
-        for student in students if student['student_id'] in grades
+        for student in students if student['student_id'] in results
     ]

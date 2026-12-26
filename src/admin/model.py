@@ -74,7 +74,7 @@ def warn_without_admin():
 
 # ---- For the Admin area
 
-def _lock_admins(cursor) -> list[int]:
+def lock_admins(cursor) -> list[int]:
     """
     Lock every active admin until the change is saved, so two admins can't remove each
     other at the same moment. The signed-in admin is checked again after the wait.
@@ -129,7 +129,7 @@ def add_teacher(email, faculty_id, department) -> dict:
     details = _read_details(faculty_id, department)
     try:
         with db_cursor(as_dict=True) as cursor:
-            _lock_admins(cursor)
+            lock_admins(cursor)
             user = add_user(cursor, email)
             return _public(update_user(cursor, user, "add_teacher", {"status": "active", **details}))
     except UniqueViolation as e:
@@ -140,7 +140,7 @@ def add_teacher(email, faculty_id, department) -> dict:
 
 def change_status(user_id: int, status) -> dict:
     with db_cursor(as_dict=True) as cursor:
-        admins = _lock_admins(cursor)
+        admins = lock_admins(cursor)
         user = _lock_user(cursor, user_id)
         if user["id"] == g.user["id"]:
             raise ApiError("You can't change the status of your own account.", 403)
@@ -156,7 +156,7 @@ def change_role(user_id: int, role) -> dict:
     if role not in ("teacher", "admin"):
         raise ApiError("Choose teacher or admin.")
     with db_cursor(as_dict=True) as cursor:
-        admins = _lock_admins(cursor)
+        admins = lock_admins(cursor)
         user = _lock_user(cursor, user_id)
         if user["id"] == g.user["id"]:
             raise ApiError("You can't change your own role.", 403)
@@ -171,7 +171,7 @@ def change_details(user_id: int, faculty_id, department) -> dict:
     details = _read_details(faculty_id, department)
     try:
         with db_cursor(as_dict=True) as cursor:
-            _lock_admins(cursor)
+            lock_admins(cursor)
             return _public(update_user(cursor, _lock_user(cursor, user_id), "change_details", details))
     except UniqueViolation:
         raise ApiError("Another teacher already has this Faculty ID.", 409)
@@ -202,7 +202,7 @@ def get_shared_students(search: str) -> dict:
 def correct_shared_student(student_id, data: dict, confirm_email):
     details = clean_details(data)
     with db_cursor(as_dict=True) as cursor:
-        _lock_admins(cursor)
+        lock_admins(cursor)
         cursor.execute("SELECT * FROM students WHERE student_id = %s FOR UPDATE", (student_id,))
         student = cursor.fetchone()
         if student is None:
