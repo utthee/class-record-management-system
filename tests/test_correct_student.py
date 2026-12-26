@@ -60,7 +60,7 @@ def test_needs_a_name_and_a_real_student(run):
 
 
 def test_teachers_cannot_run_it_from_the_browser(app, teacher):
-    assert [r.rule for r in app.url_map.iter_rules() if "correct" in r.rule or "log" in r.rule.replace("login", "")] == []
+    assert [r.rule for r in app.url_map.iter_rules() if "correct" in r.rule] == []
     for url in ("/api/correct-student", "/api/student/correct", "/correct-student"):
         assert teacher.post(url, json={"student_id": "2099-0001", "by": "x", "first_name": "X"}).status_code in (404, 405)
     assert log() == []

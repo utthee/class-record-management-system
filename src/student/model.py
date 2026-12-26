@@ -7,7 +7,7 @@ from ..utils.errors import ApiError
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation
 
 #Rows of enrolls together with the section they belong to
-_ENROLLED_SECTIONS = """
+ENROLLED_SECTIONS = """
     enrolls e JOIN section s
     ON s.section_code = e.section_code
     AND s.subject_code = e.subject_code
@@ -20,7 +20,7 @@ def get_section_students(user_id, sec_code, subject_code, a_year, sem):
   return execute_query(
     f"""
     SELECT st.*, EXISTS (
-      SELECT 1 FROM {_ENROLLED_SECTIONS}
+      SELECT 1 FROM {ENROLLED_SECTIONS}
       WHERE e.student_id = st.student_id AND s.user_id <> %s
     ) AS is_shared
     FROM students st JOIN enrolls e
@@ -68,7 +68,7 @@ def get_taught_emails(user_id):
   rows = execute_query(
     f"""
     SELECT DISTINCT lower(st.email)
-    FROM {_ENROLLED_SECTIONS} JOIN students st ON st.student_id = e.student_id
+    FROM {ENROLLED_SECTIONS} JOIN students st ON st.student_id = e.student_id
     WHERE s.user_id = %s
     """,
     params=(user_id,),
@@ -126,7 +126,7 @@ def edit_student(user_id, original_id, details):
     # The lock keeps another teacher from adding the student during the edit
     cursor.execute("SELECT 1 FROM students WHERE student_id = %s FOR UPDATE", (original_id,))
     cursor.execute(
-      f"SELECT DISTINCT s.user_id FROM {_ENROLLED_SECTIONS} WHERE e.student_id = %s",
+      f"SELECT DISTINCT s.user_id FROM {ENROLLED_SECTIONS} WHERE e.student_id = %s",
       (original_id,)
     )
     teachers = {row[0] for row in cursor.fetchall()}
@@ -137,6 +137,11 @@ def edit_student(user_id, original_id, details):
         "This student is also in another teacher's class, so you can't change their details. "
         "Ask the person who maintains this system to correct them.", 403
       )
+    # The teacher knows about their own change, so an older notice is not needed
+    cursor.execute(
+      "UPDATE students SET email_changed_at = NULL WHERE student_id = %s AND email <> %s",
+      (original_id, details["email"])
+    )
     update_details(cursor, original_id, details)
 
 def get_student_by_id(student_id):

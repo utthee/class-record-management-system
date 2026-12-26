@@ -15,7 +15,7 @@ def get_class_record(*section):
             return {'class_records': None, 'assessments': None}
 
         cursor.execute(
-            "SELECT student_id, first_name, last_name, email FROM students "
+            "SELECT student_id, first_name, last_name, email, email_changed_at FROM students "
             f"JOIN enrolls USING (student_id) WHERE {IN_SECTION} "
             "ORDER BY last_name, first_name, student_id",
             section

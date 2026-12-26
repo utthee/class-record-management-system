@@ -18,12 +18,14 @@ def start_server() -> Flask:
     from .student import std_bp
     from .auth import auth_bp
     from .class_record import cls_rcd_bp
+    from .admin import admin_bp
 
     server.register_blueprint(asmt_bp)
     server.register_blueprint(sec_bp)
     server.register_blueprint(std_bp)
     server.register_blueprint(auth_bp)
     server.register_blueprint(cls_rcd_bp)
+    server.register_blueprint(admin_bp)
 
     from .admin.commands import import_teachers, make_admin
     from .admin.model import warn_without_admin

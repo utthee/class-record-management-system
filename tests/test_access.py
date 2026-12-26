@@ -9,11 +9,11 @@ def test_every_api_route_needs_a_login(app, anonymous):
     for rule in app.url_map.iter_rules():
         if not rule.rule.startswith("/api/") or rule.rule.startswith("/api/auth/"):
             continue
-        url = rule.rule.replace("<", "").replace(">", "")
+        url = rule.rule.replace("<int:user_id>", "1").replace("<", "").replace(">", "")
         for method in rule.methods - {"HEAD", "OPTIONS"}:
             assert anonymous.open(url, method=method, json={}).status_code == 401, f"{method} {url}"
             checked += 1
-    assert checked >= 18
+    assert checked >= 31
 
 
 def test_login_signed_with_another_key_is_rejected(anonymous):
