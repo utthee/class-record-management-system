@@ -356,26 +356,35 @@ export default function ClassRecordsTab({
 
   const onCellBlur = async (cellData) => {
     const asmtId = cellData.cell.colId;
+    // Clicking out of a read-only cell also triggers a blur
+    if (readOnlyColumns.includes(asmtId)) return;
+
     const asmtScore = data[cellData.cell.row][asmtId]
     const percentage = data[cellData.cell.row].percentage
     const student_id = data[cellData.cell.row].student_id
-    fetch("/api/v2/class_record", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        academic_year,
-        semester,
-        section_code,
-        subject_code,
-        asmtId,
-        asmtScore,
-        percentage,
-        student_id
-      }),
-    }).then(async (response) => {
-        const resp_data = await response.json();
-        setRefreshKey(prev => prev + 1);
-    });
+    try {
+      const response = await fetch("/api/v2/class_record", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          academic_year,
+          semester,
+          section_code,
+          subject_code,
+          asmtId,
+          asmtScore,
+          percentage,
+          student_id
+        }),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message);
+      }
+      setRefreshKey(prev => prev + 1);
+    } catch (err) {
+      alert(`The score for ${student_id} was not saved: ${err.message}`);
+    }
   }
 
   useEffect(() => {
@@ -390,6 +399,8 @@ export default function ClassRecordsTab({
       .then((data) => {
         if (data.assessments === null) setNoAssessments(true);
         if (data.class_records === null) setNoStudents(true);
+        if (!data.columns || !data.class_records) return;
+
         const mappedColumns = data.columns.map((col) => {
           if (col.key === "email") {
             return {

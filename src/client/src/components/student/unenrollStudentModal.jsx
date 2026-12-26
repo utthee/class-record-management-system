@@ -34,7 +34,7 @@ export default function UnenrollStudentModal({
         onSuccess(student.student_id);
         onClose();
       } else {
-        console.error("Unenroll failed:", data.error);
+        alert(`Unenroll failed: ${data.error}`);
       }
     } catch (err) {
       console.error("Error:", err);
