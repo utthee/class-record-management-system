@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
+import { Check, CircleQuestionMark, LoaderCircle, TriangleAlert } from "lucide-react";
 import { memo, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { cn } from "../../lib/cn";
 import { parseScore } from "../../lib/grades";
@@ -57,7 +57,7 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
       tabIndex={isActive && !isEditing ? 0 : -1}
       aria-selected={isActive || isInRange}
       aria-invalid={isBad || undefined}
-      aria-label={isEditing ? undefined : `${label}: ${cell.text || "not scored"}${STATUS_LABELS[status] ? `, ${STATUS_LABELS[status]}. ${message}` : ""}`}
+      aria-label={isEditing ? undefined : `${label}: ${cell.text || "not scored"}${cell.isOldZero ? ", old zero to review" : ""}${STATUS_LABELS[status] ? `, ${STATUS_LABELS[status]}. ${message}` : ""}`}
       className={cn(
         "relative h-13 scroll-mt-28 scroll-ml-34 border-b border-line p-0 outline-none select-none sm:scroll-ml-56 lg:scroll-mr-46",
         isGroupEnd ? "border-r border-r-line-strong/50" : "border-r",
@@ -84,9 +84,11 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
           className={cn(
             "tabular flex h-full items-center justify-end px-4 text-lg",
             isBad ? "font-semibold text-bad" : cell.text === "" ? "text-ink-soft" : "font-medium",
+            cell.isOldZero && "text-warn",
           )}
         >
           {StatusIcon && <StatusIcon size={16} aria-hidden="true" className={cn("absolute left-2", STATUS_ICONS[status].className)} />}
+          {cell.isOldZero && <CircleQuestionMark size={16} aria-hidden="true" className="absolute left-2 text-warn" />}
           {cell.text || "–"}
         </span>
       )}

@@ -27,6 +27,13 @@ def save_class_record():
     )
     return jsonify({"message": "Data successfully saved!", **saved}), 200
 
+@cls_rcd_bp.route("/api/class_record/review_zeros", methods=["POST"])
+def review_old_zeros():
+    data = request.get_json()
+    section = get_owned_section(data)
+    reviewed = review_zeros(*section, answer=data.get("answer"), items=data.get("items"))
+    return jsonify({"reviewed": reviewed}), 200
+
 def _check_recipients(recipients):
     allowed = get_taught_emails(get_current_user_id())
     for address in recipients:

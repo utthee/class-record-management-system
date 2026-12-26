@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { cn } from "../../lib/cn";
 
 const control = (error) =>
@@ -60,9 +60,14 @@ export function SelectField({ label, hint, error, className, options, onChange, 
   );
 }
 
+/** Why a form could not be sent. Long forms scroll to it. */
 export function FormError({ message }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (message) ref.current.scrollIntoView({ block: "nearest" });
+  }, [message]);
   return (
-    <div role="alert">
+    <div ref={ref} role="alert">
       {message && <p className="rounded-xl bg-bad-tint px-4 py-3 font-semibold text-bad">{message}</p>}
     </div>
   );

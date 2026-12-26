@@ -18,6 +18,7 @@ export class ScoreBook {
   #limit;
   #saved = new Map(); // student id -> { [title]: score }, null when not scored
   #grades = new Map(); // student id -> { percentage, gwa, isIncomplete }
+  #oldZeros = new Map(); // student id -> titles of zeros that may be missing scores
   #edits = new Map(); // cell key -> { studentId, title, text, value, status, message }
   #busy = new Map(); // student id -> title being saved
   #unsure = new Set(); // failed cells: the server may still have stored them
@@ -46,7 +47,7 @@ export class ScoreBook {
   /**
    * { text, status, message } where status is idle, waiting, saving, saved,
    * failed or invalid. "check" is a stored score that is out of range, which can
-   * happen with old records or after lowering the highest score.
+   * happen with old records. isOldZero marks a 0 that may be a missing score.
    */
   getCell(studentId, title) {
     const key = keyOf(studentId, title);
@@ -58,6 +59,7 @@ export class ScoreBook {
         text,
         status: edit?.status ?? (problem ? "check" : "idle"),
         message: edit?.message ?? problem ?? "",
+        isOldZero: !edit && this.#isOldZero(studentId, title),
       });
     }
     return this.#cellViews.get(key);
@@ -76,6 +78,11 @@ export class ScoreBook {
   }
 
   getSummary = () => this.#summary;
+
+  /** Zeros from before missing scores could be saved: [{ studentId, title }] */
+  getOldZeros() {
+    return [...this.#oldZeros].flatMap(([studentId, titles]) => titles.map((title) => ({ studentId, title })));
+  }
 
   /** Every score that is not safely stored: [{ studentId, title, status, message }] */
   getUnsaved() {
@@ -101,9 +108,14 @@ export class ScoreBook {
    * Returns a function that puts back and saves the scores from before.
    */
   setScores(changes) {
-    const before = changes.map(({ studentId, title }) => ({ studentId, title, text: this.#lastGoodText(studentId, title) }));
+    const before = changes.map(({ studentId, title }) => ({
+      studentId,
+      title,
+      text: this.#lastGoodText(studentId, title),
+      isOldZero: this.#isOldZero(studentId, title),
+    }));
     const apply = (list) => {
-      for (const { studentId, title, text } of list) this.#stage(studentId, title, text);
+      for (const { studentId, title, text, isOldZero } of list) this.#stage(studentId, title, text, isOldZero);
       this.#publish();
       this.#pump();
     };
@@ -122,7 +134,12 @@ export class ScoreBook {
     }
   }
 
-  #setGrade(studentId, { percentage, gwa, missing }) {
+  #isOldZero(studentId, title) {
+    return this.#oldZeros.get(studentId).includes(title);
+  }
+
+  #setGrade(studentId, { percentage, gwa, missing, needs_review }) {
+    this.#oldZeros.set(studentId, needs_review);
     this.#grades.set(studentId, { percentage, gwa, isIncomplete: missing.length > 0 });
   }
 
@@ -132,7 +149,7 @@ export class ScoreBook {
     return isGood ? edit.text : toText(this.#saved.get(studentId)[title]);
   }
 
-  #stage(studentId, title, text) {
+  #stage(studentId, title, text, isOldZero = false) {
     const key = keyOf(studentId, title);
     const { value, error } = parseScore(text, this.#assessments[title].max_score);
     if (error) {
@@ -143,7 +160,7 @@ export class ScoreBook {
     const isSame = value === this.#saved.get(studentId)[title];
     const isBeingSaved = this.#busy.get(studentId) === title;
     if (isSame && !isBeingSaved && !this.#unsure.has(key)) this.#deleteEdit(key, studentId);
-    else this.#setEdit(key, { studentId, title, text: toText(value), value, status: "waiting" });
+    else this.#setEdit(key, { studentId, title, text: toText(value), value, isOldZero, status: "waiting" });
   }
 
   #setEdit(key, edit) {
@@ -168,7 +185,7 @@ export class ScoreBook {
   }
 
   async #send(key, waiting) {
-    const { studentId, title, value } = waiting;
+    const { studentId, title, value, isOldZero } = waiting;
     const edit = { ...waiting, status: "saving" };
     this.#edits.set(key, edit);
     this.#cellViews.delete(key);
@@ -177,7 +194,13 @@ export class ScoreBook {
 
     let error = null;
     try {
-      const saved = await this.#save({ student_id: studentId, asmtId: title, asmtScore: value });
+      const saved = await this.#save({
+        student_id: studentId,
+        asmtId: title,
+        asmtScore: value,
+        // Undo puts an old zero back in the review
+        ...(isOldZero && value === 0 && { needs_review: true }),
+      });
       this.#saved.get(studentId)[title] = saved.score;
       this.#setGrade(studentId, saved);
       this.#unsure.delete(key);

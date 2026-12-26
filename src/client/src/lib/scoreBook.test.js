@@ -10,6 +10,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 const gradeOf = ({ Quiz, Final }) => ({
   percentage: `Quiz ${Quiz}, Final ${Final}`,
   gwa: "1.00",
+  needs_review: [],
   missing: Object.entries({ Quiz, Final }).filter(([, score]) => score === null).map(([title]) => title),
 });
 
@@ -23,7 +24,7 @@ function setup({ students = ["A"], scores = { Quiz: 25, Final: 50 }, limit } = {
     limit,
     save: (payload) =>
       new Promise((resolve, reject) => {
-        assert.deepEqual(Object.keys(payload), ["student_id", "asmtId", "asmtScore"], "only the score is sent");
+        assert.ok(!("percentage" in payload), "Flask computes the percentage");
         requests.push({
           ...payload,
           ok: async () => {
@@ -77,7 +78,7 @@ test("waiting scores of the same student are sent one at a time", async () => {
 test("invalid scores are kept, flagged and never sent or counted", async () => {
   const { book, requests, showsStoredGrade } = setup();
   book.setScore("A", "Quiz", "60");
-  assert.deepEqual(book.getCell("A", "Quiz"), { text: "60", status: "invalid", message: "Highest score is 50" });
+  assert.deepEqual(book.getCell("A", "Quiz"), { text: "60", status: "invalid", message: "Highest score is 50", isOldZero: false });
   assert.equal(requests.length, 0);
   showsStoredGrade("A");
 
@@ -176,7 +177,30 @@ test("the leave warning counts typing", () => {
 
 test("a stored score that is out of range is pointed out, not changed", () => {
   const { book, requests } = setup({ scores: { Quiz: 60, Final: 50 } });
-  assert.deepEqual(book.getCell("A", "Quiz"), { text: "60", status: "check", message: "Highest score is 50" });
+  assert.deepEqual(book.getCell("A", "Quiz"), { text: "60", status: "check", message: "Highest score is 50", isOldZero: false });
   assert.deepEqual(book.getUnsaved(), []);
   assert.equal(requests.length, 0);
+});
+
+test("an old zero leaves the review when it changes, and undo brings it back", async () => {
+  const row = { student_id: "A", Quiz: 0, Final: 50, percentage: "30.00", gwa: "5.00", missing: [], needs_review: ["Quiz"] };
+  const sent = [];
+  const book = new ScoreBook({
+    rows: [row],
+    assessments: ASSESSMENTS,
+    save: async (payload) => {
+      sent.push(payload);
+      return { ...row, score: payload.asmtScore, needs_review: payload.needs_review ? ["Quiz"] : [] };
+    },
+  });
+  assert.deepEqual(book.getOldZeros(), [{ studentId: "A", title: "Quiz" }]);
+  assert.equal(book.getCell("A", "Quiz").isOldZero, true);
+
+  const undo = book.setScores([{ studentId: "A", title: "Quiz", text: "" }]);
+  await tick();
+  assert.deepEqual(book.getOldZeros(), []);
+  undo();
+  await tick();
+  assert.deepEqual(sent.map(({ asmtScore, needs_review }) => [asmtScore, needs_review]), [[null, undefined], [0, true]]);
+  assert.deepEqual(book.getOldZeros(), [{ studentId: "A", title: "Quiz" }]);
 });

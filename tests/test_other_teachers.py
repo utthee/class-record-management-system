@@ -39,6 +39,9 @@ CLASS_ROUTES = [
     ("POST", "/api/import/student", "file"),
     ("POST", "/api/unenroll", {"student_id": "2099-0001"}),
     ("PUT", "/api/v2/class_record", SCORE),
+    ("POST", "/api/class_record/review_zeros", {
+        "answer": "missing", "items": [{"student_id": "2099-0001", "title": "Midterm Exam"}],
+    }),
     ("POST", "/api/section/assessments/add", assessment("Added")),
     ("PUT", "/api/section/assessments/edit", assessment("Renamed", old_title="Midterm Exam")),
     ("DELETE", "/api/section/assessments/delete", {"title": "Midterm Exam"}),

@@ -46,12 +46,45 @@ def update_class_record(*section, asmt_title: str, data: dict, student_id: str) 
         if assessment is None:
             raise ApiError("Student or assessment not found in this section.", 404)
 
+        score = read_score(data, max_score=assessment[0])
+        # Undoing a change to an old zero puts it back in the review
+        needs_review = score == 0 and data.get("needs_review") is True
         cursor.execute(
-            f"UPDATE takes SET score = %s, needs_review = false WHERE {IN_SECTION} AND student_id = %s AND title = %s",
-            (read_score(data, max_score=assessment[0]), *section, student_id, asmt_title)
+            f"UPDATE takes SET score = %s, needs_review = %s WHERE {IN_SECTION} AND student_id = %s AND title = %s",
+            (score, needs_review, *section, student_id, asmt_title)
         )
         result = recalculate(cursor, section, student_id)[student_id]
     return {"score": result.scores[asmt_title], **describe(result)}
+
+def review_zeros(*section, answer: str, items: list[dict]) -> int:
+    """
+    Record what the teacher decided about old zeros: "keep" makes them real zeros
+    and "missing" empties them. Returns how many were still waiting for a review.
+    """
+    if answer not in ("keep", "missing"):
+        raise ApiError("Choose to keep the zeros or mark them as missing.")
+    if not isinstance(items, list) or not items or not all(
+        isinstance(item, dict) and isinstance(item.get("student_id"), str) and isinstance(item.get("title"), str)
+        for item in items
+    ):
+        raise ApiError("Choose at least one score.")
+
+    students = sorted({item["student_id"] for item in items})
+    reviewed = 0
+    with db_cursor() as cursor:
+        lock_section(cursor, section)
+        for student_id in students:  # always in the same order, so two reviews can't block each other
+            lock_student(cursor, section, student_id)
+        for item in items:
+            cursor.execute(
+                f"UPDATE takes SET score = %s, needs_review = false WHERE {IN_SECTION} "
+                "AND student_id = %s AND title = %s AND needs_review",
+                (0 if answer == "keep" else None, *section, item["student_id"], item["title"])
+            )
+            reviewed += cursor.rowcount
+        for student_id in students:
+            recalculate(cursor, section, student_id)
+    return reviewed
 
 def get_clo(section_code, subject_code, academic_year, semester):
     return execute_query(

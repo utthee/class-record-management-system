@@ -1,5 +1,5 @@
-import { EllipsisVertical, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { CircleQuestionMark, EllipsisVertical, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
@@ -25,6 +25,7 @@ import LeaveGuard from "./LeaveGuard";
 import OutcomesView from "./OutcomesView";
 import PrintDialog from "./PrintDialog";
 import PrintReport from "./PrintReport";
+import ReviewZerosDialog from "./ReviewZerosDialog";
 import SaveStatus from "./SaveStatus";
 import UnsavedList from "./UnsavedList";
 import { useGridSelection } from "./useGridSelection";
@@ -53,12 +54,14 @@ const VIEWS = [
   { id: "outcomes", label: "Learning outcomes" },
 ];
 
-function Gradebook({ section, details, assessments, students, book }) {
+function Gradebook({ section, details, assessments, students, book, reload }) {
   const { user } = useSession();
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
   const [report, setReport] = useState(null);
   const [printWarnings, setPrintWarnings] = useState(null);
+  const [zerosToReview, setZerosToReview] = useState(null);
+  const oldZeroCount = useSyncExternalStore(book.subscribe, () => book.getOldZeros().length);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [pendingClear, setPendingClear] = useState(null);
@@ -123,8 +126,15 @@ function Gradebook({ section, details, assessments, students, book }) {
     else action();
   };
 
-  const warningsFor = (list) =>
-    gradeWarnings({ assessments, incomplete: list.filter(({ student_id }) => book.getRow(student_id).isIncomplete).length });
+  const warningsFor = (list) => {
+    const ids = new Set(list.map(({ student_id }) => student_id));
+    return gradeWarnings({
+      assessments,
+      incomplete: [...ids].filter((id) => book.getRow(id).isIncomplete).length,
+      oldZeros: book.getOldZeros().filter(({ studentId }) => ids.has(studentId)).length,
+    });
+  };
+  const reviewZeros = whenSaved("review old zeros", () => setZerosToReview(book.getOldZeros()));
 
   const openReport = async () => {
     setPrintWarnings(null);
@@ -188,6 +198,18 @@ function Gradebook({ section, details, assessments, students, book }) {
         </div>
 
         <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice assessments={assessments} /></div>
+        {oldZeroCount > 0 && (
+          <div className="px-4 pt-4 sm:px-0">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-warn-tint px-4 py-3 text-warn">
+              <CircleQuestionMark size={22} aria-hidden="true" className="shrink-0" />
+              <p className="min-w-56 flex-1">
+                <strong className="font-semibold">{oldZeroCount} old {oldZeroCount === 1 ? "zero" : "zeros"} to review.</strong>{" "}
+                {oldZeroCount === 1 ? "It" : "They"} may be missing scores. Until you decide, {oldZeroCount === 1 ? "it counts" : "they count"} as 0.
+              </p>
+              <Button onClick={reviewZeros}>Review</Button>
+            </div>
+          </div>
+        )}
 
         <div className="pt-4">
           {shown.length === 0 ? (
@@ -236,6 +258,17 @@ function Gradebook({ section, details, assessments, students, book }) {
         <UnsavedList items={book.getUnsaved()} nameOf={nameOf} />
       </Dialog>
       {recipients && <EmailDialog section={section} details={details} students={recipients} warnings={warningsFor(recipients)} onClose={() => setRecipients(null)} />}
+      {zerosToReview && (
+        <ReviewZerosDialog
+          section={section}
+          items={zerosToReview}
+          nameOf={nameOf}
+          onClose={(hasChanged) => {
+            setZerosToReview(null);
+            if (hasChanged) reload();
+          }}
+        />
+      )}
       {printWarnings && <PrintDialog warnings={printWarnings} onPrint={openReport} onClose={() => setPrintWarnings(null)} />}
       {report && <PrintReport section={section} subjectName={details.subject_name} students={report} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
@@ -264,5 +297,5 @@ export default function GradesTab() {
       />
     );
   }
-  return <Gradebook key={classUrl(section)} section={section} details={details} {...data} />;
+  return <Gradebook key={classUrl(section)} section={section} details={details} {...data} reload={reload} />;
 }
