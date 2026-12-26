@@ -1,5 +1,6 @@
 import { useEffect, useState} from "react";
 import { useParams } from 'react-router-dom';
+import { useClasses } from "../context/classesContext";
 import { useTitle } from "../context/TitleContext";
 import { useNavigate } from "react-router-dom";
 import './SectionForm.css'
@@ -7,6 +8,7 @@ import './SectionForm.css'
 export default function SectionForm() {
   const navigate = useNavigate();
   const { setTitle } = useTitle();
+  const { reload: reloadSidebar } = useClasses();
   const { action, academic_year, semester, section_code, subject_code } = useParams();
 
   //Variables for storing form's values
@@ -94,6 +96,7 @@ export default function SectionForm() {
         setDialogMessage(data.message);
         setShowDialog(true);
         if (response.status === 201) {
+          reloadSidebar();
           setTimeout(() => navigate("/dashboard"), 2000);
         }
       })
@@ -120,6 +123,7 @@ export default function SectionForm() {
         setDialogMessage(data.message);
         setShowDialog(true);
         if (response.status === 200) {
+          reloadSidebar();
           setTimeout(() => navigate("/dashboard"), 2000);
         }
       })

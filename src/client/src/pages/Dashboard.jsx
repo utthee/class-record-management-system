@@ -1,4 +1,5 @@
 import { use, useEffect, useState } from "react";
+import { useClasses } from "../context/classesContext";
 import { useTitle } from "../context/TitleContext";
 
 import SubjectCard from "../components/dashboard/SubjectCard.jsx";
@@ -30,10 +31,11 @@ function Dashboard() {
   const [ statusText, setStatusText ] = useState('');
 
   const { setTitle } = useTitle();
+  const { reload: reloadSidebar } = useClasses();
 
   // Fetch API Route
   useEffect(() => {
-    setTitle("MCS | Dashboard");
+    setTitle("Home");
     fetchSections();
     fetch("/api/section/academic_years")
       .then(response => response.json())
@@ -85,6 +87,7 @@ function Dashboard() {
       const data = await response.json();
 
       await fetchSections();
+      reloadSidebar();
 
       setSectionToBeDuplicated(null);
       setDupModalOpen(false);

@@ -1,0 +1,147 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-1);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-size: var(--text-body);
+  text-decoration: none;
+}
+
+.link svg {
+  flex-shrink: 0;
+}
+
+.link:hover {
+  background: var(--color-hover);
+}
+
+.link.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.link:focus-visible,
+.termName:focus-visible {
+  outline-offset: -3px;
+}
+
+.collapsed .link {
+  justify-content: center;
+  padding: 0;
+}
+
+/* Long class lists scroll here, so Home and Profile stay in view */
+.classes {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.heading {
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.termName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.termName::-webkit-details-marker {
+  display: none;
+}
+
+.termName:hover {
+  background: var(--color-hover);
+}
+
+.termName svg {
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+
+.term[open] > .termName svg {
+  transform: rotate(90deg);
+}
+
+.count {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.term ul {
+  list-style: none;
+}
+
+.term .link {
+  padding-left: 40px;
+}
+
+.classText {
+  min-width: 0;
+}
+
+.classCode,
+.className {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.classCode {
+  font-weight: 600;
+}
+
+.className {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.note {
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+}
+
+.retry {
+  min-height: var(--touch-target);
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.bottom {
+  margin-top: auto;
+  padding-top: var(--space-1);
+}

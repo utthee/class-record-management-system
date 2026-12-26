@@ -1,13 +1,12 @@
 import { useState, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import Navbar from "./components/navbar";
-import Sidebar from "./components/sidebar";
+import AppShell from "./components/layout/AppShell";
+import ClassesProvider from "./context/ClassesProvider";
 import { checkAuth } from "./utils/auth";
 import "./App.css";
 import 'react-datasheet-grid/dist/style.css'
 
 function App() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -28,23 +27,17 @@ function App() {
     verify();
   }, [location.pathname, navigate]);
 
-  const hideUI = location.pathname === "/login";
-  const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
+  if (location.pathname === "/login") return <Outlet />;
+
+  // Wait for the login check, so pages do not request data without a login
+  if (!authenticated) return <p className="app-loading" role="status">Loading…</p>;
 
   return (
-    <div className={`app ${hideUI ? "hide-ui" : ""}`}>
-      {!hideUI && authenticated && (
-        <>
-          <Sidebar isOpen={sidebarOpen} />
-          <Navbar toggleSidebar={toggleSidebar} />
-        </>
-      )}
-      <div className="main-content">
-        <main className="page">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+    <ClassesProvider>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </ClassesProvider>
   );
 }
 
