@@ -1,36 +1,19 @@
 import click
 from flask.cli import with_appcontext
 
-from ..database import FetchMode, db_cursor, execute_query
-from ..utils.class_grades import IN_SECTION, lock_section, read_grades, recalculate
-
-
-def all_sections() -> list[tuple]:
-    return execute_query(
-        "SELECT section_code, subject_code, academic_year, semester FROM section "
-        "ORDER BY academic_year DESC, semester DESC, subject_code, section_code",
-        fetch=FetchMode.ALL
-    )
-
-
-def stored_grades(cursor, section) -> dict[str, float | None]:
-    cursor.execute(f"SELECT student_id, grade FROM enrolls WHERE {IN_SECTION}", section)
-    return dict(cursor.fetchall())
-
-
-def is_outdated(stored, percentage) -> bool:
-    if stored is None or percentage is None:
-        return stored is not None or percentage is not None
-    return stored != float(percentage)
+from config import DATABASE
+from ..database import db_cursor
+from ..utils.class_grades import all_sections, is_outdated, lock_section, read_grades, recalculate, stored_grades
 
 
 @click.command("recalculate-grades")
 @with_appcontext
 def recalculate_grades():
     """Update stored percentages that do not match the saved scores."""
+    click.echo(f"Database: {DATABASE}")
     total = 0
-    sections = all_sections()
     with db_cursor() as cursor:
+        sections = all_sections(cursor)
         for section in sections:
             stored = stored_grades(cursor, section)
             grades = read_grades(cursor, section)

@@ -86,3 +86,25 @@ def describe(result: StudentScores) -> dict:
         "missing": list(missing),
         "needs_review": result.needs_review,
     }
+
+
+# ---- For the commands
+
+def all_sections(cursor) -> list[tuple]:
+    cursor.execute(
+        "SELECT section_code, subject_code, academic_year, semester FROM section "
+        "ORDER BY academic_year DESC, semester DESC, subject_code, section_code"
+    )
+    return cursor.fetchall()
+
+
+def stored_grades(cursor, section) -> dict[str, float | None]:
+    cursor.execute(f"SELECT student_id, grade FROM enrolls WHERE {IN_SECTION}", section)
+    return dict(cursor.fetchall())
+
+
+def is_outdated(stored, percentage) -> bool:
+    """Whether a stored percentage does not match the computed one."""
+    if stored is None or percentage is None:
+        return stored is not None or percentage is not None
+    return stored != float(percentage)

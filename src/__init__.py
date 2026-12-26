@@ -26,8 +26,10 @@ def start_server() -> Flask:
     server.register_blueprint(cls_rcd_bp)
 
     from .class_record.commands import recalculate_grades
+    from .class_record.report import grade_report
     from .student.commands import correct_student
     server.cli.add_command(correct_student)
     server.cli.add_command(recalculate_grades)
+    server.cli.add_command(grade_report)
 
     return server

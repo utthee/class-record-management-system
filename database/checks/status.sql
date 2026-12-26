@@ -1,0 +1,24 @@
+-- Shows which migrations were run and counts the data. Changes nothing.
+-- Run it before and after a restore or a migration, and compare the results.
+
+SELECT
+    (SELECT count(*) = 5 FROM information_schema.key_column_usage
+        WHERE table_schema = 'public' AND constraint_name = 'enrolls_pkey') AS "001 done",
+    to_regclass('public.login_session') IS NOT NULL AS "002 done",
+    to_regclass('public.student_change_log') IS NOT NULL AS "003 done",
+    EXISTS (SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'takes' AND column_name = 'needs_review') AS "004 done";
+
+SELECT
+    (SELECT count(*) FROM public.users) AS users,
+    (SELECT count(*) FROM public.section) AS classes,
+    (SELECT count(*) FROM public.students) AS students,
+    (SELECT count(*) FROM public.enrolls) AS enrolled,
+    (SELECT count(*) FROM public.assessment) AS assessments,
+    (SELECT count(*) FROM public.takes) AS scores;
+
+SELECT
+    round(sum(score)::numeric, 2) AS "total of all scores",
+    count(*) FILTER (WHERE score = 0) AS zeros,
+    count(*) FILTER (WHERE score IS NULL) AS missing
+FROM public.takes;

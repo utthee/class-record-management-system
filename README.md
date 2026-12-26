@@ -39,9 +39,7 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
    If you already have a database, back it up first, then run the new files in `database/migrations` in order.
    Each one can be undone with the file of the same name in `database/rollbacks`.
 
-   ```bash
-   pg_dump -U postgres -d mcs -Fc -f mcs_backup.dump
-   ```
+   Follow the checklist in [docs/moving-to-the-real-database.md](docs/moving-to-the-real-database.md).
 
 2. Copy `.env.example` to `.env` and fill it in. Only the accounts in `TEACHER_EMAILS` can log in.
 
@@ -62,6 +60,14 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
    ```
 
 Emails go to a test inbox until you set `EMAIL_TEST_MODE=false` in `.env`.
+
+### Grade rules
+
+Flask computes every percentage and GWA. All the rules are in `src/utils/grades.py`: missing scores, rounding,
+weights and the GWA cutoffs. After changing a rule, update `tests/test_grades.py` and run `flask recalculate-grades`.
+
+* `flask grade-report` compares every grade before and after the new rules. It never changes data.
+* `flask recalculate-grades` updates stored percentages. It shows what will change and asks first.
 
 ### Correcting a shared student
 
