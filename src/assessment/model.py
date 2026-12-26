@@ -1,186 +1,128 @@
-from ..database import get_connection, release_connection
-from psycopg2.extras import RealDictCursor
+from ..database import db_cursor
+from ..utils.errors import ApiError
+from psycopg2.errors import UniqueViolation
 
-def get_assessments(section_code, academic_year, semester, subject_code):
-    try:
-        db = get_connection()
-        cursor = db.cursor(cursor_factory=RealDictCursor)
-        
-        params = [section_code, academic_year, semester, subject_code]
-        
-        lo_query = """
-            SELECT code, description
-            FROM learning_outcome
-            WHERE section_code = %s
-              AND academic_year = %s
-              AND semester = %s
-              AND subject_code = %s
-            ORDER BY code
-        """
-        cursor.execute(lo_query, params)
+# In these functions, section is (section_code, subject_code, academic_year, semester)
+
+def get_assessments(section):
+    with db_cursor(as_dict=True) as cursor:
+        cursor.execute(
+            """
+                SELECT code, description
+                FROM learning_outcome
+                WHERE section_code = %s
+                  AND subject_code = %s
+                  AND academic_year = %s
+                  AND semester = %s
+                ORDER BY code
+            """,
+            section
+        )
         learning_outcomes = cursor.fetchall()
 
-        query = """
-            SELECT 
-                a.*,
-                ARRAY_AGG(DISTINCT alo.learning_outcome_code) 
-                    FILTER (WHERE alo.learning_outcome_code IS NOT NULL) as linked_outcomes
-            FROM assessment a
-            LEFT JOIN assessment_learning_outcome alo 
-                ON a.title = alo.title 
-                AND a.section_code = alo.section_code 
-                AND a.academic_year = alo.academic_year 
-                AND a.semester = alo.semester
-                AND a.subject_code = alo.subject_code
-            WHERE a.section_code = %s
-              AND a.academic_year = %s
-              AND a.semester = %s
-              AND a.subject_code = %s
-            GROUP BY a.title, a.section_code, a.academic_year, a.semester, a.subject_code 
-            ORDER BY a.date_taken DESC
-        """
-        cursor.execute(query, params)
+        cursor.execute(
+            """
+                SELECT
+                    a.*,
+                    ARRAY_AGG(DISTINCT alo.learning_outcome_code)
+                        FILTER (WHERE alo.learning_outcome_code IS NOT NULL) as linked_outcomes
+                FROM assessment a
+                LEFT JOIN assessment_learning_outcome alo
+                    ON a.title = alo.title
+                    AND a.section_code = alo.section_code
+                    AND a.academic_year = alo.academic_year
+                    AND a.semester = alo.semester
+                    AND a.subject_code = alo.subject_code
+                WHERE a.section_code = %s
+                  AND a.subject_code = %s
+                  AND a.academic_year = %s
+                  AND a.semester = %s
+                GROUP BY a.title, a.section_code, a.academic_year, a.semester, a.subject_code
+                ORDER BY a.date_taken DESC
+            """,
+            section
+        )
         assessments = cursor.fetchall()
-        
-        return {
-            'assessments': assessments,
-            'learning_outcomes': learning_outcomes
-        }
-    except Exception as e:
-        print(f"Error: {e}")
-        raise
-    finally:
-        cursor.close()
-        release_connection(db)
 
-def delete_assessment_db(title, section_code, academic_year, semester, subject_code):
-    try:
-        db = get_connection()
-        cursor = db.cursor()
-        
-        query = """
-            DELETE FROM assessment
-            WHERE title = %s 
-            AND section_code = %s 
-            AND academic_year = %s
-            AND semester = %s
-            AND subject_code = %s
-        """
-        
-        cursor.execute(query, (title, section_code, academic_year, semester, subject_code))
-        db.commit()
-        
-        deleted_rows = cursor.rowcount
-        
-        return deleted_rows > 0
-    except Exception as e:
-        print(f"Error deleting assessment: {e}")
-        db.rollback()
-        raise
-    finally:
-        cursor.close()
-        release_connection(db)
+    return {
+        'assessments': assessments,
+        'learning_outcomes': learning_outcomes
+    }
 
-def add_assessment_db(title, date_held, description, max_score, benchmark, type_val, 
-                       weight, section_code, academic_year, semester, subject_code):
-    try:
-        db = get_connection()
-        cursor = db.cursor()
-        
-        query = """
-            INSERT INTO assessment 
-            (title, description, max_score, type, weight, section_code, 
-             academic_year, semester, subject_code, date_taken, benchmark)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """
-        
-        cursor.execute(query, (title, description, max_score, type_val, weight, 
-                              section_code, academic_year, semester, subject_code, 
-                              date_held, benchmark))
-        db.commit()
-        
-        return True
-    except Exception as e:
-        print(f"Error adding assessment: {e}")
-        db.rollback()
-        raise
-    finally:
-        cursor.close()
-        release_connection(db)
-
-def add_assessment_learning_outcomes(title, section_code, academic_year, 
-                                     semester, subject_code, learning_outcome_codes):
-    try:
-        db = get_connection()
-        cursor = db.cursor()
-        
-        for outcome_code in learning_outcome_codes:
-            query = """
-                INSERT INTO assessment_learning_outcome 
-                (title, section_code, academic_year, semester, subject_code, learning_outcome_code)
-                VALUES (%s, %s, %s, %s, %s, %s)
+def delete_assessment_db(section, title):
+    with db_cursor() as cursor:
+        cursor.execute(
             """
-            
-            cursor.execute(query, (title, section_code, academic_year, semester, 
-                                  subject_code, outcome_code))
-        
-        db.commit()
-        return True
-    except Exception as e:
-        print(f"Error adding assessment learning outcomes: {e}")
-        db.rollback()
-        raise
-    finally:
-        cursor.close()
-        release_connection(db)
+                DELETE FROM assessment
+                WHERE title = %s
+                AND section_code = %s
+                AND subject_code = %s
+                AND academic_year = %s
+                AND semester = %s
+            """,
+            (title, *section)
+        )
+        if cursor.rowcount == 0:
+            raise ApiError('Assessment not found', 404)
 
-def edit_assessment_db(old_title, new_title, date_held, description, max_score, benchmark, 
-                     type_val, weight, section_code, academic_year, semester, 
-                     subject_code, learning_outcome_codes):
+def _link_learning_outcomes(cursor, section, title, learning_outcome_codes):
+    cursor.executemany(
+        """
+            INSERT INTO assessment_learning_outcome
+            (title, section_code, subject_code, academic_year, semester, learning_outcome_code)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """,
+        [(title, *section, code) for code in learning_outcome_codes]
+    )
+
+def add_assessment_db(section, title, date_held, description, max_score, benchmark,
+                      type_val, weight, learning_outcome_codes):
     try:
-        db = get_connection()
-        cursor = db.cursor()
-        
-        query = """
-            UPDATE assessment 
-            SET title = %s, description = %s, max_score = %s, type = %s, 
-                weight = %s, date_taken = %s, benchmark = %s
-            WHERE title = %s 
-            AND section_code = %s 
-            AND academic_year = %s
-            AND semester = %s
-            AND subject_code = %s
-        """
-        
-        cursor.execute(query, (new_title, description, max_score, type_val, weight, 
-                              date_held, benchmark, old_title, section_code, academic_year, 
-                              semester, subject_code))
-        
-        delete_query = """
-            DELETE FROM assessment_learning_outcome
-            WHERE title = %s 
-            AND section_code = %s 
-            AND academic_year = %s
-            AND semester = %s
-            AND subject_code = %s
-        """
-        cursor.execute(delete_query, (new_title, section_code, academic_year, semester, subject_code))
-        
-        for outcome_code in learning_outcome_codes:
-            insert_query = """
-                INSERT INTO assessment_learning_outcome 
-                (title, section_code, academic_year, semester, subject_code, learning_outcome_code)
-                VALUES (%s, %s, %s, %s, %s, %s)
-            """
-            cursor.execute(insert_query, (new_title, section_code, academic_year, semester, 
-                                         subject_code, outcome_code))
-        
-        db.commit()
-        return True
-    except Exception as e:
-        print(f"Error updating assessment: {e}")
-        db.rollback()
-        raise
-    finally:
-        cursor.close()
-        release_connection(db)
+        with db_cursor() as cursor:
+            cursor.execute(
+                """
+                    INSERT INTO assessment
+                    (title, description, max_score, type, weight, date_taken, benchmark,
+                     section_code, subject_code, academic_year, semester)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (title, description, max_score, type_val, weight, date_held, benchmark, *section)
+            )
+            _link_learning_outcomes(cursor, section, title, learning_outcome_codes)
+    except UniqueViolation:
+        raise ApiError('This assessment title already exists', 409)
+
+def edit_assessment_db(section, old_title, title, date_held, description, max_score, benchmark,
+                       type_val, weight, learning_outcome_codes):
+    try:
+        with db_cursor() as cursor:
+            cursor.execute(
+                """
+                    UPDATE assessment
+                    SET title = %s, description = %s, max_score = %s, type = %s,
+                        weight = %s, date_taken = %s, benchmark = %s
+                    WHERE title = %s
+                    AND section_code = %s
+                    AND subject_code = %s
+                    AND academic_year = %s
+                    AND semester = %s
+                """,
+                (title, description, max_score, type_val, weight, date_held, benchmark, old_title, *section)
+            )
+            if cursor.rowcount == 0:
+                raise ApiError('Assessment not found', 404)
+
+            cursor.execute(
+                """
+                    DELETE FROM assessment_learning_outcome
+                    WHERE title = %s
+                    AND section_code = %s
+                    AND subject_code = %s
+                    AND academic_year = %s
+                    AND semester = %s
+                """,
+                (title, *section)
+            )
+            _link_learning_outcomes(cursor, section, title, learning_outcome_codes)
+    except UniqueViolation:
+        raise ApiError('This assessment title already exists', 409)

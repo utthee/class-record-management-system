@@ -1,108 +1,62 @@
-from flask import Flask, jsonify, request
+from flask import jsonify, request
 from . import asmt_bp
 from .model import *
 
+from src.utils.access import get_owned_section
+from src.utils.errors import ApiError
+
+def _read_assessment(data) -> dict:
+    """Read and clean the assessment fields shared by the add and edit forms."""
+    required = ('title', 'date_held', 'description', 'max_score', 'benchmark', 'type', 'weight')
+    if any(data.get(field) in (None, '') for field in required):
+        raise ApiError('Missing required fields')
+
+    try:
+        benchmark = float(data['benchmark'])
+        weight = float(data['weight'])
+    except (TypeError, ValueError):
+        raise ApiError('Benchmark and weight must be numbers')
+
+    return {
+        'title': data['title'].title().strip(),
+        'date_held': data['date_held'],
+        'description': data['description'].capitalize().strip(),
+        'max_score': data['max_score'],
+        'benchmark': benchmark,
+        'type_val': data['type'].title().strip(),
+        'weight': weight,
+        'learning_outcome_codes': data.get('selectedOutcomes', [])
+    }
+
 @asmt_bp.route("/api/section/assessments", methods=['GET'])
 def assessment():
-    try:
-        section_code = request.args.get('section_code')
-        academic_year = request.args.get('academic_year')
-        semester = request.args.get('semester')
-        subject_code = request.args.get('subject_code')
-        
-        if semester:
-            semester = int(semester)
-        
-        result = get_assessments(section_code, academic_year, semester, subject_code)
-        
-        for assessment in result['assessments']:
-            if assessment.get('date_taken'):
-                assessment['date_taken'] = assessment['date_taken'].isoformat()
-        
-        return jsonify(result), 200
-    except Exception as e:
-        print(f"Error in route: {e}")
-        return jsonify({'message': str(e)}), 500
+    section = get_owned_section(request.args)
+    result = get_assessments(section)
+
+    for assessment in result['assessments']:
+        if assessment.get('date_taken'):
+            assessment['date_taken'] = assessment['date_taken'].isoformat()
+
+    return jsonify(result), 200
 
 @asmt_bp.route("/api/section/assessments/add", methods=['POST'])
 def add_assessment():
-    try:
-        data = request.get_json()
-        title = data.get('title').title().strip()
-        date_held = data.get('date_held')
-        description = data.get('description').capitalize().strip()
-        max_score = data.get('max_score')
-        benchmark = float(data.get('benchmark'))
-        assessment_type = data.get('type').title().strip()
-        weight = float(data.get('weight'))
-        section_code = data.get('section_code')
-        academic_year = data.get('academic_year')
-        semester = data.get('semester')
-        subject_code = data.get('subject_code')
-        selected_outcomes = data.get('selectedOutcomes', [])
-        
-        result = add_assessment_db(title, date_held, description, max_score, 
-                                   benchmark, assessment_type, weight, 
-                                   section_code, academic_year, semester, subject_code)
-        
-        if result and selected_outcomes:
-            add_assessment_learning_outcomes(title, section_code, academic_year, 
-                                            semester, subject_code, selected_outcomes)
-        
-        return jsonify({'message': 'Assessment added successfully'}), 200
-    except Exception as e:
-        print(f"Error in add assessment route: {e}")
-        return jsonify({'message': str(e)}), 500
+    data = request.get_json()
+    section = get_owned_section(data)
+    add_assessment_db(section, **_read_assessment(data))
+    return jsonify({'message': 'Assessment added successfully'}), 200
 
 @asmt_bp.route("/api/section/assessments/edit", methods=['PUT'])
 def edit_assessment():
-    try:
-        data = request.get_json()
-        old_title = data.get('old_title').title().strip()
-        new_title = data.get('title').title().strip()
-        date_held = data.get('date_held')
-        description = data.get('description').capitalize().strip()
-        max_score = data.get('max_score')
-        benchmark = float(data.get('benchmark'))
-        assessment_type = data.get('type').title().strip()
-        weight = data.get('weight')
-        section_code = data.get('section_code')
-        academic_year = data.get('academic_year')
-        semester = data.get('semester')
-        subject_code = data.get('subject_code')
-        selected_outcomes = data.get('selectedOutcomes', [])
-        
-        result = edit_assessment_db(old_title, new_title, date_held, description, max_score, 
-                                  benchmark, assessment_type, weight, section_code, 
-                                  academic_year, semester, subject_code, selected_outcomes)
-        
-        if result:
-            return jsonify({'message': 'Assessment updated successfully'}), 200
-        else:
-            return jsonify({'message': 'Assessment not found'}), 404
-    except Exception as e:
-        print(f"Error in edit assessment route: {e}")
-        return jsonify({'message': str(e)}), 500
+    data = request.get_json()
+    section = get_owned_section(data)
+    # Use the saved title as it is, so older titles that are not in title case still match
+    edit_assessment_db(section, data.get('old_title'), **_read_assessment(data))
+    return jsonify({'message': 'Assessment updated successfully'}), 200
 
 @asmt_bp.route("/api/section/assessments/delete", methods=['DELETE'])
 def delete_assessment():
-    try:
-        data = request.get_json()
-        title = data.get('title')
-        section_code = data.get('section_code')
-        academic_year = data.get('academic_year')
-        semester = data.get('semester')
-        subject_code = data.get('subject_code')
-        
-        if not all([title, section_code, academic_year, semester, subject_code]):
-            return jsonify({'message': 'Missing required fields'}), 400
-        
-        result = delete_assessment_db(title, section_code, academic_year, semester, subject_code)
-        
-        if result:
-            return jsonify({'message': 'Assessment deleted successfully'}), 200
-        else:
-            return jsonify({'message': 'Assessment not found'}), 404
-    except Exception as e:
-        print(f"Error in delete route: {e}")
-        return jsonify({'message': str(e)}), 500
+    data = request.get_json()
+    section = get_owned_section(data)
+    delete_assessment_db(section, data.get('title'))
+    return jsonify({'message': 'Assessment deleted successfully'}), 200
