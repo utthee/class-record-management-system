@@ -1,0 +1,88 @@
+import { useState } from "react";
+import { api } from "../../api/client";
+import { ErrorState, Skeleton } from "../../components/ui/States";
+import { SEMESTERS, termLabel } from "../../lib/classes";
+import { cn } from "../../lib/cn";
+import { useApi } from "../../lib/useApi";
+import ResultList from "../outcomes/ResultList";
+
+const cellText = (result) => {
+  if (result === "hidden") return "Too few students";
+  return result ? `${result.attainment}%` : "Not enough data";
+};
+const term = (item) => termLabel({ academic_year: item.academic_year, semester: SEMESTERS[item.semester - 1] });
+
+/** Totals over the classes of all teachers. Flask sends no names, IDs or scores of students. */
+export default function ProgramResults({ code }) {
+  const [chosen, setChosen] = useState("");
+  const { data, error, isLoading, reload } = useApi(`admin/results/${code}/${chosen}`, () => {
+    const [academic_year, semester] = chosen.split("/");
+    return api.get("/api/admin/program_results", chosen ? { program: code, academic_year, semester } : { program: code });
+  });
+  const [terms, setTerms] = useState([]);
+  if (data && data.terms.length !== terms.length) setTerms(data.terms); // keep the list while another term loads
+
+  const cell = "tabular border-t border-line px-4 py-3 text-right whitespace-nowrap";
+  const name = "sticky left-0 z-[1] min-w-44 border-r border-line px-4 py-3 text-left sm:min-w-56";
+  return (
+    <section className="mt-12">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-xl font-bold">Results</h3>
+        {terms.length > 0 && (
+          <label>
+            <span className="sr-only">Term</span>
+            <select value={chosen} onChange={(e) => setChosen(e.target.value)} className="h-11 max-w-full rounded-full border border-line-strong bg-sheet px-4 font-medium">
+              <option value="">All terms</option>
+              {terms.map((item) => <option key={term(item)} value={`${item.academic_year}/${item.semester}`}>{term(item)}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {error && <ErrorState message={error.message} onRetry={reload} />}
+      {isLoading && <Skeleton className="mt-5 h-64" label="Loading results" />}
+      {data && (
+        <>
+          <div className="mt-5">
+            <ResultList
+              outcomes={data.outcomes}
+              target={data.target}
+              note={({ is_partial }) => is_partial && "Small classes are left out, so nobody can be recognized."}
+            />
+          </div>
+          {data.classes.length === 0 ? (
+            <p className="mt-6 text-ink-soft">No class is linked to these outcomes yet. Teachers link them in their own classes.</p>
+          ) : (
+            <div tabIndex={0} role="region" aria-label="Results per class" className="mt-8 overflow-x-auto rounded-2xl border border-line">
+              <table className="w-full border-separate border-spacing-0">
+                <caption className="sr-only">Share of students who reached {data.target}% per class and outcome</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={cn(name, "bg-ground font-bold")}>Class</th>
+                    {data.outcomes.map((outcome) => <th key={outcome.id} scope="col" className="bg-ground px-4 py-3 text-right font-bold whitespace-nowrap">{outcome.code}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.classes.map((item) => (
+                    <tr key={[item.academic_year, item.semester, item.section_code, item.subject_code].join("/")}>
+                      <th scope="row" className={cn(name, "border-t bg-sheet font-normal")}>
+                        <span className="block font-semibold">{item.subject_code} {item.section_code}</span>
+                        <span className="block text-sm text-ink-soft">{term(item)}</span>
+                      </th>
+                      {data.outcomes.map(({ id }) => (
+                        <td key={id} className={cn(cell, typeof item.results[id]?.attainment === "string" ? "font-semibold" : "text-ink-soft")}>{cellText(item.results[id])}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="mt-4 max-w-prose text-ink-soft">
+            Each number is the share of students of {code} with a result who reached {data.target}%. Classes with fewer than {data.smallest_group} results
+            show “Too few students”. Names and scores are never shown here.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

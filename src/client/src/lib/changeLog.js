@@ -8,6 +8,14 @@ const TITLES = {
   change_role: "Changed the role of",
   change_details: "Changed the details of",
   correct_student: "Corrected student",
+  add_program: "Added program",
+  rename_program: "Renamed program",
+  delete_program: "Deleted program",
+  add_outcome: "Added outcome",
+  edit_outcome: "Changed outcome",
+  set_outcome_active: "Changed the status of outcome",
+  delete_outcome: "Deleted outcome",
+  order_outcomes: "Changed the order of the outcomes of",
 };
 
 const FIELDS = {
@@ -21,10 +29,17 @@ const FIELDS = {
   year_level: "Year level",
   program_code: "Program",
   email: "Email",
+  program_name: "Name",
+  outcomes: "Outcomes",
+  outcome_code: "Code",
+  description: "Description",
+  is_active: "Status",
+  order: "Order",
 };
 
 const show = (value) => {
   if (value === null || value === "") return "empty";
+  if (typeof value === "boolean") return value ? "active" : "not active";
   return value === "inactive" ? "deactivated" : String(value);
 };
 

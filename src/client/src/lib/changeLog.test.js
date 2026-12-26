@@ -23,3 +23,8 @@ test("says when a command was used, and shows unknown names as they are", () => 
   assert.equal(who, "Yusuf, with a command on the computer account LEGION");
   assert.deepEqual(changes, [{ field: "Year level", from: "1", to: "2" }]);
 });
+
+test("shows if an outcome is active", () => {
+  const entry = { action: "set_outcome_active", target: "BSCS PO1", changed_by: "ada@example.com", computer_user: null, changes: { is_active: [true, false] } };
+  assert.deepEqual(describeEntry(entry).changes, [{ field: "Status", from: "active", to: "not active" }]);
+});

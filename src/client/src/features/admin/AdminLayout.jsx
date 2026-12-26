@@ -8,6 +8,7 @@ import { cn } from "../../lib/cn";
 const TABS = [
   { to: "/admin/teachers", label: "Teachers" },
   { to: "/admin/students", label: "Shared students" },
+  { to: "/admin/programs", label: "Programs" },
   { to: "/admin/log", label: "Change log" },
 ];
 
@@ -32,7 +33,7 @@ export default function AdminLayout() {
                 to={to}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex h-14 items-center justify-center rounded-t-xl px-1 text-center leading-tight font-semibold hover:bg-ground focus-visible:-outline-offset-3 sm:px-6 sm:text-lg",
+                    "relative flex h-14 items-center justify-center rounded-t-xl px-1 text-center text-sm leading-tight font-semibold hover:bg-ground focus-visible:-outline-offset-3 sm:px-6 sm:text-lg",
                     isActive ? "text-maroon after:absolute after:inset-x-1 after:bottom-0 after:h-1 after:rounded-t-full after:bg-maroon sm:after:inset-x-5" : "text-ink-soft",
                   )
                 }

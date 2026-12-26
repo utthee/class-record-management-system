@@ -48,7 +48,7 @@ const ACTIONS = {
   },
   makeAdmin: {
     title: (name) => `Make ${name} an admin?`,
-    text: "Admins can manage teachers, correct shared students, and see the change log. They can't see the classes or scores of other teachers.",
+    text: "Admins can manage teachers and programs, correct shared students, and see the change log. They only see totals of other teachers' classes, never names or scores.",
     button: "Make admin",
     done: "is an admin now",
     change: ["role", { role: "admin" }],

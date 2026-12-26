@@ -1,0 +1,79 @@
+import { ChevronRight, GraduationCap, Plus } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { api } from "../../api/client";
+import Button from "../../components/ui/Button";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { count } from "../../lib/programOutcomes";
+import { useApi } from "../../lib/useApi";
+import ProgramDialog from "./ProgramDialog";
+
+const heading = "border-b-2 border-maroon pb-2 text-2xl font-bold text-maroon";
+const programUrl = (code) => `/admin/programs/${encodeURIComponent(code)}`;
+
+export default function ProgramsTab() {
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(null); // the code of a program that needs setup, or "" for a new one
+  const { data, error, isLoading, reload } = useApi("admin/programs", async () => (await api.get("/api/admin/programs")).programs);
+
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (isLoading) return <div className="space-y-3"><Skeleton count={5} className="h-14" label="Loading programs" /></div>;
+
+  const needSetup = data.filter((program) => program.needs_setup);
+  const ready = data.filter((program) => !program.needs_setup);
+  return (
+    <>
+      {needSetup.length > 0 && (
+        <section className="mb-10">
+          <h2 className={heading}>Needs setup <span className="text-lg font-semibold text-ink-soft">{needSetup.length}</span></h2>
+          <p className="mt-3 max-w-2xl text-ink-soft">Students use these programs, but they have no active outcome yet. Their classes, scores and grades keep working.</p>
+          <ul className="mt-1 divide-y divide-line">
+            {needSetup.map(({ code, name, student_count }) => (
+              <li key={code} className="flex items-center gap-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-lg font-semibold">{code}</p>
+                  <p className="text-ink-soft">{count(student_count, "student")}</p>
+                </div>
+                <Button icon={Plus} aria-label={`Add outcomes to ${code}`} onClick={() => (name === null ? setAdding(code) : navigate(programUrl(code)))}>Add outcomes</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <h2 className={heading}>Programs <span className="text-lg font-semibold text-ink-soft">{ready.length}</span></h2>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-xl text-ink-soft">Open a program to change its outcomes or see its results.</p>
+          <Button variant="primary" icon={Plus} onClick={() => setAdding("")}>Add program</Button>
+        </div>
+        {ready.length === 0 && <EmptyState icon={GraduationCap} title="No programs yet" text="Add a program together with its first outcome." as="h3" />}
+        <ul className="mt-3 divide-y divide-line">
+          {ready.map(({ code, name, outcomes, student_count }) => (
+            <li key={code}>
+              <Link to={programUrl(code)} className="flex items-center gap-4 rounded-xl py-3 hover:bg-ground sm:px-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-semibold break-words">{code}, {name}</span>
+                  <span className="block text-ink-soft">{count(outcomes.filter(({ is_active }) => is_active).length, "active outcome")}, {count(student_count, "student")}</span>
+                </span>
+                <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-ink-soft" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {adding !== null && (
+        <ProgramDialog
+          code={adding}
+          onClose={() => setAdding(null)}
+          onSaved={(code) => {
+            toast.success("Program added");
+            navigate(programUrl(code));
+          }}
+        />
+      )}
+    </>
+  );
+}

@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AdminLayout from "../features/admin/AdminLayout";
 import LogTab from "../features/admin/LogTab";
+import ProgramPage from "../features/admin/ProgramPage";
+import ProgramsTab from "../features/admin/ProgramsTab";
 import SharedStudentsTab from "../features/admin/SharedStudentsTab";
 import TeachersTab from "../features/admin/TeachersTab";
 import ClassFormPage from "../features/classroom/ClassFormPage";
@@ -11,6 +13,7 @@ import PeopleTab from "../features/classroom/PeopleTab";
 import GradesTab from "../features/grades/GradesTab";
 import HomePage from "../features/home/HomePage";
 import LoginPage from "../features/login/LoginPage";
+import OutcomesTab from "../features/outcomes/OutcomesTab";
 import ProfilePage from "../features/profile/ProfilePage";
 import App from "./App";
 import { CrashPage, NotFoundPage } from "./ErrorPages";
@@ -32,6 +35,8 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="teachers" replace /> },
           { path: "teachers", element: <TeachersTab /> },
           { path: "students", element: <SharedStudentsTab /> },
+          { path: "programs", element: <ProgramsTab /> },
+          { path: "programs/:code", element: <ProgramPage /> },
           { path: "log", element: <LogTab /> },
         ],
       },
@@ -46,6 +51,7 @@ export const router = createBrowserRouter([
           { path: "classwork", element: <ClassworkTab /> },
           { path: "people", element: <PeopleTab /> },
           { path: "grades", element: <GradesTab /> },
+          { path: "outcomes", element: <OutcomesTab /> },
         ],
       },
       { path: "section/add/*", element: <Navigate to="/classes/new" replace /> },
