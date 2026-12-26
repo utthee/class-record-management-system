@@ -8,7 +8,10 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 * [Main features](#main-features)
 * [Roles](#roles)
 * [Grading rules](#grading-rules)
+* [Outcome rules](#outcome-rules)
 * [Install and run](#install-and-run)
+* [Back up and restore](#back-up-and-restore)
+* [Test](#test)
 * [For developers](#for-developers)
 
 ## Main features
@@ -17,11 +20,12 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 * **Students.** Add students by ID or import a CSV file. Students who are not in the system yet are created on the way.
 * **Classwork.** Add exams, quizzes, projects and other assessments, each with a highest score and a weight.
 * **Grades.** Type scores in a grid like a spreadsheet, with paste, fill and undo. Every score is saved right away.
-* **Reports.** Print a report of grades, or email students their own grade.
+* **Grading scale.** Each class shows which percentage gives which final grade. Teachers can change it for their own classes.
+* **Reports.** Print a report of grades, or email students their own grade. Both show the grading scale.
 * **Learning outcomes.** See how many students reached each learning outcome (LO) of a class.
 * **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
-* **Admin area.** Approve teachers, manage programs, import the official student list, review new students, merge
-  duplicates and read the change log.
+* **Admin area.** Approve teachers, manage programs, students, school years and the school grading scale, and read the
+  change log.
 
 It works on computers, tablets and phones, and with a keyboard.
 
@@ -34,15 +38,15 @@ People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone ne
 | Manage their own classes, students, scores and grades | Yes | Yes |
 | Create students who are not in the system yet, for their own classes | Yes | Yes |
 | Link the LOs of their own classes to POs | Yes | Yes |
-| Open the classes, scores or grades of another teacher | No | No |
+| Change the grading scale of their own classes, if admins allow it | Yes | Yes |
 | Approve, decline, deactivate and add teachers, and change roles | No | Yes |
 | Correct students who are in the classes of several teachers | No | Yes |
 | Review students that teachers added, merge duplicates and import the official student list | No | Yes |
 | Add and remove school years | No | Yes |
-| Change the grading scale of their own classes, if admins allow it | Yes | Yes |
 | Change the school default scale, and turn custom scales on or off | No | Yes |
 | Manage programs and their POs, and see totals per program | No | Yes |
 | Read the change log | No | Yes |
+| Open the classes, scores or grades of another teacher | No | No, only totals per program |
 
 Nobody can change their own role or status. Flask checks every rule, not only the screens.
 
@@ -73,6 +77,8 @@ first:
 * The grades from 1.00 to 5.00 are fixed. Each lowest percentage must be below the one of the better grade, so there is no
   gap or overlap.
 * If an admin turns custom scales off, teachers can't change a scale anymore. Existing scales and grades stay.
+
+## Outcome rules
 
 **Learning outcomes.** A student's result for an LO is the average of the assessments linked to it. Each one counts the
 same, and missing scores are left out. A class has one target, 60% at first. An LO can have its own target instead. Targets
@@ -216,13 +222,58 @@ one is missing. A year that any class uses, even a deleted one, can't be removed
 | Google says the origin is not allowed | Check the four addresses in step 5. A change can take a few minutes. |
 | "Waiting for approval" after you sign in | Do step 7 with the email you signed in with. |
 | The page is empty or "Not Found" | Build the screens again, see step 3. |
-| A class can't be saved because the term may not be open | Add the school year, see above. |
+| A class can't be saved because the term is not open yet | An admin adds the school year, see above. |
 
-## For developers
+## Back up and restore
 
-### Tests
+A backup is one file with everything in the database: accounts, classes, students, scores and settings. It has private
+student data, so keep it outside the project folder and never put it on GitHub. Your `.env` is not in it, so keep a copy of
+that file in a safe place too.
 
-The backend tests use their own database, which is wiped on every run. Emails are blocked.
+Each command asks for the password of `postgres`. On Windows, run the `$env:Path` line from
+[step 4](#4-create-the-database) first.
+
+### Back up
+
+You can do this while the app is running. Use a new file name every time, for example with the date:
+
+```bash
+pg_dump -h localhost -U postgres -Fc -f "$HOME/mcs-2026-12-27.dump" mcs
+```
+
+### Restore
+
+These steps put the backup beside the current database first, so nothing is lost if the file is damaged.
+
+1. Stop the app with Ctrl+C.
+2. Restore the backup into a new database:
+
+   ```bash
+   createdb -h localhost -U postgres mcs_restored
+   pg_restore -h localhost -U postgres --exit-on-error --no-owner -d mcs_restored "$HOME/mcs-2026-12-27.dump"
+   ```
+
+   If this shows an error, stop here. The app still has its current database.
+3. Swap the two databases:
+
+   ```bash
+   psql -h localhost -U postgres -d postgres -c "ALTER DATABASE mcs RENAME TO mcs_old" -c "ALTER DATABASE mcs_restored RENAME TO mcs"
+   ```
+
+4. If the backup is from an older version of the app, [update the database](#update-an-existing-database).
+5. Run `flask run` and check your classes. Everything that was saved after the backup is now only in `mcs_old`. When you are
+   sure that you don't need it, delete it with `dropdb -h localhost -U postgres mcs_old`.
+
+**On a new computer,** follow [Install and run](#install-and-run), but in step 4 only run the first command. Then restore the
+backup into it, and skip step 7. Use the same or a newer version of PostgreSQL:
+
+```bash
+pg_restore -h localhost -U postgres --exit-on-error --no-owner -d mcs "$HOME/mcs-2026-12-27.dump"
+```
+
+## Test
+
+The backend tests use their own database, which is wiped on every run. They never touch `mcs`, and emails are blocked.
 
 ```bash
 pip install pytest
@@ -232,16 +283,30 @@ npm test --prefix src/client
 npm run lint --prefix src/client
 ```
 
+The `createdb` line is only needed the first time.
+
+## For developers
+
+### Change the screens
+
 While you change the screens, run `npm run dev --prefix src/client` next to `flask run`. It shows changes right away.
 
 ### Update an existing database
 
-Back up the database, then run the files in `database/migrations` that you don't have yet, in order.
-`database/checks/status.sql` shows which ones are done. Each one can be undone with the file of the same name in
-`database/rollbacks`. A database made from `schema.sql` already has all of them.
+[Back up the database](#back-up) and stop the app. This shows which updates are done:
 
-The checklists [for the new grade rules](docs/moving-to-the-real-database.md) and [for roles](docs/releasing-roles.md)
-describe two earlier updates step by step.
+```bash
+psql -h localhost -U postgres -d mcs -f database/checks/status.sql
+```
+
+Run the files in `database/migrations` that are missing, one by one and in order, for example:
+
+```bash
+psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/012_grading_scales.sql
+```
+
+Then build the screens again, see step 3. Each one can be undone with the file of the same name in
+`database/rollbacks`. A database made from `schema.sql` already has all of them.
 
 ### Where the rules are
 
@@ -256,8 +321,8 @@ describe two earlier updates step by step.
 * **New students:** `src/student/new_students.py` has the checks for IDs, emails, programs and possible duplicates. A
   teacher only ever sees the name and ID of a student who is not in their class. Reviewing, importing the official list
   and merging are in `src/admin/students.py`.
-* **Change log:** admin actions, created or corrected students, and deleted or restored classes, are in the `change_log`
-  table. Nobody can edit it.
+* **Change log:** admin actions, changed grading scales, created or corrected students, and deleted or restored classes, are
+  in the `change_log` table. Nobody can edit it.
 
 To try POs with sample data, run `database/sample_program_outcomes.sql` on a database that is not named `mcs`.
 
