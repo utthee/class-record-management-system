@@ -193,7 +193,8 @@ CREATE TABLE public.section (
     subject_name character varying(128) NOT NULL,
     academic_year character varying(9) NOT NULL,
     semester integer NOT NULL,
-    user_id integer NOT NULL
+    user_id integer NOT NULL,
+    deleted_at timestamp with time zone
 );
 
 --
@@ -589,6 +590,14 @@ CREATE TABLE public.learning_outcome_link (
         FOREIGN KEY (program_outcome_id) REFERENCES public.program_outcome(id) ON DELETE RESTRICT
 );
 CREATE INDEX learning_outcome_link_program_outcome_idx ON public.learning_outcome_link (program_outcome_id);
+
+-- Codes of deleted program outcomes, in capitals. They are never used again in the same program.
+CREATE TABLE public.deleted_outcome_code (
+    program_code character varying(10) NOT NULL,
+    code character varying(10) NOT NULL,
+    CONSTRAINT deleted_outcome_code_pkey PRIMARY KEY (program_code, code),
+    CONSTRAINT deleted_outcome_code_program_fkey FOREIGN KEY (program_code) REFERENCES public.program(code) ON DELETE CASCADE
+);
 
 -- Completed on 2026-12-26 18:29:33
 

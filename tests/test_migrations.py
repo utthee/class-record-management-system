@@ -66,12 +66,12 @@ def takes(cursor, columns="title, score, needs_review"):
 def test_undo_all_and_repeat(cursor, scores):
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "007_program_outcomes.sql"
+    assert MIGRATIONS[-1] == "008_deleted_classes_and_codes.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 
     columns = {row[:2] for row in structure(cursor)}
-    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link"}
+    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code"}
     assert ("takes", "needs_review") not in columns
     assert takes(cursor, "title, score") == [("New", 0), ("Old", 0), ("Quiz", 33.3)]
     # The missing score became 0, but it is listed so nothing is lost
@@ -84,7 +84,8 @@ def test_undo_all_and_repeat(cursor, scores):
     for name in MIGRATIONS:
         run(cursor, "migrations", name)
     cursor.execute("DROP TABLE public.rollback_004_missing_scores, public.rollback_005_users, public.rollback_005_change_log, "
-                   "public.rollback_007_program_outcome, public.rollback_007_learning_outcome_link")
+                   "public.rollback_007_program_outcome, public.rollback_007_learning_outcome_link, "
+                   "public.rollback_008_deleted_section, public.rollback_008_deleted_outcome_code")
     assert structure(cursor) == new
     assert data(cursor)["students"] == students
     # Every zero is kept and marked, because nobody can tell which ones are missing
@@ -172,6 +173,7 @@ def test_the_change_log_cannot_be_changed(cursor, change):
 
 
 PROGRAMS = "007_program_outcomes.sql"
+DELETED = "008_deleted_classes_and_codes.sql"
 
 
 def test_program_outcomes_are_saved_by_the_rollback(cursor, scores):
@@ -181,6 +183,7 @@ def test_program_outcomes_are_saved_by_the_rollback(cursor, scores):
             ('BSCS', 'PO1', 'One', 1, true), ('BSCS', 'PO2', 'Two', 2, false);
         INSERT INTO public.learning_outcome_link VALUES (1, 'CS3', 'CS101', '2026-2027', 1, 2);
     """)
+    run(cursor, "rollbacks", DELETED)
     cursor.execute("SELECT * FROM public.learning_outcome")
     before = data(cursor), cursor.fetchall()
     run(cursor, "rollbacks", PROGRAMS)
@@ -192,12 +195,14 @@ def test_program_outcomes_are_saved_by_the_rollback(cursor, scores):
     assert (data(cursor), cursor.fetchall()) == before
 
     run(cursor, "migrations", PROGRAMS)
+    run(cursor, "migrations", DELETED)
     for table in ("program", "program_outcome", "learning_outcome_link"):  # nothing is invented
         cursor.execute(f"SELECT count(*) FROM public.{table}")
         assert cursor.fetchone() == (0,)
 
 
 def test_program_outcomes_need_the_earlier_migrations(cursor):
+    run(cursor, "rollbacks", DELETED)
     run(cursor, "rollbacks", PROGRAMS)
     run(cursor, "rollbacks", "006_email_notices.sql")
     with pytest.raises(psycopg2.errors.RaiseException, match="006 is missing"):
@@ -209,3 +214,39 @@ def test_sample_outcomes_refuse_the_real_database():
     assert "current_database() = 'mcs'" in text
     descriptions = [line for line in text.splitlines() if "PO" in line and line.strip().startswith("('")]
     assert descriptions and all("SAMPLE" in line for line in descriptions)
+
+
+def test_deleted_classes_are_saved_by_the_rollback(cursor, scores):
+    before = data(cursor)
+    cursor.execute("UPDATE public.section SET deleted_at = '2026-12-27 10:00+08' WHERE subject_code = 'CS102'")
+    run(cursor, "rollbacks", DELETED)
+    cursor.execute("SELECT subject_code, deleted_at IS NOT NULL FROM public.rollback_008_deleted_section")
+    assert cursor.fetchall() == [("CS102", True)]
+    run(cursor, "migrations", DELETED)
+    assert data(cursor) == before
+    cursor.execute("SELECT count(*) FROM public.section WHERE deleted_at IS NOT NULL")
+    assert cursor.fetchone() == (0,)
+
+
+def test_codes_deleted_before_the_migration_are_remembered(cursor, scores):
+    cursor.execute("""
+        INSERT INTO public.program VALUES ('BSCS', 'CS'), ('BSIT', 'IT');
+        INSERT INTO public.program_outcome (program_code, code, description, display_order) VALUES
+            ('BSCS', 'PO1', 'One', 1), ('BSCS', 'PO3', 'Added again', 2), ('BSIT', 'PO1', 'One', 1);
+        INSERT INTO public.change_log (changed_by, computer_user, action, target, changes)
+        SELECT 'ada', 'x', action, target, '{}' FROM (VALUES
+            ('delete_outcome', 'BSIT PO7'), ('delete_program', 'BSIT'), ('add_program', 'BSIT'),
+            ('delete_outcome', 'BSCS po2'), ('delete_outcome', 'BSCS PO3'), ('delete_outcome', 'GONE PO1'), ('add_outcome', 'BSCS PO9')
+        ) AS log (action, target);
+    """)
+    run(cursor, "rollbacks", DELETED)
+    run(cursor, "migrations", DELETED)
+    cursor.execute("SELECT * FROM public.deleted_outcome_code")
+    assert cursor.fetchall() == [("BSCS", "PO2")]
+
+
+def test_deleted_classes_need_the_earlier_migrations(cursor):
+    run(cursor, "rollbacks", DELETED)
+    run(cursor, "rollbacks", PROGRAMS)
+    with pytest.raises(psycopg2.errors.RaiseException, match="007 is missing"):
+        run(cursor, "migrations", DELETED)
