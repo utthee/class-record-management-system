@@ -6,6 +6,7 @@ from .program_outcomes import get_class_outcomes, set_link
 from src.utils.access import for_teachers, get_owned_section, read_section
 from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id, convert_semester_value
+from src.utils.targets import set_class_target, set_outcome_target
 from src.utils.validation import read_text
 
 @sec_bp.route("/api/section", methods=['GET'])
@@ -122,6 +123,23 @@ def remove_learning_outcome():
         raise ApiError("Choose a learning outcome.")
     delete_learning_outcome(section, data["code"], data.get("description"))
     return jsonify({"message": "Learning outcome deleted"}), 200
+
+@sec_bp.route("/api/section/target", methods=["PUT"])
+@for_teachers
+def change_class_target():
+    data = request.get_json()
+    set_class_target(get_owned_section(data), data.get("target"))
+    return jsonify({"message": "Target saved"}), 200
+
+@sec_bp.route("/api/section/learning_outcomes/target", methods=["PUT"])
+@for_teachers
+def change_outcome_target():
+    data = request.get_json()
+    section = get_owned_section(data)
+    if "target" not in data:
+        raise ApiError("The target is missing from the request.")
+    set_outcome_target(section, data.get("code"), data.get("description"), data["target"])
+    return jsonify({"message": "Target saved"}), 200
 
 @sec_bp.route("/api/section/program_outcomes", methods=["GET"])
 @for_teachers

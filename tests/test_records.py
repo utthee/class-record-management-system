@@ -150,6 +150,7 @@ def test_add_edit_and_read_section(teacher):
     assert teacher.get("/api/section/details", query_string=cs4).status_code == 404
     assert teacher.get("/api/section/details", query_string={**cs4, "section_code": "CS5"}).json == {
         "subject_name": "Programming", "learning_outcomes": ["One", "Second", "Third"],
+        "outcome_target": 60, "own_targets": [None, None, None],
     }
 
 
@@ -178,7 +179,7 @@ def test_section_list_has_student_counts(teacher, monkeypatch):
     assert {s["subject_code"]: s["student_count"] for s in sections} == {"CS101": 2, "CS102": 0}
     assert len(queries) == 1
     # The fields that were there before must stay the same
-    assert {k: v for k, v in sections[0].items() if k not in ("student_count", "needs_setup")} == {
+    assert {k: v for k, v in sections[0].items() if k not in ("student_count", "needs_setup", "high_score_count")} == {
         "subject_code": "CS101", "section_code": "CS3", "academic_year": "2026-2027",
         "subject_name": "Programming", "semester": "1st Semester",
     }

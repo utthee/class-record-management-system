@@ -37,7 +37,17 @@ def get_all_sections(user_id : int):
                          AND lo.subject_code = section.subject_code
                          AND lo.academic_year = section.academic_year
                          AND lo.semester = section.semester
-                   ) AS needs_setup
+                   ) AS needs_setup,
+                   (
+                       SELECT COUNT(*) FROM takes t
+                       JOIN assessment a USING (title, section_code, subject_code, academic_year, semester)
+                       JOIN enrolls e USING (student_id, section_code, subject_code, academic_year, semester)
+                       WHERE t.section_code = section.section_code
+                         AND t.subject_code = section.subject_code
+                         AND t.academic_year = section.academic_year
+                         AND t.semester = section.semester
+                         AND t.score > a.max_score
+                   ) AS high_score_count
             FROM section
             WHERE user_id=%s AND deleted_at IS NULL
         """,
@@ -150,20 +160,21 @@ def add_section_db(
 
 def get_section(section : tuple) -> dict[str, Any]:
     section_details = execute_query(
-        "SELECT subject_name FROM section "
+        "SELECT subject_name, outcome_target FROM section "
         "WHERE section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s",
         params=section,
         fetch=FetchMode.ONE,
         as_dict=True
     )
     learning_outcomes = execute_query(
-        "SELECT description FROM learning_outcome "
+        "SELECT description, target FROM learning_outcome "
         "WHERE section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s "
         "ORDER BY code ASC",
         params=section,
         fetch=FetchMode.ALL
     )
     section_details["learning_outcomes"] = [l[0] for l in learning_outcomes]
+    section_details["own_targets"] = [l[1] for l in learning_outcomes]  # None uses the target of the class
     return section_details
 
 def edit_section_db(
@@ -221,13 +232,13 @@ def duplicate_section_db(
             if _count_learning_outcomes(cursor, orig_section) == 0:
                 raise ApiError("Add a learning outcome to this class first. Every new class needs at least one.", 409)
             cursor.execute(
-                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id) "
-                f"SELECT %s, %s, %s, %s, subject_name, %s FROM section {from_original}",
+                "INSERT INTO section (section_code,subject_code,academic_year,semester,subject_name,user_id,outcome_target) "
+                f"SELECT %s, %s, %s, %s, subject_name, %s, outcome_target FROM section {from_original}",
                 (*section, user_id, *orig_section)
             )
             cursor.execute(
-                "INSERT INTO learning_outcome (section_code,subject_code,academic_year,semester,code,description) "
-                f"SELECT %s, %s, %s, %s, code, description FROM learning_outcome {from_original}",
+                "INSERT INTO learning_outcome (section_code,subject_code,academic_year,semester,code,description,target) "
+                f"SELECT %s, %s, %s, %s, code, description, target FROM learning_outcome {from_original}",
                 params
             )
             cursor.execute(

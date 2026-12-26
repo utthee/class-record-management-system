@@ -48,6 +48,13 @@ def read_share(value, label: str) -> float:
     return value
 
 
+def read_target(value) -> int:
+    """Read the target of a class or a learning outcome, in percent."""
+    if not _is_number(value) or value != int(value) or not 1 <= value <= 100:
+        raise ApiError("The target must be a whole number from 1 to 100.")
+    return int(value)
+
+
 def read_date(value) -> date:
     try:
         return date.fromisoformat(value)

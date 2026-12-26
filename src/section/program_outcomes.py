@@ -1,7 +1,7 @@
 """Program outcomes (POs) for the teacher of a class: the links of its learning outcomes, and the results."""
 from ..class_record.model import read_outcome_results
 from ..database import db_cursor
-from ..utils.class_grades import IN_SECTION, lock_section
+from ..utils.class_grades import IN_SECTION, find_high_scores, lock_section
 from ..utils.errors import ApiError
 from ..utils.program_outcomes import TARGET, clean_program, describe, student_result, summarize
 
@@ -25,6 +25,7 @@ def get_class_outcomes(section) -> dict:
         for student, program in cursor.fetchall():
             members.setdefault(clean_program(program), []).append(student)
         lo_results = read_outcome_results(cursor, section)
+        high_scores = find_high_scores(cursor, section)
 
         cursor.execute(
             "SELECT p.code, p.name, o.id, o.code, o.description FROM program p "
@@ -53,6 +54,7 @@ def get_class_outcomes(section) -> dict:
         ],
         "without_program": len(members.get(None, [])),
         "target": int(TARGET),
+        "high_scores": high_scores,
     }
 
 

@@ -169,7 +169,9 @@ CREATE TABLE public.learning_outcome (
     academic_year character varying(9) NOT NULL,
     semester integer NOT NULL,
     description text NOT NULL,
-    subject_code character varying(10) NOT NULL
+    subject_code character varying(10) NOT NULL,
+    target smallint,
+    CONSTRAINT learning_outcome_target_check CHECK (target BETWEEN 1 AND 100)
 );
 
 --
@@ -194,7 +196,9 @@ CREATE TABLE public.section (
     academic_year character varying(9) NOT NULL,
     semester integer NOT NULL,
     user_id integer NOT NULL,
-    deleted_at timestamp with time zone
+    deleted_at timestamp with time zone,
+    outcome_target smallint DEFAULT 60 NOT NULL,
+    CONSTRAINT section_outcome_target_check CHECK (outcome_target BETWEEN 1 AND 100)
 );
 
 --
