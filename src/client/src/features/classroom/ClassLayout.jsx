@@ -13,7 +13,7 @@ import { PLAIN_COVER } from "../../lib/covers";
 import { useApi } from "../../lib/useApi";
 import DuplicateDialog from "./DuplicateDialog";
 
-const TABS = ["Overview", "Classwork", "People", "Grades"];
+const TABS = ["Overview", "Classwork", "People", "Grades", "Outcomes"];
 
 export default function ClassLayout() {
   const section = classFromParams(useParams());
@@ -72,12 +72,12 @@ export default function ClassLayout() {
       <nav aria-label="Class pages" className="sticky top-16 z-20 border-b border-line bg-sheet px-1 sm:px-6 lg:top-0">
         <ul className="flex">
           {TABS.map((tab) => (
-            <li key={tab} className="flex-1 sm:flex-none">
+            <li key={tab} className="flex-auto sm:flex-none">
               <NavLink
                 to={classUrl(section, tab.toLowerCase())}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex h-14 items-center justify-center rounded-t-xl px-1 font-semibold hover:bg-ground focus-visible:-outline-offset-3 sm:px-6 sm:text-lg",
+                    "relative flex h-14 items-center justify-center rounded-t-xl px-1 text-sm font-semibold hover:bg-ground focus-visible:-outline-offset-3 sm:px-6 sm:text-lg",
                     isActive ? "text-(--cover) after:absolute after:inset-x-1 after:bottom-0 after:h-1 after:rounded-t-full after:bg-(--cover) sm:after:inset-x-5" : "text-ink-soft",
                   )
                 }
