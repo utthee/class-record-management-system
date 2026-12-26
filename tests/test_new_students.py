@@ -163,8 +163,8 @@ def at_the_same_time(app, *requests):
 
 
 def test_two_teachers_add_the_same_student_at_the_same_time(app, teacher, other_teacher):
-    for number in range(8):
-        student = {**NINA, "student_id": f"2098-100{number}", "first_name": f"Nina {number}", "email": f"n{number}@g.msuiit.edu.ph"}
+    for number in range(40):
+        student = {**NINA, "student_id": f"2098-10{number:02}", "first_name": f"Nina {number}", "email": f"n{number}@g.msuiit.edu.ph"}
         answers = at_the_same_time(app, (TEACHER, lambda c: create(c, student)), (OTHER_TEACHER, lambda c: create(c, student, MINE)))
         assert answers == [(201, None), (409, "just_added")]
         assert one("SELECT count(*) FROM students WHERE student_id = %s", (student["student_id"],)) == (1,)

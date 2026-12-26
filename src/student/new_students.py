@@ -113,15 +113,13 @@ class Existing:
             names = [column.name for column in cursor.description]
             return [dict(row) if isinstance(row, dict) else dict(zip(names, row)) for row in cursor.fetchall()]
 
-        self.students = {
-            student["student_id"]: student
-            for student in fetch("SELECT * FROM students WHERE student_id = ANY(%s)", [row["student_id"] for row in rows])
-        }
+        # IDs come last. A student who is saved between these queries is then found by ID, and not only as
+        # someone with the same email or name
         self.emails = {
             student["email"].lower(): student["student_id"]
             for student in fetch("SELECT student_id, email FROM students WHERE lower(email) = ANY(%s)", [row["email"] for row in rows if row["email"]])
         }
-        names = list({(row["last_name"].lower(), row["first_name"].lower()) for row in rows if row["student_id"] not in self.students})
+        names = list({(row["last_name"].lower(), row["first_name"].lower()) for row in rows if row["last_name"]})
         self.names = {}
         if names:
             found = fetch(
@@ -131,6 +129,10 @@ class Existing:
             )
             for student in found:
                 self.names.setdefault((student["last_name"].lower(), student["first_name"].lower()), []).append(student)
+        self.students = {
+            student["student_id"]: student
+            for student in fetch("SELECT * FROM students WHERE student_id = ANY(%s)", [row["student_id"] for row in rows])
+        }
 
     def similar(self, row) -> list[dict]:
         """Students with the same name and nearly the same ID. Only names and IDs."""
@@ -227,15 +229,18 @@ def _confirmed(value) -> set[str]:
     return set(value)
 
 
-def save_students(cursor, section, rows, user_id, not_duplicates) -> list[dict]:
+def save_students(cursor, section, rows, user_id, not_duplicates, only_new=False) -> list[dict]:
     """
     Create the new students and enroll them with the existing ones, all together or not at all.
     not_duplicates are the IDs of new students that the teacher confirmed, although a similar one exists.
+    only_new refuses students who exist by now, because the teacher has not seen and confirmed them.
     """
     not_duplicates = _confirmed(not_duplicates)
     # The class can't be deleted, and an assessment added right now would miss the new students
     lock_section(cursor, section)
     results = check_rows(cursor, section, rows)
+    if only_new and any(result["status"] in ("existing", "enrolled") for result in results):
+        raise ApiError("A student with this ID already exists.", 409, code="just_added")
     wrong = [message for result in results if result["status"] == "error" for message in result["errors"].values()]
     if wrong:
         raise ApiError(f"{wrong[0]}." if len(rows) == 1 else CHANGED, 409 if len(rows) > 1 else 400,

@@ -69,9 +69,7 @@ def api_create_student():
   section = get_owned_section(data)
   row = read_row(data.get("student"))
   with db_cursor() as cursor:
-    if look_up(cursor, section, row["student_id"])["status"] != "new":
-      raise ApiError("A student with this ID already exists.", 409, code="just_added")
-    save_students(cursor, section, [row], get_current_user_id(), data.get("not_duplicates", []))
+    save_students(cursor, section, [row], get_current_user_id(), data.get("not_duplicates", []), only_new=True)
   return jsonify({"success": True}), 201
 
 @std_bp.route("/api/import/preview", methods=["POST"])
