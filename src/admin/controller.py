@@ -2,6 +2,7 @@ from flask import jsonify, request
 
 from . import admin_bp
 from . import model, programs
+from . import students as student_list
 from ..utils.access import for_admins
 
 
@@ -131,3 +132,43 @@ def delete_outcome(outcome_id):
 def program_results():
     args = request.args
     return jsonify(programs.get_program_results(args.get("program"), args.get("academic_year"), args.get("semester")))
+
+
+# ---- Students that teachers added, the official list, and duplicates
+
+@admin_bp.route("/api/admin/students/review", methods=["GET"])
+@for_admins
+def get_review_list():
+    return jsonify(student_list.get_review_list())
+
+
+@admin_bp.route("/api/admin/students/review", methods=["PUT"])
+@for_admins
+def finish_review():
+    student_list.finish_review(request.get_json())
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/students/import/preview", methods=["POST"])
+@for_admins
+def preview_student_list():
+    return jsonify(student_list.preview_list(request.get_json().get("rows")))
+
+
+@admin_bp.route("/api/admin/students/import", methods=["POST"])
+@for_admins
+def import_student_list():
+    data = request.get_json()
+    return jsonify(student_list.import_list(data.get("rows"), data.get("token")))
+
+
+@admin_bp.route("/api/admin/students/merge/preview", methods=["POST"])
+@for_admins
+def preview_merge():
+    return jsonify(student_list.preview_merge(request.get_json()))
+
+
+@admin_bp.route("/api/admin/students/merge", methods=["POST"])
+@for_admins
+def merge_students():
+    return jsonify(student_list.merge_students(request.get_json()))

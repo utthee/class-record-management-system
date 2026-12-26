@@ -4,7 +4,7 @@ from psycopg2.errors import UniqueViolation
 
 from config import SCHOOL_EMAIL_DOMAIN
 from ..database import FetchMode, db_cursor, execute_query
-from ..student.model import ENROLLED_SECTIONS, clean_details, correct_details
+from ..student.model import STUDENT_FIELDS, ENROLLED_SECTIONS, clean_details, correct_details
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
 
@@ -189,7 +189,7 @@ def get_shared_students(search: str) -> dict:
     """Only details and teachers. Classes and scores are left out on purpose."""
     words = [word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") for word in search.split()]
     students = execute_query(
-        f"SELECT st.*, shared.teachers FROM students st JOIN ({_SHARED}) AS shared USING (student_id) "
+        f"SELECT {', '.join(f'st.{field}' for field in STUDENT_FIELDS)}, st.email_changed_at, shared.teachers FROM students st JOIN ({_SHARED}) AS shared USING (student_id) "
         "WHERE concat_ws(' ', student_id, first_name, last_name, email) ILIKE ALL(%s) "
         "ORDER BY last_name, first_name, student_id LIMIT %s",
         params=([f"%{word}%" for word in words] or ["%"], STUDENT_LIMIT + 1),
@@ -208,8 +208,8 @@ def correct_shared_student(student_id, data: dict, confirm_email):
         if student is None:
             raise ApiError("This student was not found.", 404)
         cursor.execute(f"SELECT 1 FROM ({_SHARED}) AS shared WHERE student_id = %s", (student_id,))
-        if cursor.fetchone() is None:
-            raise ApiError("Only students in the classes of two or more teachers can be corrected here.", 403)
+        if cursor.fetchone() is None and not student["needs_review"]:
+            raise ApiError("Only students who need a review, or are in the classes of two or more teachers, can be corrected here.", 403)
 
         # Grades are emailed to this address, so the admin must have seen both
         expected = {"from": student["email"], "to": details["email"]}
