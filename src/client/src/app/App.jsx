@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../api/client";
 import Logo from "../components/ui/Logo";
 import { ErrorState } from "../components/ui/States";
@@ -33,7 +34,9 @@ export default function App() {
     try {
       await api.post("/api/auth/signout");
     } catch (error) {
-      console.error("Sign out failed:", error);
+      // The session is still open on the server, so do not look signed out
+      toast.error(`You are still signed in. ${error.message}`);
+      return;
     }
     forgetUser();
     navigate("/login", { replace: true });

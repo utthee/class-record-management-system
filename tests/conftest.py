@@ -25,8 +25,8 @@ import psycopg2
 
 import config
 from src import start_server
-from src.auth.model import create_jwt_token
 from src.database import execute_query, FetchMode
+from src.utils.sessions import start_session
 
 SCHEMA = (Path(__file__).parent.parent / "database" / "schema.sql").read_text(encoding="utf-8")
 TEACHER, OTHER_TEACHER = 1, 2
@@ -89,7 +89,7 @@ def other_teacher(app):
 
 def _logged_in(app, user_id):
     client = app.test_client()
-    client.set_cookie("auth_token", create_jwt_token(user_id, "teacher@g.msuiit.edu.ph"))
+    client.set_cookie("auth_token", start_session(user_id, "teacher@g.msuiit.edu.ph"))
     return client
 
 

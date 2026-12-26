@@ -3,11 +3,10 @@ from . import auth_bp
 from ..auth.model import (
     verify_google_token,
     get_or_create_user,
-    create_jwt_token,
 )
-from config import CLIENT_ID, SECRET_KEY
+from config import CLIENT_ID
 from ..utils.access import is_teacher
-import jwt
+from ..utils.sessions import end_session, read_session, start_session
 
 @auth_bp.route("/api/auth/client_id", methods=["GET"])
 def google_client_id():
@@ -36,7 +35,7 @@ def google_auth():
 
         user_id = get_or_create_user(email, name, picture)
 
-        jwt_token = create_jwt_token(user_id, email)
+        token = start_session(user_id, email)
 
         resp = make_response(
             jsonify({
@@ -46,7 +45,7 @@ def google_auth():
         )
         resp.set_cookie(
             "auth_token",
-            jwt_token,
+            token,
             httponly=True,
             samesite="Lax",
             secure=False  
@@ -62,22 +61,16 @@ def google_auth():
 
 @auth_bp.route("/api/auth/verify", methods=["GET"])
 def verify_auth():
-    token = request.cookies.get("auth_token")
-    if not token:
-        return jsonify({"authenticated": False}), 401
-
-    try:
-        decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        if not is_teacher(decoded.get("email")):
-            return jsonify({"authenticated": False, "error": "Not an approved teacher"}), 403
-        return jsonify({"authenticated": True, "user": decoded}), 200
-    except jwt.ExpiredSignatureError:
-        return jsonify({"authenticated": False, "error": "Token expired"}), 401
-    except jwt.InvalidTokenError:
-        return jsonify({"authenticated": False, "error": "Invalid token"}), 401
+    user = read_session(request.cookies.get("auth_token"))
+    if user is None:
+        return jsonify({"authenticated": False, "error": "Please log in to continue."}), 401
+    if not is_teacher(user["email"]):
+        return jsonify({"authenticated": False, "error": "Not an approved teacher"}), 403
+    return jsonify({"authenticated": True, "user": {"user_id": user["user_id"], "email": user["email"]}}), 200
 
 @auth_bp.route("/api/auth/signout", methods=["POST"])
 def signout():
+    end_session(request.cookies.get("auth_token"))
     resp = make_response(jsonify({"message": "Signed out successfully"}))
     resp.set_cookie("auth_token", "", expires=0)  # delete cookie
     return resp

@@ -1,9 +1,7 @@
 from google.oauth2 import id_token
 from google.auth.transport import requests as grequests
 from ..database import get_connection, release_connection
-from config import CLIENT_ID, SECRET_KEY
-import jwt
-import datetime
+from config import CLIENT_ID
 
 
 def verify_google_token(token: str):
@@ -46,13 +44,3 @@ def get_or_create_user(email: str, name: str, picture: str) -> int:
     finally:
         cursor.close()
         release_connection(conn)
-
-
-def create_jwt_token(user_id: int, email: str) -> str:
-    """Create a signed JWT for the authenticated user."""
-    payload = {
-        "user_id": user_id,
-        "email": email,
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=4),
-    }
-    return jwt.encode(payload, SECRET_KEY, algorithm="HS256")

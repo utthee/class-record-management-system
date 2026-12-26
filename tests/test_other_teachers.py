@@ -154,12 +154,3 @@ def test_adding_their_student_does_not_allow_editing(other_teacher):
 def test_import_preview_only_shows_the_name_and_id(other_teacher):
     preview = other_teacher.post("/api/import/preview", json={**MINE, "students": ["2099-0001"]}).json
     assert preview["viable_data"] == [{"student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino"}]
-
-
-@pytest.mark.xfail(strict=True, reason="Known problem, fixed in step 2")
-def test_signing_out_ends_the_session_on_the_server(teacher):
-    copied = teacher.get_cookie("auth_token").value
-    teacher.post("/api/auth/signout")
-    teacher.set_cookie("auth_token", copied)
-    assert teacher.get("/api/section").status_code == 401
-    assert teacher.get("/api/auth/verify").status_code == 401

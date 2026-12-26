@@ -485,6 +485,15 @@ ALTER TABLE ONLY public.takes
 ALTER TABLE ONLY public.takes
     ADD CONSTRAINT takes_title_section_code_academic_year_semester_subject_co_fkey FOREIGN KEY (title, section_code, academic_year, semester, subject_code) REFERENCES public.assessment(title, section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE;
 
+-- One row per active login. Signing out deletes it.
+CREATE TABLE public.login_session (
+    id character varying(32) NOT NULL,
+    user_id integer NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    CONSTRAINT login_session_pkey PRIMARY KEY (id),
+    CONSTRAINT login_session_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
+);
+
 -- Completed on 2026-12-26 18:29:33
 
 --

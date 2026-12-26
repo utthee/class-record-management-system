@@ -1,12 +1,12 @@
 from typing import NamedTuple
 
-import jwt
 from flask import g, request
 
-from config import SECRET_KEY, TEACHER_EMAILS
+from config import TEACHER_EMAILS
 from ..database import FetchMode, execute_query
 from .errors import ApiError
 from .general import convert_semester_value, get_current_user_id
+from .sessions import read_session
 
 
 def is_teacher(email) -> bool:
@@ -28,15 +28,13 @@ def require_login():
     if request.blueprint in (None, "authenticate"):
         return
 
-    token = request.cookies.get("auth_token")
-    try:
-        user = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        g.user_id = user["user_id"]
-    except (jwt.InvalidTokenError, KeyError):
+    user = read_session(request.cookies.get("auth_token"))
+    if user is None:
         raise ApiError("Please log in to continue.", 401)
+    g.user_id = user["user_id"]
 
     # Checked every time, so removing a teacher works without waiting for a new login
-    if not is_teacher(user.get("email")):
+    if not is_teacher(user["email"]):
         raise ApiError("This account is not on the approved teacher list.", 403)
 
 
