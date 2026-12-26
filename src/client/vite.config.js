@@ -7,4 +7,10 @@ export default defineConfig({
   build: {
     outDir: 'dist'
   },
+  server: {
+    // Send API calls to Flask while using "npm run dev"
+    proxy: {
+      '/api': 'http://127.0.0.1:5000'
+    }
+  },
 })
