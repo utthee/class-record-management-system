@@ -4,6 +4,8 @@ import { groupByType } from "../../lib/assessments";
 import { classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import SetupNotice from "./SetupNotice";
+import OutcomeTarget, { ClassTarget } from "../outcomes/OutcomeTarget";
+import { useTargetDialogs } from "../outcomes/useTargetDialogs";
 import { useClass } from "./useClass";
 
 /** Rows of { label, count } as simple horizontal bars. */
@@ -28,7 +30,13 @@ function BarList({ title, rows }) {
 }
 
 export default function OverviewTab() {
-  const { section, details } = useClass();
+  const { section, details, reloadDetails } = useClass();
+  const classTarget = details.outcome_target;
+  const outcomes = details.learning_outcomes.map((description, index) => {
+    const own = details.own_targets[index];
+    return { code: index + 1, description, target: own ?? classTarget, is_own: own !== null };
+  });
+  const targets = useTargetDialogs({ section, classTarget, outcomes, onSaved: reloadDetails });
   const { data, error, isLoading, reload } = useApi(classUrl(section, "overview"), () =>
     api.get("/api/section/assessments", section),
   );
@@ -48,13 +56,18 @@ export default function OverviewTab() {
         <h2 className="text-xl font-bold">Learning outcomes</h2>
         {details.learning_outcomes.length === 0 && <div className="mt-4"><SetupNotice item={section} /></div>}
         <ul className="mt-2 divide-y divide-line">
-          {details.learning_outcomes.map((outcome, index) => (
-            <li key={index} className="flex gap-4 py-4">
-              <span className="grid h-8 w-12 shrink-0 place-items-center rounded-lg bg-(--cover) text-sm font-bold text-white">LO{index + 1}</span>
-              <span className="max-w-prose pt-0.5 text-lg">{outcome}</span>
+          {outcomes.map((outcome) => (
+            <li key={outcome.code} className="flex gap-4 py-4">
+              <span className="grid h-8 w-12 shrink-0 place-items-center rounded-lg bg-(--cover) text-sm font-bold text-white">LO{outcome.code}</span>
+              <div className="min-w-0 space-y-1">
+                <p className="max-w-prose pt-0.5 text-lg break-words">{outcome.description}</p>
+                <OutcomeTarget outcome={outcome} onChange={() => targets.openOutcome(outcome)} />
+              </div>
             </li>
           ))}
         </ul>
+        {outcomes.length > 0 && <div className="border-t border-line pt-4"><ClassTarget target={classTarget} onChange={targets.openClass} /></div>}
+        {targets.dialog}
       </section>
 
       <div className="space-y-12">

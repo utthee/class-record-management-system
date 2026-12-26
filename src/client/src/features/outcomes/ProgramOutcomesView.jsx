@@ -2,6 +2,7 @@ import { Target } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { listOutcomes } from "../../lib/programOutcomes";
+import HighScoreNotice from "../grades/HighScoreNotice";
 import MissingPrograms from "./MissingPrograms";
 import ProgramPicker from "./ProgramPicker";
 import ResultList from "./ResultList";
@@ -14,7 +15,7 @@ const source = ({ linked, result }) => {
 };
 
 /** Results of the class per PO, from the learning outcomes that are linked to it. */
-export default function ProgramOutcomesView({ section }) {
+export default function ProgramOutcomesView({ section, nameOf, onCorrect }) {
   const [chosen, setChosen] = useState(null);
   const { data, error, isLoading, reload } = useProgramOutcomes(section);
 
@@ -27,10 +28,11 @@ export default function ProgramOutcomesView({ section }) {
   const program = data.programs.find(({ code }) => code === chosen) ?? data.programs[0];
   return (
     <div className="space-y-6 px-4 pt-6 sm:px-0">
+      <HighScoreNotice scores={data.high_scores} nameOf={nameOf} onCorrect={onCorrect} />
       <ProgramPicker programs={data.programs} value={program.code} onChange={setChosen} />
       <ResultList outcomes={program.outcomes} target={data.target} note={source} />
       <div className="max-w-prose space-y-2 border-t border-line pt-4 text-ink-soft">
-        <p>A student's result is the average of the linked learning outcomes. The large number is the share of students who reached {data.target}%. Each student only counts for their own program.</p>
+        <p>A student's result is the average of the linked learning outcomes. Program outcomes have their own target of {data.target}%, which is the same in every class. Each student only counts for their own program.</p>
         <MissingPrograms data={data} />
       </div>
     </div>

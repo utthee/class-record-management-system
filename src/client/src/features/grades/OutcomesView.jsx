@@ -1,95 +1,127 @@
-import { Target } from "lucide-react";
-import { useState } from "react";
+import { Target, TrendingDown, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
-import { summarizeOutcomes } from "../../lib/outcomes";
-import { linkedPrograms } from "../../lib/programOutcomes";
+import { showPercent, studentResult, summarizeOutcomes } from "../../lib/outcomes";
+import { count, linkedPrograms } from "../../lib/programOutcomes";
 import { sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
+import OutcomeResult from "../outcomes/OutcomeResult";
+import OutcomeTarget, { ClassTarget } from "../outcomes/OutcomeTarget";
+import { useTargetDialogs } from "../outcomes/useTargetDialogs";
+import HighScoreNotice from "./HighScoreNotice";
 
-const format = (value) => `${value.toFixed(2)}%`;
+/** A label under a result, so the meaning never depends on color alone. */
+function Flag({ icon: Icon, className, children }) {
+  return <span className={cn("flex items-center justify-end gap-1 text-sm font-semibold", className)}><Icon size={16} aria-hidden="true" />{children}</span>;
+}
+
+function StudentTable({ students, outcomes, highScores }) {
+  const cell = "tabular border-b border-line px-4 py-3 text-right whitespace-nowrap";
+  const name = "sticky left-0 z-[1] border-b border-r border-line px-4 py-3 text-left";
+  return (
+    <div tabIndex={0} role="region" aria-label="Results per student" className="mt-8 max-h-[calc(100dvh-9rem)] overflow-auto border-y border-line sm:rounded-2xl sm:border-x">
+      <table className="w-full border-separate border-spacing-0">
+        <caption className="sr-only">Average result of each student per learning outcome</caption>
+        <thead>
+          <tr>
+            <th scope="col" className={cn(name, "sticky top-0 z-[2] bg-ground font-bold")}>Student</th>
+            {outcomes.map(({ code, target }) => (
+              <th key={code} scope="col" className={cn(cell, "sticky top-0 bg-ground font-bold")}>
+                LO{code}
+                <span className="block text-sm font-normal text-ink-soft">Target {target}%</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((student) => (
+            <tr key={student.student_id}>
+              <th scope="row" className={cn(name, "bg-sheet font-medium")}>{student.last_name}, {student.first_name}</th>
+              {outcomes.map((outcome) => {
+                const { result, isBelow, isAffected } = studentResult(student, outcome, highScores);
+                return (
+                  <td key={outcome.code} className={cn(cell, "align-top", result === null && "text-ink-soft", isAffected && "bg-warn-tint")}>
+                    {result === null ? "No result" : showPercent(result)}
+                    {isBelow && <Flag icon={TrendingDown} className="text-bad">Below target</Flag>}
+                    {isAffected && <Flag icon={TriangleAlert} className="text-warn">Check score</Flag>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** Results per learning outcome, from the scores saved on the server. */
-export default function OutcomesView({ section, details }) {
-  const [targetText, setTargetText] = useState("60");
+export default function OutcomesView({ section, nameOf, onCorrect, onTargetsChanged }) {
   const { data, error, isLoading, reload } = useApi(classUrl(section, "outcomes"), async () => {
     const [results, { programs }] = await Promise.all([api.get("/api/achievements", section), api.get("/api/section/program_outcomes", section)]);
-    return { students: sortStudents(results.data), programs };
+    return { ...results, data: sortStudents(results.data), programs };
+  });
+  const targets = useTargetDialogs({
+    section,
+    classTarget: data?.class_target,
+    outcomes: data?.learning_outcomes ?? [],
+    onSaved: () => {
+      reload();
+      onTargetsChanged();
+    },
   });
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="px-4 pt-6 sm:px-0"><Skeleton className="h-96" label="Loading results" /></div>;
 
-  const target = Math.min(100, Math.max(0, Number(targetText) || 0));
-  const outcomes = summarizeOutcomes(data.students, target);
+  const outcomes = summarizeOutcomes(data);
   if (outcomes.length === 0) {
-    return <EmptyState icon={Target} title="No results yet" text="Link assessments to learning outcomes in Classwork to see results here." />;
+    return <EmptyState icon={Target} title="No learning outcomes yet" text="Add learning outcomes to this class to see results here." />;
   }
 
-  const cell = "tabular border-b border-line px-4 py-3 text-right whitespace-nowrap";
-  const name = "sticky left-0 z-[1] border-b border-r border-line px-4 py-3 text-left";
+  const assessed = outcomes.filter(({ hasAssessment }) => hasAssessment);
+  const own = outcomes.filter(({ is_own }) => is_own).length;
   return (
     <div className="pt-6">
-      <div className="px-4 sm:px-0">
-        <label className="flex flex-wrap items-center gap-3 font-semibold">
-          Class target
-          <span className="relative">
-            <input
-              value={targetText}
-              onChange={(e) => setTargetText(e.target.value.replace(/[^\d.]/g, ""))}
-              onBlur={() => setTargetText(String(target))}
-              inputMode="decimal"
-              className="tabular h-11 w-24 rounded-xl border border-line-strong pr-9 pl-4"
-            />
-            <span aria-hidden="true" className="absolute inset-y-0 right-4 grid place-items-center font-normal text-ink-soft">%</span>
-          </span>
-        </label>
+      <div className="space-y-6 px-4 sm:px-0">
+        <HighScoreNotice scores={data.high_scores} nameOf={nameOf} onCorrect={onCorrect} />
+        <div>
+          <ClassTarget target={data.class_target} onChange={targets.openClass} />
+          <p className="mt-1 text-ink-soft">
+            {own === 0 ? "Every learning outcome uses it." : `${count(own, "learning outcome has its", "learning outcomes have their")} own target.`} Targets do not change scores or grades.
+          </p>
+        </div>
 
-        <ul className="mt-6 grid gap-x-12 gap-y-6 lg:grid-cols-2">
-          {outcomes.map(({ code, average, reached, attainment }) => (
-            <li key={code}>
-              <div className="flex items-start gap-3">
-                <span className="grid h-8 w-12 shrink-0 place-items-center rounded-lg bg-(--cover) text-sm font-bold text-white">LO{code}</span>
-                <div className="min-w-0 flex-1 pt-1">
-                  <p>{details.learning_outcomes[code - 1]}</p>
-                  {data.programs.length > 0 && <p className="text-ink-soft">{linkedPrograms(data.programs, code).join("; ") || "No program outcome linked"}</p>}
-                </div>
-                <p className="tabular text-2xl leading-tight font-bold">{format(attainment)}</p>
-              </div>
-              <div aria-hidden="true" className="mt-3 h-3 rounded-full bg-ground">
-                <div className="h-full rounded-full bg-(--cover)" style={{ width: `${Math.min(100, attainment)}%` }} />
-              </div>
-              <p className="mt-2 text-ink-soft">{reached} of {data.students[0].total_students} students reached the target. {average === null ? "Nothing is scored yet." : `Class average ${format(average)}.`}</p>
-            </li>
-          ))}
+        <ul className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
+          {outcomes.map((outcome) => {
+            const { code, description, average, reached, attainment, hasAssessment, isAffected } = outcome;
+            return (
+              <OutcomeResult
+                key={code}
+                code={`LO${code}`}
+                description={description}
+                details={data.programs.length > 0 && <p className="text-ink-soft">{linkedPrograms(data.programs, code).join("; ") || "No program outcome linked"}</p>}
+                attainment={attainment}
+                average={average}
+                averageLabel="Class average"
+              >
+                <p>
+                  {attainment !== null && `${reached} of ${count(data.data[0].total_students, "student")} reached ${outcome.target}%.`}
+                  {attainment === null && (hasAssessment ? "Nothing is scored yet." : "No assessment is linked to it yet.")}
+                </p>
+                {isAffected && <p className="flex items-center gap-2 font-semibold text-warn"><TriangleAlert size={18} aria-hidden="true" className="shrink-0" />May be wrong, because a score is above the highest score.</p>}
+                <div className="mt-2 text-ink"><OutcomeTarget outcome={outcome} onChange={() => targets.openOutcome(outcome)} /></div>
+              </OutcomeResult>
+            );
+          })}
         </ul>
       </div>
 
-      <div tabIndex={0} role="region" aria-label="Results per student" className="mt-8 max-h-[calc(100dvh-9rem)] overflow-auto border-y border-line sm:rounded-2xl sm:border-x">
-        <table className="w-full border-separate border-spacing-0">
-          <caption className="sr-only">Average result of each student per learning outcome</caption>
-          <thead>
-            <tr>
-              <th scope="col" className={cn(name, "sticky top-0 z-[2] bg-ground font-bold")}>Student</th>
-              {outcomes.map(({ code }) => <th key={code} scope="col" className={cn(cell, "sticky top-0 bg-ground font-bold")}>LO{code}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {data.students.map((student) => (
-              <tr key={student.student_id}>
-                <th scope="row" className={cn(name, "bg-sheet font-medium")}>{student.last_name}, {student.first_name}</th>
-                {outcomes.map(({ code }) => {
-                  const result = student.clo_info.find((o) => o.learning_outcome_code === code)?.average_normalized ?? null;
-                  return <td key={code} className={cn(cell, (result === null || result < target) && "text-ink-soft")}>{result === null ? "No result" : format(result)}</td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {assessed.length > 0 && <StudentTable students={data.data} outcomes={assessed} highScores={data.high_scores} />}
       <p className="px-4 pt-3 text-ink-soft sm:px-0">Work that is not scored yet is left out.</p>
+      {targets.dialog}
     </div>
   );
 }

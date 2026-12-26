@@ -86,7 +86,7 @@ export default function ClassLayout() {
         </ul>
       </nav>
 
-      {isLoading ? <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div> : <Outlet context={{ section, details }} />}
+      {isLoading ? <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div> : <Outlet context={{ section, details, reloadDetails: reload }} />}
       {dialog}
     </div>
   );
