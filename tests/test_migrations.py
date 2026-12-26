@@ -66,12 +66,12 @@ def takes(cursor, columns="title, score, needs_review"):
 def test_undo_all_and_repeat(cursor, scores):
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "006_email_notices.sql"
+    assert MIGRATIONS[-1] == "007_program_outcomes.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 
     columns = {row[:2] for row in structure(cursor)}
-    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice"}
+    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link"}
     assert ("takes", "needs_review") not in columns
     assert takes(cursor, "title, score") == [("New", 0), ("Old", 0), ("Quiz", 33.3)]
     # The missing score became 0, but it is listed so nothing is lost
@@ -83,7 +83,8 @@ def test_undo_all_and_repeat(cursor, scores):
 
     for name in MIGRATIONS:
         run(cursor, "migrations", name)
-    cursor.execute("DROP TABLE public.rollback_004_missing_scores, public.rollback_005_users, public.rollback_005_change_log")
+    cursor.execute("DROP TABLE public.rollback_004_missing_scores, public.rollback_005_users, public.rollback_005_change_log, "
+                   "public.rollback_007_program_outcome, public.rollback_007_learning_outcome_link")
     assert structure(cursor) == new
     assert data(cursor)["students"] == students
     # Every zero is kept and marked, because nobody can tell which ones are missing
@@ -168,3 +169,43 @@ def test_the_change_log_cannot_be_changed(cursor, change):
     cursor.execute("INSERT INTO public.change_log (changed_by, computer_user, action, target, changes) VALUES ('M', 'pc', 'a', 'b', '{}')")
     with pytest.raises(psycopg2.errors.RaiseException, match="cannot be edited or deleted"):
         cursor.execute(change)
+
+
+PROGRAMS = "007_program_outcomes.sql"
+
+
+def test_program_outcomes_are_saved_by_the_rollback(cursor, scores):
+    cursor.execute("""
+        INSERT INTO public.program VALUES ('BSCS', 'Computer Science');
+        INSERT INTO public.program_outcome (program_code, code, description, display_order, is_active) VALUES
+            ('BSCS', 'PO1', 'One', 1, true), ('BSCS', 'PO2', 'Two', 2, false);
+        INSERT INTO public.learning_outcome_link VALUES (1, 'CS3', 'CS101', '2026-2027', 1, 2);
+    """)
+    cursor.execute("SELECT * FROM public.learning_outcome")
+    before = data(cursor), cursor.fetchall()
+    run(cursor, "rollbacks", PROGRAMS)
+    cursor.execute("SELECT program_code, program_name, code, is_active FROM public.rollback_007_program_outcome ORDER BY code")
+    assert cursor.fetchall() == [("BSCS", "Computer Science", "PO1", True), ("BSCS", "Computer Science", "PO2", False)]
+    cursor.execute("SELECT learning_outcome_code, subject_code, program_outcome_id FROM public.rollback_007_learning_outcome_link")
+    assert cursor.fetchall() == [(1, "CS101", 2)]
+    cursor.execute("SELECT * FROM public.learning_outcome")
+    assert (data(cursor), cursor.fetchall()) == before
+
+    run(cursor, "migrations", PROGRAMS)
+    for table in ("program", "program_outcome", "learning_outcome_link"):  # nothing is invented
+        cursor.execute(f"SELECT count(*) FROM public.{table}")
+        assert cursor.fetchone() == (0,)
+
+
+def test_program_outcomes_need_the_earlier_migrations(cursor):
+    run(cursor, "rollbacks", PROGRAMS)
+    run(cursor, "rollbacks", "006_email_notices.sql")
+    with pytest.raises(psycopg2.errors.RaiseException, match="006 is missing"):
+        run(cursor, "migrations", PROGRAMS)
+
+
+def test_sample_outcomes_refuse_the_real_database():
+    text = (DATABASE / "sample_program_outcomes.sql").read_text(encoding="utf-8")
+    assert "current_database() = 'mcs'" in text
+    descriptions = [line for line in text.splitlines() if "PO" in line and line.strip().startswith("('")]
+    assert descriptions and all("SAMPLE" in line for line in descriptions)
