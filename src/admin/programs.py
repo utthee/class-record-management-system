@@ -6,7 +6,9 @@ from ..database import FetchMode, db_cursor, execute_query
 from ..utils.change_log import add_to_log
 from ..utils.class_grades import IN_SECTION
 from ..utils.errors import ApiError
-from ..utils.program_outcomes import SMALLEST_GROUP, TARGET, ClassResults, clean_program, describe, student_result, summarize_for_admins
+from ..utils.program_outcomes import (
+    CODE_LENGTH, SMALLEST_GROUP, TARGET, ClassResults, clean_program, describe, next_outcome_code, student_result, summarize_for_admins,
+)
 from ..utils.validation import read_text
 from .model import lock_admins
 
@@ -20,10 +22,10 @@ def _read_code(value) -> str:
     return read_text(value, "Code", 10).upper()
 
 
-def _read_outcome(data) -> tuple[str, str]:
+def _read_description(data) -> str:
     if not isinstance(data, dict):
         raise ApiError("The outcomes are not in the right format.")
-    return read_text(data.get("code"), "Outcome code", 10), read_text(data.get("description"), "Outcome description", 500)
+    return read_text(data.get("description"), "Outcome description", 500)
 
 
 def _lock_program(cursor, code) -> dict:
@@ -56,6 +58,11 @@ def _keep_one_active(cursor, outcome: dict):
         raise ApiError(LAST_ACTIVE.format(outcome["program_code"]), 409)
 
 
+def _deleted_codes(cursor, program_code) -> list[str]:
+    cursor.execute("SELECT code FROM deleted_outcome_code WHERE program_code = %s", (program_code,))
+    return [row["code"] for row in cursor.fetchall()]
+
+
 def _name(outcome: dict) -> str:
     return f"{outcome['program_code']} {outcome['code']}"
 
@@ -69,14 +76,21 @@ def get_programs() -> list[dict]:
             fetch=FetchMode.ALL, as_dict=True
         )
     }
+    # A link in a deleted class is not shown, but it still keeps the outcome from being deleted
     for outcome in execute_query(
-        "SELECT o.*, (SELECT count(*) FROM learning_outcome_link l WHERE l.program_outcome_id = o.id) AS link_count "
-        "FROM program_outcome o ORDER BY display_order, id",
+        "SELECT o.*, count(s.section_code) AS link_count, count(l.program_outcome_id) - count(s.section_code) AS deleted_link_count "
+        "FROM program_outcome o LEFT JOIN learning_outcome_link l ON l.program_outcome_id = o.id "
+        "LEFT JOIN section s ON (s.section_code, s.subject_code, s.academic_year, s.semester) = "
+        "(l.section_code, l.subject_code, l.academic_year, l.semester) AND s.deleted_at IS NULL "
+        "GROUP BY o.id ORDER BY display_order, o.id",
         fetch=FetchMode.ALL, as_dict=True
     ):
         programs[outcome.pop("program_code")]["outcomes"].append(outcome)
+    deleted = {}
+    for program_code, code in execute_query("SELECT program_code, code FROM deleted_outcome_code", fetch=FetchMode.ALL):
+        deleted.setdefault(program_code, []).append(code)
     return [
-        {**program, "needs_setup": not any(outcome["is_active"] for outcome in program["outcomes"])}
+        {**program, "next_code": next_outcome_code([outcome["code"] for outcome in program["outcomes"]], deleted.get(program["code"], [])), "needs_setup": not any(outcome["is_active"] for outcome in program["outcomes"])}
         for program in programs.values()
     ]
 
@@ -85,9 +99,7 @@ def add_program(code, name, outcomes):
     code, name = _read_code(code), read_text(name, "Name", 128)
     if not isinstance(outcomes, list) or not outcomes:
         raise ApiError("A program needs at least one outcome.")
-    outcomes = [_read_outcome(outcome) for outcome in outcomes]
-    if len({outcome_code.upper() for outcome_code, _ in outcomes}) < len(outcomes):
-        raise ApiError("Each outcome needs its own code.")
+    outcomes = [(f"PO{number}", _read_description(outcome)) for number, outcome in enumerate(outcomes, start=1)]
     try:
         # One transaction, so the program is never saved without its outcomes
         with db_cursor(as_dict=True) as cursor:
@@ -132,30 +144,33 @@ def delete_program(code):
         add_to_log(cursor, "delete_program", code, {"program_name": [program["name"], None], "outcomes": [listed, None]})
 
 
-def add_outcome(program_code, data):
-    code, description = _read_outcome(data)
-    try:
-        with db_cursor(as_dict=True) as cursor:
-            lock_admins(cursor)
-            _lock_program(cursor, program_code)
-            cursor.execute(
-                "INSERT INTO program_outcome (program_code, code, description, display_order) "
-                "SELECT %s, %s, %s, COALESCE(max(display_order), 0) + 1 FROM program_outcome WHERE program_code = %s",
-                (program_code, code, description, program_code)
-            )
-            add_to_log(cursor, "add_outcome", f"{program_code} {code}", {"description": [None, description]})
-    except UniqueViolation:
-        raise ApiError(SAME_CODE, 409)
+def add_outcome(program_code, data) -> str:
+    """Returns the code of the new outcome. Two admins who add one at the same time get different codes."""
+    description = _read_description(data)
+    with db_cursor(as_dict=True) as cursor:
+        lock_admins(cursor)
+        _lock_program(cursor, program_code)
+        cursor.execute("SELECT code FROM program_outcome WHERE program_code = %s ORDER BY display_order, id", (program_code,))
+        code = next_outcome_code([row["code"] for row in cursor.fetchall()], _deleted_codes(cursor, program_code))
+        cursor.execute(
+            "INSERT INTO program_outcome (program_code, code, description, display_order) "
+            "SELECT %s, %s, %s, COALESCE(max(display_order), 0) + 1 FROM program_outcome WHERE program_code = %s",
+            (program_code, code, description, program_code)
+        )
+        add_to_log(cursor, "add_outcome", f"{program_code} {code}", {"description": [None, description]})
+    return code
 
 
 def edit_outcome(outcome_id: int, data):
-    code, description = _read_outcome(data)
+    code, description = read_text(data.get("code"), "Outcome code", CODE_LENGTH), _read_description(data)
     try:
         with db_cursor(as_dict=True) as cursor:
             lock_admins(cursor)
             outcome = _lock_outcome(cursor, outcome_id)
             changes = {}
             if outcome["code"] != code:
+                if code.upper() in _deleted_codes(cursor, outcome["program_code"]):
+                    raise ApiError(f"{code} belonged to a deleted outcome, so it can't be used again.", 409)
                 changes["outcome_code"] = [outcome["code"], code]
             if outcome["description"] != description:
                 changes["description"] = [outcome["description"], description]
@@ -189,6 +204,10 @@ def delete_outcome(outcome_id: int):
         if cursor.fetchone()["links"]:
             raise ApiError(f"{outcome['code']} is linked to learning outcomes, so it can't be deleted. You can deactivate it instead.", 409)
         cursor.execute("DELETE FROM program_outcome WHERE id = %s", (outcome_id,))
+        cursor.execute(
+            "INSERT INTO deleted_outcome_code VALUES (%s, upper(%s)) ON CONFLICT DO NOTHING",
+            (outcome["program_code"], outcome["code"])
+        )
         add_to_log(cursor, "delete_outcome", _name(outcome), {"description": [outcome["description"], None]})
 
 
@@ -229,7 +248,7 @@ def get_program_results(program_code, academic_year: str | None, semester: str |
             "FROM learning_outcome_link l "
             "JOIN section s USING (section_code, subject_code, academic_year, semester) "
             "JOIN program_outcome o ON o.id = l.program_outcome_id "
-            "WHERE o.program_code = %s AND o.is_active GROUP BY 1, 2, 3, 4, 5 ORDER BY 3 DESC, 4 DESC, 2, 1",
+            "WHERE o.program_code = %s AND o.is_active AND s.deleted_at IS NULL GROUP BY 1, 2, 3, 4, 5 ORDER BY 3 DESC, 4 DESC, 2, 1",
             (program_code,)
         )
         linked_classes = cursor.fetchall()

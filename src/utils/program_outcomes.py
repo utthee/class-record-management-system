@@ -16,8 +16,13 @@ The rules for program outcomes (POs). They are all here, so they are easy to cha
 4. Who owns the LOs?
    Each class has its own, as before.
 
+5. Who chooses the codes of POs?
+   The app: PO1, PO2 and so on. A saved code only changes when an admin edits it, and the
+   code of a deleted PO is not used again in the same program.
+
 A summary only counts students who have a result. Without any, there is not enough data.
 """
+import re
 from decimal import Decimal
 from fractions import Fraction
 from typing import Iterable, Mapping, NamedTuple
@@ -105,3 +110,23 @@ def describe(summary: Summary | None) -> dict | None:
         "attainment": str(round_half_up(Fraction(summary.reached * 100, summary.students))),
         "average": str(summary.average),
     }
+
+
+CODE_LENGTH = 10
+
+
+def next_outcome_code(codes: list[str], deleted: Iterable[str]) -> str:
+    """
+    The code for a new PO. It continues the last one with a number, so SO-04 follows SO-03.
+    codes are in the order of the program. deleted are codes that must not be used again.
+    """
+    numbered = [match.groups() for match in (re.fullmatch(r"(.*?)([0-9]+)", code) for code in codes) if match]
+    prefix, digits = numbered[-1] if numbered else ("PO", "0")
+    used = {code.upper() for code in (*codes, *deleted)}
+    for prefix, digits in ((prefix, digits), ("PO", "0")):
+        pattern = re.escape(prefix.upper()) + r"([0-9]+)"
+        numbers = [int(match[1]) for match in (re.fullmatch(pattern, code) for code in used) if match]
+        code = f"{prefix}{str(max(numbers, default=0) + 1).zfill(len(digits))}"
+        if len(code) <= CODE_LENGTH:
+            return code
+    raise ValueError("There is no code left.")

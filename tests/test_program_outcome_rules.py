@@ -4,7 +4,7 @@ from decimal import Decimal as D
 import pytest
 
 from src.utils.program_outcomes import (
-    SMALLEST_GROUP, ClassResults, Summary, clean_program, student_result, summarize, summarize_for_admins,
+    SMALLEST_GROUP, ClassResults, Summary, clean_program, next_outcome_code, student_result, summarize, summarize_for_admins,
 )
 
 
@@ -75,3 +75,14 @@ def test_small_classes_cannot_be_found_by_comparing_terms():
     small, two = [D(100)] * 3, [D(0)] * 2
     all_terms = for_admins(small, small, two, terms=[1, 2, 2])
     assert all_terms[1:] == (for_admins(small, two, terms=[2, 2])[1], True)  # term 1 adds nothing
+
+
+@pytest.mark.parametrize("codes,deleted,expected", [
+    ([], [], "PO1"), (["PO1", "PO2"], [], "PO3"), (["PO9"], [], "PO10"),
+    (["PO1"], ["PO2", "PO3"], "PO4"),  # deleted codes are not used again
+    (["PO3", "PO1"], [], "PO4"),  # the order does not matter
+    (["PO1", "SO-01"], ["SO-02"], "SO-03"), (["po1"], [], "po2"),
+    (["Ethics"], [], "PO1"), (["ABCDEFGH99"], [], "PO1"),  # the next one would be too long
+])
+def test_codes_of_new_outcomes(codes, deleted, expected):
+    assert next_outcome_code(codes, deleted) == expected

@@ -38,7 +38,7 @@ def answer(response):
     return response.status_code, (response.json or {}).get("message")
 
 
-def program(code="BSIT", name="Information Technology", outcomes=({"code": "PO1", "description": "One"},)):
+def program(code="BSIT", name="Information Technology", outcomes=({"description": "One"},)):
     return {"code": code, "name": name, "outcomes": list(outcomes)}
 
 
@@ -67,7 +67,7 @@ def at_the_same_time(app, user_id, *requests):
 # ---- Programs are saved together with their outcomes
 
 def test_add_a_program_with_its_outcomes(admin):
-    two = ({"code": " PO1 ", "description": " One "}, {"code": "PO2", "description": "Two"})
+    two = ({"description": " One "}, {"code": "IGNORED", "description": "Two"})
     assert admin.post(PROGRAMS, json=program(" bsit ", outcomes=two)).status_code == 201
     assert rows("SELECT * FROM program") == [("BSIT", "Information Technology")]
     assert rows("SELECT code, description, display_order, is_active FROM program_outcome ORDER BY id") == [
@@ -80,10 +80,8 @@ def test_add_a_program_with_its_outcomes(admin):
     ([], "A program needs at least one outcome."),
     (None, "A program needs at least one outcome."),
     (["PO1"], "The outcomes are not in the right format."),
-    ([{"code": "PO1", "description": " "}], "Outcome description cannot be empty."),
-    ([{"code": "", "description": "One"}], "Outcome code cannot be empty."),
-    ([{"code": "PO1", "description": "One"}, {"code": "po1", "description": "Two"}], "Each outcome needs its own code."),
-    ([{"code": "PO1", "description": "x" * 501}], "Outcome description can't be longer than 500 characters."),
+    ([{"description": "One"}, {"description": " "}], "Outcome description cannot be empty."),
+    ([{"description": "x" * 501}], "Outcome description can't be longer than 500 characters."),
 ])
 def test_a_program_without_good_outcomes_is_not_saved(admin, outcomes, message):
     assert answer(admin.post(PROGRAMS, json={**program(), "outcomes": outcomes})) == (400, message)
@@ -108,8 +106,8 @@ def test_programs_of_students_without_outcomes_need_setup(admin):
     execute_query("UPDATE students SET program_code = ' bsit' WHERE student_id = '2099-0002'")
     listed = admin.get(PROGRAMS).json["programs"]
     assert listed == [
-        {"code": "BSCS", "name": None, "student_count": 1, "outcomes": [], "needs_setup": True},
-        {"code": "BSIT", "name": None, "student_count": 1, "outcomes": [], "needs_setup": True},
+        {"code": "BSCS", "name": None, "student_count": 1, "outcomes": [], "needs_setup": True, "next_code": "PO1"},
+        {"code": "BSIT", "name": None, "student_count": 1, "outcomes": [], "needs_setup": True, "next_code": "PO1"},
     ]
     assert rows("SELECT * FROM program") == []  # looking at them does not add them
     assert admin.post(PROGRAMS, json=program()).status_code == 201
@@ -140,7 +138,7 @@ def test_a_program_with_linked_outcomes_cannot_be_deleted(admin, teacher, bscs):
 # ---- Outcomes of a program
 
 def test_change_outcomes(admin, bscs):
-    assert admin.post(OUTCOMES, json={"program_code": "BSCS", "code": "PO4", "description": "New"}).status_code == 201
+    assert admin.post(OUTCOMES, json={"program_code": "BSCS", "description": "New"}).json["code"] == "PO4"
     assert admin.put(f"{OUTCOMES}/4", json={"code": "PO5", "description": "Better"}).status_code == 200
     assert admin.put(f"{OUTCOMES}/order", json={"program_code": "BSCS", "ids": [4, 1, 2, 3]}).status_code == 200
     assert admin.put(f"{OUTCOMES}/3/status", json={"is_active": True}).status_code == 200
@@ -158,10 +156,44 @@ def test_change_outcomes(admin, bscs):
 
 
 def test_outcome_codes_are_used_once_per_program(admin, bscs):
-    assert admin.post(OUTCOMES, json={"program_code": "BSCS", "code": "po1", "description": "Again"}).status_code == 409
-    assert admin.put(f"{OUTCOMES}/2", json={"code": "PO1", "description": "Again"}).status_code == 409
-    assert admin.post(OUTCOMES, json={"program_code": "BSX", "code": "PO1", "description": "Again"}).status_code == 404
+    assert answer(admin.put(f"{OUTCOMES}/2", json={"code": "po1", "description": "Again"})) == (409, "This program already has an outcome with this code.")
+    assert admin.put(f"{OUTCOMES}/2", json={"code": " ", "description": "Again"}).status_code == 400
+    assert admin.post(OUTCOMES, json={"program_code": "BSX", "description": "Again"}).status_code == 404
     assert log() == []
+
+
+def codes(admin):
+    return [outcome["code"] for outcome in admin.get(PROGRAMS).json["programs"][0]["outcomes"]]
+
+
+def test_saved_codes_stay_after_deleting_and_reordering(admin, bscs):
+    admin.put(f"{OUTCOMES}/3/status", json={"is_active": True})
+    assert admin.delete(f"{OUTCOMES}/2").status_code == 200
+    assert codes(admin) == ["PO1", "PO3"]
+    assert admin.put(f"{OUTCOMES}/order", json={"program_code": "BSCS", "ids": [3, 1]}).status_code == 200
+    assert codes(admin) == ["PO3", "PO1"]
+
+
+def test_deleted_codes_are_not_used_again(admin, bscs):
+    def add():
+        return admin.post(OUTCOMES, json={"program_code": "BSCS", "description": "New"}).json["code"]
+
+    assert admin.delete(f"{OUTCOMES}/3").status_code == 200  # the last one
+    assert admin.get(PROGRAMS).json["programs"][0]["next_code"] == "PO4"
+    assert add() == "PO4"
+    status, message = answer(admin.put(f"{OUTCOMES}/2", json={"code": "po3", "description": "Build software"}))
+    assert (status, message) == (409, "po3 belonged to a deleted outcome, so it can't be used again.")
+    # An admin can choose a code, and new ones continue it
+    assert admin.put(f"{OUTCOMES}/4", json={"code": "SO-09", "description": "New"}).status_code == 200
+    assert add() == "SO-10"
+
+
+def test_two_admins_adding_at_the_same_time_get_different_codes(app, bscs):
+    def add(client):
+        return client.post(OUTCOMES, json={"program_code": "BSCS", "description": "New"})
+
+    assert at_the_same_time(app, ADMIN, add, add, add) == [201, 201, 201]
+    assert one("SELECT array_agg(code ORDER BY code) FROM program_outcome WHERE id > 3") == (["PO4", "PO5", "PO6"],)
 
 
 @pytest.mark.parametrize("ids", [[1, 2], [1, 2, 3, 3], [1, 2, 9], None, ["1", "2", "3"], [True, 2, 3]])
@@ -208,8 +240,9 @@ def test_two_admins_cannot_remove_the_last_two_outcomes(app, bscs, requests):
 # ---- A class always has a learning outcome
 
 def duplicate(client, subject):
-    return client.post(f"/api/section/2026-2027/1st Semester/CS3/{subject}/duplicate", json={
-        "academic_year": "2026-2027", "semester": "2", "section_code": "CS9", "subject_code": subject, "include_asmts": False,
+    return client.post("/api/section/duplicate", json={
+        **CS101, "subject_code": subject, "new_academic_year": "2026-2027", "new_semester": "2",
+        "new_section_code": "CS9", "include_asmts": False,
     })
 
 

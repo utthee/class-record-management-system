@@ -93,8 +93,8 @@ def delete_program():
 @for_admins
 def add_outcome():
     data = request.get_json()
-    programs.add_outcome(data.get("program_code"), data)
-    return jsonify({"success": True}), 201
+    code = programs.add_outcome(data.get("program_code"), data)
+    return jsonify({"success": True, "code": code}), 201
 
 
 @admin_bp.route("/api/admin/program_outcomes/order", methods=["PUT"])
