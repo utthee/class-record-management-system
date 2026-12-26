@@ -23,7 +23,7 @@ export default function VisualizeAssessment() {
                 subject_code: subject_code
             });
 
-            const response = await fetch(`http://127.0.0.1:5000/api/section/assessments?${params}`);
+            const response = await fetch(`/api/section/assessments?${params}`);
             const data = await response.json();
 
             const outcomeCounts = {};

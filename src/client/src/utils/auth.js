@@ -1,6 +1,6 @@
 export async function checkAuth() {
   try {
-    const res = await fetch("http://127.0.0.1:5000/api/auth/verify", {
+    const res = await fetch("/api/auth/verify", {
       method: "GET",
       credentials: "include", // send cookies
     });
@@ -16,7 +16,7 @@ export async function checkAuth() {
 
 export async function signOut() {
   try {
-    await fetch("http://127.0.0.1:5000/api/auth/signout", {
+    await fetch("/api/auth/signout", {
       method: "POST",
       credentials: "include",
     });

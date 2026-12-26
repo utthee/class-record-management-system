@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import "../app.css";
+import "../App.css";
 import IITLogo from "../assets/IITLogo.png";
 import BackgroundForLogin from "../assets/Background-Login.png";
 import { useNavigate } from "react-router-dom";
@@ -40,7 +40,7 @@ export default function LoginCard() {
   // Handle Google login response
   const handleCredentialResponse = async (response) => {
     try {
-      const res = await fetch("http://127.0.0.1:5000/api/auth/google", {
+      const res = await fetch("/api/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: response.credential }),
@@ -51,10 +51,7 @@ export default function LoginCard() {
         login(data.user); // ← Store globally
       }
 
-      console.log(data);
-
       if (res.ok) {
-        console.log("✅ Login successful:", data);
         localStorage.setItem("user", JSON.stringify(data.user)); // optional
         navigate("/dashboard");
       } else {

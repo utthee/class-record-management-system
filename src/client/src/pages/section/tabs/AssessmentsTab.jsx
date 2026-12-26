@@ -84,7 +84,7 @@ export default function AssessmentsTab({ academic_year, semester, section_code, 
                 subject_code: subject_code
             });
 
-            const response = await fetch(`http://127.0.0.1:5000/api/section/assessments?${params}`);
+            const response = await fetch(`/api/section/assessments?${params}`);
             const data = await response.json();
 
             setAssessments(data.assessments);
@@ -249,8 +249,8 @@ export default function AssessmentsTab({ academic_year, semester, section_code, 
         try {
             const semesterNumber = getSemesterNumber(semester);
             const url = modalMode === 'add'
-                ? 'http://127.0.0.1:5000/api/section/assessments/add'
-                : 'http://127.0.0.1:5000/api/section/assessments/edit';
+                ? '/api/section/assessments/add'
+                : '/api/section/assessments/edit';
 
             const body = {
                 title: formData.title,
@@ -314,7 +314,7 @@ export default function AssessmentsTab({ academic_year, semester, section_code, 
         try {
             const semesterNumber = getSemesterNumber(assessmentToDelete.semester);
 
-            const response = await fetch('http://127.0.0.1:5000/api/section/assessments/delete', {
+            const response = await fetch('/api/section/assessments/delete', {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
@@ -526,6 +526,7 @@ export default function AssessmentsTab({ academic_year, semester, section_code, 
                                     <input
                                         type="text"
                                         name="title"
+                                        maxLength={100}
                                         value={formData.title}
                                         onChange={handleFormChange}
                                         placeholder=""
@@ -640,6 +641,7 @@ export default function AssessmentsTab({ academic_year, semester, section_code, 
                                 <input
                                     type="text"
                                     name="description"
+                                    maxLength={128}
                                     value={formData.description}
                                     onChange={handleFormChange}
                                     placeholder=""
