@@ -11,10 +11,16 @@ export default function LoginCard() {
 
   useEffect(() => {
     /* global google */
-    const initializeGoogleSignIn = () => {
+    const initializeGoogleSignIn = async () => {
+      const res = await fetch("/api/auth/client_id");
+      const { client_id } = await res.json();
+      if (!client_id) {
+        alert("Google sign-in is not set up. Add CLIENT_ID to the .env file.");
+        return;
+      }
+
       google.accounts.id.initialize({
-        client_id:
-          "214639366781-i9ts53g8h2ka3oiit5qjpc2iuljq0tg1.apps.googleusercontent.com", // ✅ Safe to expose (frontend)
+        client_id,
         callback: handleCredentialResponse,
       });
 

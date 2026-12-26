@@ -16,6 +16,7 @@ if not TEST_DATABASE.endswith("_test"):
 os.environ["DATABASE"] = TEST_DATABASE
 os.environ["SECRET_KEY"] = "only-for-tests-0123456789-0123456789"
 os.environ["TEACHER_EMAILS"] = "teacher@g.msuiit.edu.ph, Other@g.msuiit.edu.ph"
+os.environ["CLIENT_ID"] = "test-client-id"
 os.environ["RESEND_API_KEY"] = "test"
 os.environ["RESEND_FROM_EMAIL"] = "test@example.com"
 os.environ["EMAIL_TEST_MODE"] = "true"

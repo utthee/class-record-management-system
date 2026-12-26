@@ -86,3 +86,7 @@ def test_removed_teacher_loses_access(teacher, monkeypatch):
     monkeypatch.setattr("src.utils.access.TEACHER_EMAILS", set())
     assert teacher.get("/api/section").status_code == 403
     assert teacher.get("/api/auth/verify").json["authenticated"] is False
+
+
+def test_login_page_can_read_the_client_id(anonymous):
+    assert anonymous.get("/api/auth/client_id").json == {"client_id": "test-client-id"}

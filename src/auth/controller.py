@@ -5,9 +5,15 @@ from ..auth.model import (
     get_or_create_user,
     create_jwt_token,
 )
-from config import SECRET_KEY
+from config import CLIENT_ID, SECRET_KEY
 from ..utils.access import is_teacher
 import jwt
+
+@auth_bp.route("/api/auth/client_id", methods=["GET"])
+def google_client_id():
+    # The client ID is public. The login page needs it to show the Google button.
+    return jsonify({"client_id": CLIENT_ID})
+
 
 @auth_bp.route("/api/auth/google", methods=["POST"])
 def google_auth():
