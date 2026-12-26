@@ -1,5 +1,6 @@
 import { EllipsisVertical, FileUp, Lock, Pencil, SearchX, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
@@ -13,7 +14,8 @@ import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
-import { EditStudentDialog, EnrollDialog, ImportDialog, LockedStudentDialog } from "./StudentDialogs";
+import AddStudentDialog from "../students/AddStudentDialog";
+import { EditStudentDialog, LockedStudentDialog } from "./StudentDialogs";
 import EmailNotice from "./EmailNotice";
 import { useClass } from "./useClass";
 
@@ -22,6 +24,7 @@ const heading = "border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cov
 export default function PeopleTab() {
   const { section } = useClass();
   const { user, classes } = useSession();
+  const navigate = useNavigate();
   const [dialog, setDialog] = useState(null); // { name, student }
   const [search, setSearch] = useState("");
   const { data, error, isLoading, reload } = useApi(classUrl(section, "people"), async () => {
@@ -57,12 +60,12 @@ export default function PeopleTab() {
           <div className="mt-5 flex flex-col gap-3 md:flex-row">
             {data.length > 0 && <SearchField label="Search students" value={search} onChange={setSearch} className="md:w-80" />}
             <div className="flex gap-3 md:ml-auto">
-              <Button icon={FileUp} onClick={() => setDialog({ name: "import" })} className="flex-1">Import CSV</Button>
+              <Button icon={FileUp} onClick={() => navigate(classUrl(section, "import"))} className="flex-1">Import CSV</Button>
               <Button variant="primary" icon={UserPlus} onClick={() => setDialog({ name: "enroll" })} className="flex-1">Add student</Button>
             </div>
           </div>
         )}
-        {data?.length === 0 && <EmptyState icon={UsersRound} title="No students yet" text="Add students one at a time, or import a CSV file of student IDs." />}
+        {data?.length === 0 && <EmptyState icon={UsersRound} title="No students yet" text="Add students one at a time, or import a CSV file." />}
         {data?.length > 0 && shown.length === 0 && <EmptyState icon={SearchX} title="No matches" text={`No student in this class matches “${search}”.`} />}
 
         <ul className="mt-3 divide-y divide-line">
@@ -97,8 +100,7 @@ export default function PeopleTab() {
         </ul>
       </section>
 
-      {dialog?.name === "enroll" && <EnrollDialog section={section} onSaved={finish} onClose={close} />}
-      {dialog?.name === "import" && <ImportDialog section={section} onSaved={finish} onClose={close} />}
+      {dialog?.name === "enroll" && <AddStudentDialog section={section} onSaved={finish} onClose={close} />}
       {dialog?.name === "edit" && <EditStudentDialog student={dialog.student} onSaved={finish} onClose={close} />}
       {dialog?.name === "locked" && <LockedStudentDialog student={dialog.student} onClose={close} />}
       {dialog?.name === "remove" && (
