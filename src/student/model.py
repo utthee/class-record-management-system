@@ -1,222 +1,157 @@
-from ..database import get_connection, release_connection
-from psycopg2.extras import RealDictCursor
+from ..database import db_cursor, execute_query, FetchMode
+from ..utils.errors import ApiError
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation, NotNullViolation
-import re
-
-# Custom exception
-class InvalidStudentIDError(Exception):
-    """Raised when the student ID is invalid."""
-    pass
-
-def validate_student_id(student_id):
-    # YYYY-NNNN pattern
-    pattern = r"^\d{4}-\d{4}$"
-    if not re.match(pattern, student_id):
-        raise InvalidStudentIDError(f"Invalid student ID: {student_id}. Must be YYYY-NNNN.")
 
 def get_section_students(sec_code, subject_code, a_year, sem):
-  try:
-    db = get_connection()
-    cursor = db.cursor(cursor_factory=RealDictCursor)
-    query = """
-            SELECT s.*  FROM students s JOIN enrolls e
-            ON s.student_id = e.student_id
-            WHERE e.section_code = %s
-            AND e.subject_code = %s
-            AND e.academic_year = %s
-            AND e.semester = %s
-            """
-    cursor.execute(query, (sec_code, subject_code, a_year, sem))
-    return cursor.fetchall()
-  except Exception as e:
-    print(f"Error: {e}")
-  finally:
-    cursor.close()
-    release_connection(db)
+  return execute_query(
+    """
+    SELECT s.* FROM students s JOIN enrolls e
+    ON s.student_id = e.student_id
+    WHERE e.section_code = %s
+    AND e.subject_code = %s
+    AND e.academic_year = %s
+    AND e.semester = %s
+    """,
+    params=(sec_code, subject_code, a_year, sem),
+    fetch=FetchMode.ALL,
+    as_dict=True
+  )
 
 #Basically Delete student from section
 #Will not delete student from student table
 def unenroll_student(student_id, sec_code, subject_code, a_year, sem):
-  try:
-    db = get_connection()
-    cursor = db.cursor()
-    query = """
-            DELETE FROM enrolls 
-            WHERE student_id = %s AND
-            section_code = %s AND
-            subject_code = %s AND
-            academic_year = %s AND
-            semester = %s
-            """
-    cursor.execute(query, (student_id, sec_code, subject_code, a_year, sem))
-    db.commit()
-  except Exception as e:
-    print(f"Error: {e}")
-  finally:
-    cursor.close()
-    release_connection(db)
+  with db_cursor() as cursor:
+    cursor.execute(
+      """
+      DELETE FROM enrolls
+      WHERE student_id = %s AND
+      section_code = %s AND
+      subject_code = %s AND
+      academic_year = %s AND
+      semester = %s
+      """,
+      (student_id, sec_code, subject_code, a_year, sem)
+    )
+    if cursor.rowcount == 0:
+      raise ApiError(f"Student {student_id} is not enrolled in this section.", 404)
 
 #Add student to current section
 #Will not add student to the student Table
 def enroll_student(student_id, section_code, subject_code, a_year, sem, grade=0):
   try:
-    db = get_connection()
-    cursor = db.cursor()
-    query = "INSERT INTO enrolls VALUES (%s, %s, %s, %s, %s, %s)"
-    cursor.execute(query, (student_id, section_code, subject_code, a_year, sem, grade))
-    db.commit()
-  except InvalidStudentIDError:
-    raise
+    enroll_by_import([student_id], section_code, subject_code, a_year, sem, grade)
   except ForeignKeyViolation:
-    raise ValueError("Student does not exist in the database.")
+    raise ApiError(f"Student {student_id} does not exist in the database.", 404)
   except UniqueViolation:
-    raise ValueError("Student already enrolled")
-  except NotNullViolation:
-    raise ValueError("Field must be filled.")
-  except Exception as e:
-    print(f"Error: {e}")
-  finally:
-    cursor.close()
-    release_connection(db)
+    raise ApiError(f"Student {student_id} is already enrolled.", 409)
+
+#Student details are shared by every section, so only allow
+#a teacher to edit students who are enrolled in one of their sections
+def teaches_student(user_id, student_id):
+  return execute_query(
+    """
+    SELECT 1 FROM enrolls e JOIN section s
+    ON s.section_code = e.section_code
+    AND s.subject_code = e.subject_code
+    AND s.academic_year = e.academic_year
+    AND s.semester = e.semester
+    WHERE s.user_id = %s AND e.student_id = %s
+    LIMIT 1
+    """,
+    params=(user_id, student_id),
+    fetch=FetchMode.ONE
+  ) is not None
 
 #Will edit the student in the student table
-#Pass List as an argument
-def edit_student(student):
-  student_id, first_name, last_name, program_code, year_level, email, original_id = student
+def edit_student(original_id, student_id, first_name, last_name, year_level, program_code, email):
+  required = {
+    "Student ID": student_id,
+    "First name": first_name,
+    "Last name": last_name,
+    "Year level": year_level,
+    "Email": email
+  }
+  for label, value in required.items():
+    if not str(value or "").strip():
+      raise ApiError(f"{label} cannot be empty.")
+  if not str(year_level).strip().isdecimal():
+    raise ApiError("Year level must be a number.")
 
-  if not student_id.strip():
-    raise InvalidStudentIDError("Student ID cannot be empty")
-  if not first_name.strip():
-    raise ValueError("First name cannot be empty")
-  if not last_name.strip():
-    raise ValueError("Last name cannot be empty")
-  if not str(year_level).strip():
-    raise ValueError("Year level cannot be empty")
-  if not email.strip():
-    raise ValueError("Email cannot be empty")
-  
   try:
-    db = get_connection()
-    cursor = db.cursor()
-    query = """
-            UPDATE students SET 
-            student_id = %s,
-            first_name = %s,
-            last_name = %s,
-            year_level = %s,
-            program_code = %s,
-            email = %s
-            WHERE student_id = %s
-            """
-    cursor.execute(query, student)
-    db.commit()
-  except InvalidStudentIDError:
-    raise
-  except ForeignKeyViolation:
-    raise ValueError("Student does not exist in the database.")
+    execute_query(
+      """
+      UPDATE students SET
+      student_id = %s,
+      first_name = %s,
+      last_name = %s,
+      year_level = %s,
+      program_code = %s,
+      email = %s
+      WHERE student_id = %s
+      """,
+      params=(student_id, first_name, last_name, year_level, program_code, email, original_id)
+    )
   except UniqueViolation:
-    raise ValueError("Student ID and Email must be unique")
+    raise ApiError("Student ID and Email must be unique.", 409)
   except NotNullViolation:
-    raise ValueError("Field must be filled.")
-  except Exception as e:
-    print(f"Error: {e}")
-  finally:
-    cursor.close()
-    release_connection(db)
+    raise ApiError("Field must be filled.")
 
 def get_student_by_id(student_id):
-  try:
-    db = get_connection()
-    cursor = db.cursor(cursor_factory=RealDictCursor)
-    
-    query = "SELECT * FROM students WHERE student_id = %s"
-    cursor.execute(query, (student_id,))
-    student = cursor.fetchone()
-  except Exception as e:
-    print(f"Error: {e}")
-  finally:
-    cursor.close()
-    release_connection(db)
-  return student
+  return execute_query(
+    "SELECT * FROM students WHERE student_id = %s",
+    params=(student_id,),
+    fetch=FetchMode.ONE,
+    as_dict=True
+  )
 
 #students are list of student IDs
 #The list of student IDs are from the filtering of viable_students function
 def enroll_by_import(students, section_code, subject_code, a_year, sem, grade=0):
-  try:
-    db = get_connection()
-    cursor = db.cursor()
-
-    student_full = [(student, section_code, subject_code, a_year, sem, grade) for student in students]    
-    query = "INSERT INTO enrolls (student_id, section_code, subject_code, academic_year, semester, grade) VALUES (%s, %s, %s, %s, %s, %s)"
-    cursor.executemany(query, student_full)
-    db.commit()
-  except Exception as e:
-    print(f"Error: {e}")
-  finally:
-    cursor.close()
-    release_connection(db)
+  with db_cursor() as cursor:
+    cursor.executemany(
+      "INSERT INTO enrolls (student_id, section_code, subject_code, academic_year, semester, grade) VALUES (%s, %s, %s, %s, %s, %s)",
+      [(student, section_code, subject_code, a_year, sem, grade) for student in students]
+    )
 
 # Check viable and non-viable students
 def viable_students(students, section_code, subject_code, a_year, sem):
-    if not students:
-        return [], [], []
+  if not students:
+    return [], [], []
 
-    try:
-        db = get_connection()
-        cursor = db.cursor()
+  with db_cursor() as cursor:
+    cursor.execute("SELECT student_id FROM students WHERE student_id = ANY(%s)", (students,))
+    exist_students = {row[0] for row in cursor.fetchall()}
 
-        placeholders = ",".join(["%s"] * len(students))
-        query = f"SELECT student_id FROM students WHERE student_id IN ({placeholders})"
-        cursor.execute(query, students)
-        exist_students = [row[0] for row in cursor.fetchall()]
+    cursor.execute(
+      """
+      SELECT student_id FROM enrolls
+      WHERE section_code = %s AND
+            subject_code = %s AND
+            academic_year = %s AND
+            semester = %s
+      """,
+      (section_code, subject_code, a_year, sem)
+    )
+    all_enrolled = {row[0] for row in cursor.fetchall()}
 
-        non_existent_students = list(set(students) - set(exist_students))
+  non_existent_students = list(set(students) - exist_students)
+  already_enrolled = list(exist_students & all_enrolled)
+  viable = list(exist_students - all_enrolled)
 
-        query = """
-            SELECT student_id FROM enrolls
-            WHERE section_code = %s AND
-                  subject_code = %s AND
-                  academic_year = %s AND
-                  semester = %s
-        """
-        cursor.execute(query, (section_code, subject_code, a_year, sem))
-        all_enrolled = [row[0] for row in cursor.fetchall()]
-
-        already_enrolled = list(set(exist_students) & set(all_enrolled))
-
-        viable = list(set(exist_students) - set(already_enrolled))
-
-        return viable, already_enrolled, non_existent_students
-
-    except Exception as e:
-        print(f"Error: {e}")
-        return [], [], []
-    finally:
-        cursor.close()
-        release_connection(db)
-
+  return viable, already_enrolled, non_existent_students
 
 # Get student data for table display
 def get_viable_students_data(students):
   if not students:
     return []
 
-  try:
-    db = get_connection()
-    cursor = db.cursor(cursor_factory=RealDictCursor)
-
-    placeholders = ",".join(["%s"] * len(students))
-    query = f"""
-            SELECT student_id, first_name, last_name, program_code, year_level, email
-            FROM students
-            WHERE student_id IN ({placeholders})
-            """
-    cursor.execute(query, students)
-    return cursor.fetchall()
-
-  except Exception as e:
-    print(f"Error: {e}")
-    return []
-  finally:
-    cursor.close()
-    release_connection(db)
+  return execute_query(
+    """
+    SELECT student_id, first_name, last_name, program_code, year_level, email
+    FROM students
+    WHERE student_id = ANY(%s)
+    """,
+    params=(students,),
+    fetch=FetchMode.ALL,
+    as_dict=True
+  )
