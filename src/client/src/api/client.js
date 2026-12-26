@@ -3,11 +3,12 @@
  * short name for errors that the app reacts to, such as "inactive".
  */
 export class ApiError extends Error {
-  constructor(message, status, code) {
+  constructor(message, status, code, data) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.data = data; // everything that Flask sent
   }
 }
 
@@ -36,7 +37,7 @@ async function request(method, path, { query, body } = {}) {
     const message = data?.error || data?.message || "Something went wrong. Please try again.";
     // Signed out, deactivated, or no longer an admin: App.jsx checks the account again
     if (response.status === 401 || ACCESS_CODES.includes(data?.code)) globalThis.dispatchEvent?.(new Event(ACCESS_CHANGED));
-    throw new ApiError(message, response.status, data?.code);
+    throw new ApiError(message, response.status, data?.code, data);
   }
   return data;
 }

@@ -4,11 +4,11 @@ import { readDraft, removeDraft, saveDraft } from "./drafts";
 
 export { required } from "./formRules";
 
-/** An error from the server that belongs beside one field. */
+/** An error from the server that belongs beside its field, or { [field]: message } for several. */
 export class FieldError extends Error {
   constructor(field, message) {
     super(message);
-    this.field = field;
+    this.errors = typeof field === "string" ? { [field]: message } : field;
   }
 }
 
@@ -71,7 +71,7 @@ export function useForm({ initial, validate, send, draftKey }) {
       await send(values);
     } catch (error) {
       if (error.status === 401 && draftName) saveDraft(draftName, saved, values);
-      if (error instanceof FieldError) showErrors({ [error.field]: error.message });
+      if (error instanceof FieldError) showErrors(error.errors);
       else setSendError(error.message);
     } finally {
       setIsSending(false);

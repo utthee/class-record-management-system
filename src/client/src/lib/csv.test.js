@@ -1,18 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readStudentIds } from "./csv.js";
+import { readStudents, TEMPLATE } from "./csv.js";
 
-test("reads a plain list of IDs, without repeats or blank lines", () => {
-  assert.deepEqual(readStudentIds("student_id\r\n2099-0001\r\n\r\n 2099-0002 \r\n2099-0001\r\n"), ["2099-0001", "2099-0002"]);
+const ids = (text) => readStudents(text).map(({ values }) => values.student_id);
+
+test("reads a plain list of IDs, without blank lines", () => {
+  assert.deepEqual(ids("student_id\r\n2099-0001\r\n\r\n 2099-0002 \r\n"), ["2099-0001", "2099-0002"]);
 });
 
-test("reads files from Excel with other columns", () => {
-  assert.deepEqual(readStudentIds('\uFEFFName,Student_ID\n"Cruz, Ana",2099-0001\n"Uy, Ben",2099-0002'), ["2099-0001", "2099-0002"]);
+test("reads every column in any order, and remembers the row in Excel", () => {
+  assert.deepEqual(readStudents('\uFEFFLast Name,Student_ID,first-name,School Email,Course,Year,Notes\n\n"Dela Cruz, Jr.",2099-0001,Ana "A",a@x.ph,BSCS,1,x'.replace('Ana "A"', '"Ana ""A"""')), [
+    { line: 3, values: { student_id: "2099-0001", first_name: 'Ana "A"', last_name: "Dela Cruz, Jr.", email: "a@x.ph", program_code: "BSCS", year_level: "1" } },
+  ]);
+});
+
+test("missing values are empty, and rows without an ID are kept to be fixed", () => {
+  assert.deepEqual(readStudents("student_id,first_name\n,Ana\n2099-0002").map(({ values }) => [values.student_id, values.first_name]), [["", "Ana"], ["2099-0002", ""]]);
 });
 
 test("explains what is wrong", () => {
-  assert.throws(() => readStudentIds(""), /empty/);
-  assert.throws(() => readStudentIds("2099-0001\n2099-0002"), /named student_id/);
-  assert.throws(() => readStudentIds("student_id\n,,\n"), /no student IDs/);
+  assert.throws(() => readStudents(""), /empty/);
+  assert.throws(() => readStudents("2099-0001\n2099-0002"), /named student_id/);
+  assert.throws(() => readStudents(TEMPLATE), /no students/);
+});
+
+test("the template has the columns that are read", () => {
+  const [{ values }] = readStudents(`${TEMPLATE}2099-0001,Ana,Cruz,ana@g.msuiit.edu.ph,BSCS,2`);
+  assert.deepEqual(values, { student_id: "2099-0001", first_name: "Ana", last_name: "Cruz", email: "ana@g.msuiit.edu.ph", program_code: "BSCS", year_level: "2" });
 });
