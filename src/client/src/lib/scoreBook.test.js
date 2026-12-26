@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { computeRow } from "./grades.js";
+import { ScoreBook } from "./scoreBook.js";
+
+const ASSESSMENTS = { Quiz: { max_score: 50, weight: 0.4 }, Final: { max_score: 100, weight: 0.6 } };
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+/** A stand-in for Flask and the database. Requests wait until they are answered. */
+function setup({ students = ["A"], scores = { Quiz: 25, Final: 50 }, limit } = {}) {
+  const db = Object.fromEntries(students.map((id) => [id, { ...scores, percentage: null }]));
+  const requests = [];
+  const book = new ScoreBook({
+    rows: students.map((id) => ({ student_id: id, ...scores })),
+    assessments: ASSESSMENTS,
+    limit,
+    save: (payload) =>
+      new Promise((resolve, reject) => {
+        requests.push({
+          ...payload,
+          ok: async () => {
+            db[payload.student_id][payload.asmtId] = payload.asmtScore ?? 0;
+            db[payload.student_id].percentage = payload.percentage;
+            resolve();
+            await tick();
+          },
+          fail: async () => {
+            reject(new Error("Could not reach the server."));
+            await tick();
+          },
+        });
+      }),
+  });
+  const storedMatches = (id) => {
+    const { percentage, ...stored } = db[id];
+    assert.equal(percentage, computeRow(stored, ASSESSMENTS).percentage);
+  };
+  return { book, db, requests, storedMatches };
+}
+
+test("a failed score is left out of the next save, then counted on retry", async () => {
+  const { book, db, requests, storedMatches } = setup();
+  book.setScore("A", "Quiz", "50");
+  await requests[0].fail();
+  assert.equal(book.getCell("A", "Quiz").status, "failed");
+  assert.equal(book.getCell("A", "Quiz").text, "50");
+
+  book.setScore("A", "Final", "100");
+  assert.equal(requests[1].percentage, computeRow({ Quiz: 25, Final: 100 }, ASSESSMENTS).percentage);
+  await requests[1].ok();
+  storedMatches("A");
+
+  book.retry("A", "Quiz");
+  assert.equal(requests[2].percentage, "100.00");
+  await requests[2].ok();
+  assert.deepEqual(db.A, { Quiz: 50, Final: 100, percentage: "100.00" });
+  assert.deepEqual(book.getUnsaved(), []);
+});
+
+test("waiting scores of the same student are sent one at a time", async () => {
+  const { book, requests, storedMatches } = setup();
+  book.setScore("A", "Quiz", "50");
+  book.setScore("A", "Final", "100");
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].percentage, computeRow({ Quiz: 50, Final: 50 }, ASSESSMENTS).percentage);
+  await requests[0].ok();
+  storedMatches("A");
+  assert.equal(requests.length, 2);
+  await requests[1].ok();
+  storedMatches("A");
+});
+
+test("invalid scores are kept, flagged and never sent or counted", async () => {
+  const { book, requests, storedMatches } = setup();
+  book.setScore("A", "Quiz", "60");
+  assert.deepEqual(book.getCell("A", "Quiz"), { text: "60", status: "invalid", message: "Highest score is 50" });
+  assert.equal(requests.length, 0);
+  assert.equal(book.getRow("A").percentage, computeRow({ Quiz: 25, Final: 50 }, ASSESSMENTS).percentage);
+
+  book.setScore("A", "Final", "80");
+  await requests[0].ok();
+  storedMatches("A");
+  assert.deepEqual(book.getUnsaved().map((c) => [c.title, c.status]), [["Quiz", "invalid"]]);
+});
+
+test("changing a score while it is being saved also saves the new one", async () => {
+  const { book, db, requests, storedMatches } = setup();
+  book.setScore("A", "Quiz", "30");
+  book.setScore("A", "Quiz", "25"); // back to the first value while 30 is on its way
+  assert.equal(requests.length, 1);
+  await requests[0].ok();
+  assert.equal(requests.length, 2);
+  await requests[1].ok();
+  assert.equal(db.A.Quiz, 25);
+  storedMatches("A");
+});
+
+test("paste saves every cell, and undo saves the originals again", async () => {
+  const students = ["A", "B", "C", "D", "E", "F"];
+  const { book, db, requests, storedMatches } = setup({ students });
+  const undo = book.setScores(students.map((studentId, i) => ({ studentId, title: "Quiz", text: String(10 + i) })));
+  assert.equal(requests.length, 4, "only four students are saved at once");
+  for (let i = 0; i < requests.length; i++) await requests[i].ok();
+  assert.deepEqual(students.map((id) => db[id].Quiz), [10, 11, 12, 13, 14, 15]);
+
+  undo();
+  for (let i = 6; i < requests.length; i++) await requests[i].ok();
+  assert.deepEqual(students.map((id) => db[id].Quiz), [25, 25, 25, 25, 25, 25]);
+  students.forEach(storedMatches);
+});
+
+test("undo works when only some cells were cleared", async () => {
+  const { book, db, requests, storedMatches } = setup({ students: ["A", "B"] });
+  const undo = book.setScores([
+    { studentId: "A", title: "Quiz", text: "" },
+    { studentId: "B", title: "Quiz", text: "" },
+  ]);
+  assert.equal(requests[0].asmtScore, null);
+  await requests[0].ok();
+  await requests[1].fail();
+  assert.deepEqual([db.A.Quiz, db.B.Quiz], [0, 25]);
+
+  undo();
+  for (let i = 2; i < requests.length; i++) await requests[i].ok();
+  assert.deepEqual([db.A.Quiz, db.B.Quiz], [25, 25]);
+  assert.deepEqual(book.getUnsaved(), []);
+  storedMatches("A");
+});
+
+test("a score that did not change is not sent", () => {
+  const { book, requests } = setup();
+  book.setScore("A", "Quiz", "25");
+  book.setScore("A", "Quiz", "25.0");
+  assert.equal(requests.length, 0);
+});
+
+test("only the changed cell gets a new snapshot", () => {
+  const { book } = setup({ students: ["A", "B"] });
+  const other = book.getCell("B", "Quiz");
+  const otherRow = book.getRow("B");
+  book.setScore("A", "Quiz", "30");
+  assert.equal(book.getCell("B", "Quiz"), other);
+  assert.equal(book.getRow("B"), otherRow);
+});
+
+test("the leave warning counts typing", () => {
+  const { book } = setup();
+  book.setTyping(true);
+  assert.equal(book.getSummary().typing, true);
+});
