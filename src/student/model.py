@@ -62,6 +62,24 @@ def teaches_student(user_id, student_id):
     fetch=FetchMode.ONE
   ) is not None
 
+#Grades may only be emailed to students in the teacher's own sections
+def get_taught_emails(user_id):
+  rows = execute_query(
+    """
+    SELECT DISTINCT lower(st.email) FROM students st
+    JOIN enrolls e ON e.student_id = st.student_id
+    JOIN section s
+    ON s.section_code = e.section_code
+    AND s.subject_code = e.subject_code
+    AND s.academic_year = e.academic_year
+    AND s.semester = e.semester
+    WHERE s.user_id = %s
+    """,
+    params=(user_id,),
+    fetch=FetchMode.ALL
+  )
+  return {row[0] for row in rows}
+
 #Will edit the student in the student table
 def edit_student(original_id, student_id, first_name, last_name, year_level, program_code, email):
   required = {

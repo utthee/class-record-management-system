@@ -1,7 +1,7 @@
 import resend
 from flask import current_app
 from typing import List, Dict, Any, Optional, Union
-from config import RESEND_API_KEY, RESEND_FROM_EMAIL
+from config import EMAIL_TEST_MODE, RESEND_API_KEY, RESEND_FROM_EMAIL
 import logging
 
 logger = logging.getLogger(__name__)
@@ -60,6 +60,9 @@ class EmailService:
 
         if isinstance(to, str):
             to = [to]
+        if EMAIL_TEST_MODE:
+            to = ["delivered@resend.dev"]
+            cc = bcc = None
 
         params = {
             "from": self._get_default_from_email(),
@@ -97,12 +100,14 @@ class EmailService:
             raise EmailError(f"Batch exceeds limit of {batch_limit} emails.")
         
         prepared_emails = []
-        for email in emails_data:
+        for i, email in enumerate(emails_data):
             to = email.get("to")
             if not to:
                 raise EmailError("Each email must have a 'to' field with at least one recipient")
             if isinstance(to, str):
                 to = [to]
+            if EMAIL_TEST_MODE:
+                to = [f"delivered+{i}@resend.dev"]
 
             html = email.get("html")
             text = email.get("text")
@@ -117,7 +122,8 @@ class EmailService:
                 "text": text,
             }
 
-            optional_fields = ["cc", "bcc", "reply_to", "tags", "attachments", "headers"]
+            # cc and bcc are left out so test mode can never reach a real person
+            optional_fields = ["reply_to", "tags", "attachments", "headers"]
             for field in optional_fields:
                 if email.get(field):
                     prepared_email[field] = email[field]
@@ -133,8 +139,4 @@ class EmailService:
             }
         except Exception as e:
             logger.error(f"Batch send failed: {e}")
-            return {
-                "total_sent": 0,
-                "total_failed": len(prepared_emails),
-                "error": str(e)
-            }
+            raise EmailError(f"Failed to send emails: {e}")

@@ -253,8 +253,6 @@ export default function ClassRecordsTab({
       html_content: emailHTML,
     };
 
-    console.log("Email payload:", emailPayload);
-
     try {
       const response = await fetch("/api/class_record/send_email", {
         method: "POST",
@@ -265,7 +263,7 @@ export default function ClassRecordsTab({
       const result = await response.json();
 
       if (response.ok) {
-        setEmailStatusText(`Email successfully sent to ${student.email}`);
+        setEmailStatusText(result.message);
         setOpenEmailStatusDialog(true);
       } else {
         setEmailStatusText(
@@ -285,7 +283,8 @@ export default function ClassRecordsTab({
 
     try {
       // Build emails array
-      const emails_data = data.map((student, i) => {
+      // Skip students without an email address
+      const emails_data = data.filter((student) => student.email).map((student) => {
 
         const student_assessments = Object.fromEntries(
           Object.entries(student).filter(([key]) => !readOnlyColumns.includes(key))
@@ -316,29 +315,13 @@ export default function ClassRecordsTab({
           user: { name: user?.name },
         });
 
-        // Sandbox mode - sends emails to test inbox
-        const SANDBOX_MODE = true;
-        
-        // Handle missing emails
-        let toEmail;
-        if (SANDBOX_MODE) {
-          toEmail = `delivered+${i}@resend.dev`;
-        } else {
-          toEmail = student.email;
-          if (!toEmail || !toEmail.includes('@')) {
-            console.warn(`Invalid or missing email for student: ${student.first_name} ${student.last_name}`);
-            // Skip this student or use a fallback
-            return null; // We'll filter these out
-          }
-        }
-
         return {
-          to: [toEmail], // Ensure this is always an array
+          to: student.email,
           subject: `Grades for ${subject_code} - ${section_code}`,
           html: emailHTML, 
           text: `Grades for ${student.first_name} ${student.last_name}: ${student.percentage}% (GWA: ${student.gwa})`, 
         };
-      }).filter(email => email !== null); // Filter out skipped students
+      });
 
       // Check if we have any emails to send
       if (emails_data.length === 0) {
@@ -346,8 +329,6 @@ export default function ClassRecordsTab({
         setIsSendingEmail(false);
         return;
       }
-
-      console.log("Sending emails:", emails_data); // For debugging
 
       const response = await fetch("/api/class_record/send_email_batch", {
         method: "POST",
@@ -358,7 +339,7 @@ export default function ClassRecordsTab({
       const result = await response.json();
 
       if (response.ok) {
-        setEmailStatusText("Batch emails sent successfully!");
+        setEmailStatusText(result.message);
       } else {
         setEmailStatusText(
           `Failed to send batch emails: ${result.error || result.message}`
