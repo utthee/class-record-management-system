@@ -24,4 +24,7 @@ def start_server() -> Flask:
     server.register_blueprint(auth_bp)
     server.register_blueprint(cls_rcd_bp)
 
+    from .student.commands import correct_student
+    server.cli.add_command(correct_student)
+
     return server

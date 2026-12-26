@@ -36,7 +36,12 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
    psql -U postgres -d mcs -f database/sample_data.sql
    ```
 
-   If you already have a database, back it up and run the files in `database/migrations` instead.
+   If you already have a database, back it up first, then run the new files in `database/migrations` in order.
+   Each one can be undone with the file of the same name in `database/rollbacks`.
+
+   ```bash
+   pg_dump -U postgres -d mcs -Fc -f mcs_backup.dump
+   ```
 
 2. Copy `.env.example` to `.env` and fill it in. Only the accounts in `TEACHER_EMAILS` can log in.
 
@@ -57,6 +62,17 @@ You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder
    ```
 
 Emails go to a test inbox until you set `EMAIL_TEST_MODE=false` in `.env`.
+
+### Correcting a shared student
+
+Teachers can't edit a student who is also in another teacher's class. The person who maintains the system can,
+in a terminal on the computer that hosts the app. Every change is saved in the `student_change_log` table.
+
+```bash
+flask correct-student 2099-0001 --by "Your name" --email new.address@example.com
+```
+
+Run `flask correct-student --help` to see what else can be corrected.
 
 ### Tests
 
