@@ -149,3 +149,10 @@ test("the leave warning counts typing", () => {
   book.setTyping(true);
   assert.equal(book.getSummary().typing, true);
 });
+
+test("a stored score that is out of range is pointed out, not changed", () => {
+  const { book, requests } = setup({ scores: { Quiz: 60, Final: 50 } });
+  assert.deepEqual(book.getCell("A", "Quiz"), { text: "60", status: "check", message: "Highest score is 50" });
+  assert.deepEqual(book.getUnsaved(), []);
+  assert.equal(requests.length, 0);
+});

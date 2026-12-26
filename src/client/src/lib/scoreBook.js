@@ -42,15 +42,21 @@ export class ScoreBook {
     return () => this.#listeners.delete(listener);
   };
 
-  /** { text, status, message } where status is idle, waiting, saving, saved, failed or invalid. */
+  /**
+   * { text, status, message } where status is idle, waiting, saving, saved,
+   * failed or invalid. "check" is a stored score that is out of range, which can
+   * happen with old records or after lowering the highest score.
+   */
   getCell(studentId, title) {
     const key = keyOf(studentId, title);
     if (!this.#cellViews.has(key)) {
       const edit = this.#edits.get(key);
+      const text = edit ? edit.text : toText(this.#saved.get(studentId)[title]);
+      const problem = edit ? null : parseScore(text, this.#assessments[title].max_score).error;
       this.#cellViews.set(key, {
-        text: edit ? edit.text : toText(this.#saved.get(studentId)[title]),
-        status: edit?.status ?? "idle",
-        message: edit?.message ?? "",
+        text,
+        status: edit?.status ?? (problem ? "check" : "idle"),
+        message: edit?.message ?? problem ?? "",
       });
     }
     return this.#cellViews.get(key);

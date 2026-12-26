@@ -9,8 +9,9 @@ const STATUS_ICONS = {
   saved: { icon: Check, className: "text-good" },
   failed: { icon: TriangleAlert, className: "text-bad" },
   invalid: { icon: TriangleAlert, className: "text-bad" },
+  check: { icon: TriangleAlert, className: "text-warn" },
 };
-const STATUS_LABELS = { waiting: "saving", saving: "saving", saved: "saved", failed: "not saved", invalid: "needs fixing" };
+const STATUS_LABELS = { waiting: "saving", saving: "saving", saved: "saved", failed: "not saved", invalid: "needs fixing", check: "please check" };
 
 /**
  * One score. `mode` is only set on the active cell: "select" (moving around),
@@ -41,7 +42,8 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
 
   const draftError = isEditing ? parseScore(draft, column.max_score).error : null;
   const status = isEditing ? (draftError ? "invalid" : "idle") : cell.status;
-  const message = draftError || (isEditing && cell.status === "failed" && draft === cell.text ? cell.message : isEditing ? "" : cell.message);
+  // While typing, the message is about what is typed, unless nothing changed yet
+  const message = draftError || (!isEditing || draft === cell.text ? cell.message : "");
   const isBad = status === "invalid" || status === "failed";
   const StatusIcon = STATUS_ICONS[status]?.icon;
   const label = `${student.first_name} ${student.last_name}, ${column.title}`;
@@ -59,7 +61,7 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
       className={cn(
         "relative h-13 scroll-mt-28 scroll-ml-34 border-b border-line p-0 outline-none select-none sm:scroll-ml-56 lg:scroll-mr-46",
         isGroupEnd ? "border-r border-r-line-strong/50" : "border-r",
-        isBad ? "bg-bad-tint" : isInRange ? "bg-maroon-tint" : "bg-sheet",
+        isBad ? "bg-bad-tint" : status === "check" ? "bg-warn-tint" : isInRange ? "bg-maroon-tint" : "bg-sheet",
         isActive && "z-[1] ring-2 ring-inset",
         isActive && (isBad ? "ring-bad" : "ring-maroon"),
       )}
