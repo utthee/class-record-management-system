@@ -1,14 +1,12 @@
-import { ClipboardList, FileText, FolderKanban, Presentation, Shapes, SquarePen, Timer } from "lucide-react";
-
 /** Assessment types in the order they are shown. */
 export const TYPES = [
-  { name: "Exam", plural: "Exams", icon: FileText },
-  { name: "Long Quiz", plural: "Long quizzes", icon: ClipboardList },
-  { name: "Short Quiz", plural: "Short quizzes", icon: Timer },
-  { name: "Assignment", plural: "Assignments", icon: SquarePen },
-  { name: "Project", plural: "Projects", icon: FolderKanban },
-  { name: "Presentation", plural: "Presentations", icon: Presentation },
-  { name: "Others", plural: "Others", icon: Shapes },
+  { name: "Exam", plural: "Exams" },
+  { name: "Long Quiz", plural: "Long quizzes" },
+  { name: "Short Quiz", plural: "Short quizzes" },
+  { name: "Assignment", plural: "Assignments" },
+  { name: "Project", plural: "Projects" },
+  { name: "Presentation", plural: "Presentations" },
+  { name: "Others", plural: "Others" },
 ];
 
 const OTHERS = TYPES.at(-1);
