@@ -1,31 +1,35 @@
 from psycopg2 import pool
 from psycopg2.extras import RealDictCursor, RealDictRow
-from psycopg2 import errors
 
 from config import HOST, USER, PASSWORD, DATABASE
 
+from contextlib import contextmanager
 from enum import Enum
+from threading import Lock
 
 class FetchMode(Enum):
     NONE = 'none'
     ONE = 'one'
     ALL = 'all'
 
-_connection_pool : pool.SimpleConnectionPool = None
+_connection_pool : pool.ThreadedConnectionPool = None
+_pool_lock = Lock()
 
 def start_pool():
     global _connection_pool
-    if _connection_pool is not None:
-        return
+    with _pool_lock:
+        if _connection_pool is not None:
+            return
 
-    _connection_pool = pool.SimpleConnectionPool(
-        minconn=50,
-        maxconn=1000,
-        host=HOST,
-        user=USER,
-        password=PASSWORD,
-        database=DATABASE
-    )
+        # PostgreSQL only allows 100 connections by default.
+        _connection_pool = pool.ThreadedConnectionPool(
+            minconn=1,
+            maxconn=20,
+            host=HOST,
+            user=USER,
+            password=PASSWORD,
+            database=DATABASE
+        )
 
 def get_connection():
     global _connection_pool
@@ -44,6 +48,26 @@ def close_pool():
         _connection_pool.closeall()
         _connection_pool = None
 
+@contextmanager
+def db_cursor(as_dict : bool = False):
+    """
+    Open a cursor for one transaction. It commits when the block finishes. If
+    anything fails, it rolls back every change in the block and raises the error.
+    """
+    db = get_connection()
+    try:
+        with db.cursor(cursor_factory=RealDictCursor if as_dict else None) as cursor:
+            yield cursor
+        db.commit()
+    except Exception:
+        # The connection may already be lost, and a failed rollback
+        # must not hide the original error.
+        if not db.closed:
+            db.rollback()
+        raise
+    finally:
+        release_connection(db)
+
 def execute_query(
         query : str,
         params : tuple | None = None,
@@ -61,32 +85,11 @@ def execute_query(
     The function will either return a list of tuples or dictionaries, or none, depending on the
     provided arguments.
     """
-    try:
-        db = get_connection()
-        if as_dict:
-            cursor = db.cursor(cursor_factory=RealDictCursor)
-        else:
-            cursor = db.cursor()
-
+    with db_cursor(as_dict) as cursor:
         cursor.execute(query, params or ())
 
-        result = None
         if fetch == FetchMode.ONE:
-            result = cursor.fetchone()
-        elif fetch == FetchMode.ALL:
-            result = cursor.fetchall()
-        db.commit()
-        return result
-
-    except errors.UniqueViolation as e:
-        print(f"Error: {e}")
-        db.rollback()
-        raise e
-    except Exception as e:
-        print(f"Error: {e}")
-        db.rollback()
-        raise e
-
-    finally:
-        cursor.close()
-        release_connection(db)
+            return cursor.fetchone()
+        if fetch == FetchMode.ALL:
+            return cursor.fetchall()
+        return None
