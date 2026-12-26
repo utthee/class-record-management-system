@@ -6,6 +6,7 @@ from ..auth.model import (
     create_jwt_token,
 )
 from config import SECRET_KEY
+from ..utils.access import is_teacher
 import jwt
 
 @auth_bp.route("/api/auth/google", methods=["POST"])
@@ -23,7 +24,9 @@ def google_auth():
         picture = idinfo.get("picture", "")
 
         if not email or not email.endswith("@g.msuiit.edu.ph"):
-            return jsonify({"error": "Only MSU-IIT student accounts are allowed"}), 403
+            return jsonify({"error": "Only MSU-IIT accounts are allowed"}), 403
+        if not is_teacher(email):
+            return jsonify({"error": "This account is not on the approved teacher list."}), 403
 
         user_id = get_or_create_user(email, name, picture)
 
@@ -59,6 +62,8 @@ def verify_auth():
 
     try:
         decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        if not is_teacher(decoded.get("email")):
+            return jsonify({"authenticated": False, "error": "Not an approved teacher"}), 403
         return jsonify({"authenticated": True, "user": decoded}), 200
     except jwt.ExpiredSignatureError:
         return jsonify({"authenticated": False, "error": "Token expired"}), 401

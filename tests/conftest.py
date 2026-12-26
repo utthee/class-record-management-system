@@ -15,6 +15,7 @@ if not TEST_DATABASE.endswith("_test"):
 # database or send real emails.
 os.environ["DATABASE"] = TEST_DATABASE
 os.environ["SECRET_KEY"] = "only-for-tests-0123456789-0123456789"
+os.environ["TEACHER_EMAILS"] = "teacher@g.msuiit.edu.ph, Other@g.msuiit.edu.ph"
 os.environ["RESEND_API_KEY"] = "test"
 os.environ["RESEND_FROM_EMAIL"] = "test@example.com"
 os.environ["EMAIL_TEST_MODE"] = "true"
@@ -78,7 +79,7 @@ def other_teacher(app):
 
 def _logged_in(app, user_id):
     client = app.test_client()
-    client.set_cookie("auth_token", create_jwt_token(user_id, "someone@example.com"))
+    client.set_cookie("auth_token", create_jwt_token(user_id, "teacher@g.msuiit.edu.ph"))
     return client
 
 

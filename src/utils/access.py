@@ -3,10 +3,14 @@ from typing import NamedTuple
 import jwt
 from flask import g, request
 
-from config import SECRET_KEY
+from config import SECRET_KEY, TEACHER_EMAILS
 from ..database import FetchMode, execute_query
 from .errors import ApiError
 from .general import convert_semester_value, get_current_user_id
+
+
+def is_teacher(email) -> bool:
+    return isinstance(email, str) and email.lower() in TEACHER_EMAILS
 
 
 class Section(NamedTuple):
@@ -26,9 +30,14 @@ def require_login():
 
     token = request.cookies.get("auth_token")
     try:
-        g.user_id = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])["user_id"]
+        user = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        g.user_id = user["user_id"]
     except (jwt.InvalidTokenError, KeyError):
         raise ApiError("Please log in to continue.", 401)
+
+    # Checked every time, so removing a teacher works without waiting for a new login
+    if not is_teacher(user.get("email")):
+        raise ApiError("This account is not on the approved teacher list.", 403)
 
 
 def get_owned_section(values) -> Section:
