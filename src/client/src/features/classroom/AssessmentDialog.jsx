@@ -48,7 +48,8 @@ export default function AssessmentDialog({ section, item, assessments, learningO
       weight: checkPercent(values.weight, "weight"),
       benchmark: checkPercent(values.benchmark, "benchmark"),
       description: required(values.description, "Add a short description"),
-      outcome: values.outcome === null ? "Choose a learning outcome" : undefined,
+      // Classes from before learning outcomes were required still get assessments
+      outcome: values.outcome === null && learningOutcomes.length > 0 ? "Choose a learning outcome" : undefined,
     }),
     send: async (values) => {
       const body = {
@@ -60,7 +61,7 @@ export default function AssessmentDialog({ section, item, assessments, learningO
         weight: toFraction(values.weight),
         benchmark: toFraction(values.benchmark),
         description: values.description.trim(),
-        selectedOutcomes: [values.outcome],
+        selectedOutcomes: values.outcome === null ? [] : [values.outcome],
       };
       if (item) await api.put("/api/section/assessments/edit", { ...body, old_title: item.title });
       else await api.post("/api/section/assessments/add", body);
@@ -103,7 +104,8 @@ export default function AssessmentDialog({ section, item, assessments, learningO
       <TextField label="Description" maxLength={128} {...field("description")} />
       <fieldset aria-describedby={errors.outcome ? "outcome-error" : undefined}>
         <legend className="mb-1.5 font-semibold">Learning outcome</legend>
-        <div className="divide-y divide-line rounded-xl border border-line-strong">
+        {learningOutcomes.length === 0 && <p className="text-ink-soft">This class has none yet. You can save this now and link it later.</p>}
+        <div className="divide-y divide-line rounded-xl border border-line-strong empty:hidden">
           {learningOutcomes.map(({ code, description }) => (
             <label key={code} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-ground">
               <input

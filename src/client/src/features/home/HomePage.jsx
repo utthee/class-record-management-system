@@ -9,8 +9,11 @@ import Weave from "../../components/ui/Weave";
 import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import DuplicateDialog from "../classroom/DuplicateDialog";
+import SetupNotice from "../classroom/SetupNotice";
 
 const students = (count) => `${count} ${count === 1 ? "student" : "students"}`;
+
+const NeedsSetup = () => <span className="rounded-full bg-warn-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-warn">Needs setup</span>;
 
 function ClassMenu({ item, className, onEdit, onDuplicate }) {
   return (
@@ -44,6 +47,7 @@ function ClassCard({ item, ...actions }) {
         <div className="mt-auto flex items-center gap-2 pt-4 text-ink-soft">
           <UsersRound size={20} aria-hidden="true" />
           {students(item.student_count)}
+          {item.needs_setup && <NeedsSetup />}
           <ClassMenu item={item} {...actions} className="relative z-10 -mr-2 ml-auto text-ink" />
         </div>
       </div>
@@ -65,6 +69,7 @@ function ClassRow({ item, ...actions }) {
         </h3>
         <p className="truncate text-ink-soft">{item.subject_code}, section {item.section_code}</p>
       </div>
+      {item.needs_setup && <NeedsSetup />}
       <span className="hidden text-ink-soft sm:block">{students(item.student_count)}</span>
       <ClassMenu item={item} {...actions} className="relative z-10" />
     </article>
@@ -112,6 +117,13 @@ export default function HomePage() {
 
       {classes.data?.length > 0 && (
         <>
+          {classes.data.some((item) => item.needs_setup) && (
+            <div className="mt-6 space-y-3">
+              {classes.data.filter((item) => item.needs_setup).map((item) => (
+                <SetupNotice key={classUrl(item)} item={item} name={`${item.subject_code}, section ${item.section_code}`} />
+              ))}
+            </div>
+          )}
           <div className="mt-6 flex items-center gap-3">
             <label className="flex min-w-0 items-center gap-3">
               <span className="sr-only sm:not-sr-only">Term</span>

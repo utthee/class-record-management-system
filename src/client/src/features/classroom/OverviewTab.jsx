@@ -3,6 +3,7 @@ import { ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByType } from "../../lib/assessments";
 import { classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
+import SetupNotice from "./SetupNotice";
 import { useClass } from "./useClass";
 
 /** Rows of { label, count } as simple horizontal bars. */
@@ -45,6 +46,7 @@ export default function OverviewTab() {
     <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-5 py-8 sm:px-10 sm:py-10 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section>
         <h2 className="text-xl font-bold">Learning outcomes</h2>
+        {details.learning_outcomes.length === 0 && <div className="mt-4"><SetupNotice item={section} /></div>}
         <ul className="mt-2 divide-y divide-line">
           {details.learning_outcomes.map((outcome, index) => (
             <li key={index} className="flex gap-4 py-4">
@@ -72,13 +74,15 @@ export default function OverviewTab() {
         ) : (
           data.assessments.length > 0 && (
             <>
-              <BarList
-                title="Assessments per learning outcome"
-                rows={data.learning_outcomes.map(({ code }) => ({
-                  label: `LO${code}`,
-                  count: data.assessments.filter(({ linked_outcomes }) => linked_outcomes?.includes(code)).length,
-                }))}
-              />
+              {data.learning_outcomes.length > 0 && (
+                <BarList
+                  title="Assessments per learning outcome"
+                  rows={data.learning_outcomes.map(({ code }) => ({
+                    label: `LO${code}`,
+                    count: data.assessments.filter(({ linked_outcomes }) => linked_outcomes?.includes(code)).length,
+                  }))}
+                />
+              )}
               <BarList
                 title="Assessments by type"
                 rows={groupByType(data.assessments).map(({ plural, items }) => ({ label: plural, count: items.length }))}
