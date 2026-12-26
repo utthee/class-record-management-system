@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classFromParams, classPath, classUrl, groupClassesByTerm } from "./classes.js";
+import { classFromParams, classUrl, groupClassesByTerm } from "./classes.js";
 
 const item = (academic_year, semester, subject_code, section_code = "CS3") => ({
   academic_year, semester, subject_code, section_code,
@@ -21,13 +21,6 @@ test("puts the newest term first and sorts classes by code", () => {
   assert.deepEqual(groups[0].classes.map((c) => `${c.subject_code} ${c.section_code}`), [
     "CS101 CS3", "CS101 CS4", "CS102 CS3",
   ]);
-});
-
-test("encodes codes with special characters", () => {
-  assert.equal(
-    classPath(item("2026-2027", "1st Semester", "CS 1%", "A/B #1")),
-    "/section/2026-2027/1st%20Semester/A%2FB%20%231/CS%201%25",
-  );
 });
 
 test("class addresses can be turned back into the same class", () => {

@@ -1,6 +1,6 @@
 import { Copy, EllipsisVertical, Pencil, UsersRound } from "lucide-react";
-import { useEffect } from "react";
-import { NavLink, Outlet, useLocation, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import { IconButton } from "../../components/ui/Button";
@@ -11,15 +11,18 @@ import { classFromParams, classUrl, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { PLAIN_COVER } from "../../lib/covers";
 import { useApi } from "../../lib/useApi";
+import DuplicateDialog from "./DuplicateDialog";
 
 const TABS = ["Overview", "Classwork", "People", "Grades"];
 
-export default function ClassLayout({ onEdit, onDuplicate }) {
+export default function ClassLayout() {
   const section = classFromParams(useParams());
   const key = classUrl(section, "");
   const { data: details, error, isLoading, reload } = useApi(key, () => api.get("/api/section/details", section));
   const { classes } = useSession();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [isDuplicating, setIsDuplicating] = useState(false);
   // Scores need the room, so the banner is smaller there
   const isGrades = pathname.endsWith("/grades");
   const listed = classes.data?.find((item) => classUrl(item, "") === key);
@@ -42,8 +45,8 @@ export default function ClassLayout({ onEdit, onDuplicate }) {
           <Menu
             trigger={<IconButton icon={EllipsisVertical} label="Class options" className={cn("absolute z-10 bg-sheet text-ink sm:top-4 sm:right-4", isGrades ? "top-5 right-3" : "top-1.5 right-1.5")} />}
             items={[
-              { label: "Edit class", icon: Pencil, onSelect: () => onEdit(section) },
-              { label: "Duplicate class", icon: Copy, onSelect: () => onDuplicate(section) },
+              { label: "Edit class", icon: Pencil, onSelect: () => navigate(classUrl(section, "edit")) },
+              { label: "Duplicate class", icon: Copy, onSelect: () => setIsDuplicating(true) },
             ]}
           />
           <div className={cn("relative px-5 pb-5 sm:max-w-[calc(100%-18rem)] sm:px-8 lg:max-w-[calc(100%-24rem)]", isGrades ? "pt-7 pr-16 sm:py-6" : "pt-20 sm:py-8")}>
@@ -87,6 +90,7 @@ export default function ClassLayout({ onEdit, onDuplicate }) {
       </nav>
 
       {isLoading ? <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div> : <Outlet context={{ section, details }} />}
+      {isDuplicating && <DuplicateDialog item={section} onClose={() => setIsDuplicating(false)} />}
     </div>
   );
 }

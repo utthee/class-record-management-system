@@ -5,7 +5,8 @@ import { Link, Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
 import { IconButton } from "../components/ui/Button";
 import Logo from "../components/ui/Logo";
-import Sidebar, { AccountMenu, UserAvatar } from "./Sidebar";
+import Sidebar, { AccountMenu } from "./Sidebar";
+import { UserAvatar } from "./UserAvatar";
 
 export default function Shell() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -29,7 +30,7 @@ export default function Shell() {
         </Link>
         <AccountMenu>
           <button type="button" aria-label="Account menu" className="grid size-11 place-items-center rounded-full">
-            <UserAvatar className="size-9" />
+            <UserAvatar className="size-9 text-sm" />
           </button>
         </AccountMenu>
       </header>

@@ -1,4 +1,7 @@
-const SEMESTER_ORDER = { "1st Semester": 1, "2nd Semester": 2, "Summer Term": 3 };
+/** In order. The database stores their position, starting from 1. */
+export const SEMESTERS = ["1st Semester", "2nd Semester", "Summer Term"];
+
+const semesterNumber = (semester) => SEMESTERS.indexOf(semester) + 1;
 
 /** Group classes by school term, newest term first. */
 export function groupClassesByTerm(classes) {
@@ -6,7 +9,7 @@ export function groupClassesByTerm(classes) {
   for (const item of classes) {
     const key = `${item.academic_year} ${item.semester}`;
     if (!terms.has(key)) {
-      terms.set(key, { key, year: item.academic_year, order: SEMESTER_ORDER[item.semester] ?? 0, classes: [] });
+      terms.set(key, { key, year: item.academic_year, order: semesterNumber(item.semester), classes: [] });
     }
     terms.get(key).classes.push(item);
   }
@@ -18,16 +21,9 @@ export function groupClassesByTerm(classes) {
     .map(({ key, classes }) => ({ key, classes: classes.sort(byCode) }));
 }
 
-export function classPath(item) {
-  const parts = [item.academic_year, item.semester, item.section_code, item.subject_code];
-  return `/section/${parts.map(encodeURIComponent).join("/")}`;
-}
-
-const SEMESTER_NAMES = Object.keys(SEMESTER_ORDER);
-
 /** Address of a class page. Together, the four parts identify one class. */
 export function classUrl(item, tab = "grades") {
-  const parts = [item.academic_year, SEMESTER_ORDER[item.semester], item.section_code, item.subject_code];
+  const parts = [item.academic_year, semesterNumber(item.semester), item.section_code, item.subject_code];
   return `/classes/${parts.map(encodeURIComponent).join("/")}/${tab}`;
 }
 
@@ -35,7 +31,7 @@ export function classUrl(item, tab = "grades") {
 export function classFromParams({ year, semester, section, subject }) {
   return {
     academic_year: year,
-    semester: SEMESTER_NAMES[Number(semester) - 1] ?? semester,
+    semester: SEMESTERS[Number(semester) - 1] ?? semester,
     section_code: section,
     subject_code: subject,
   };

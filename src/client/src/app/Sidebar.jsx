@@ -1,12 +1,12 @@
 import { ChevronRight, ChevronsUpDown, House, LogOut, UserRound } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import Avatar from "../components/ui/Avatar";
 import Logo from "../components/ui/Logo";
 import Menu from "../components/ui/Menu";
 import { Skeleton } from "../components/ui/States";
 import { classUrl, groupClassesByTerm } from "../lib/classes";
 import { cn } from "../lib/cn";
 import { useSession } from "./sessionContext";
+import { UserAvatar } from "./UserAvatar";
 
 const linkStyle = (isActive) =>
   cn(
@@ -95,12 +95,6 @@ export function AccountMenu({ children, side }) {
       ]}
     />
   );
-}
-
-export function UserAvatar({ className }) {
-  const { user } = useSession();
-  const names = user.name.split(" ");
-  return <Avatar firstName={names[0]} lastName={names.at(-1)} className={className} />;
 }
 
 export default function Sidebar({ onNavigate }) {

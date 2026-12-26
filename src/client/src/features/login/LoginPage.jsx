@@ -1,0 +1,126 @@
+import { useEffect, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+import { api } from "../../api/client";
+import { saveUser } from "../../app/user";
+import Logo from "../../components/ui/Logo";
+import Weave from "../../components/ui/Weave";
+import { APP_COVER } from "../../lib/covers";
+
+const CONNECTION_ERROR = {
+  title: "Could not reach the server",
+  text: "Check your connection, then refresh this page.",
+};
+
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const [error, setError] = useState(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+
+  useEffect(() => {
+    document.title = "Sign in | Class Record System";
+    // Already signed in: skip this page
+    api.get("/api/auth/verify").then(() => setIsSignedIn(true), () => {});
+  }, []);
+
+  useEffect(() => {
+    /* global google */
+    const handleCredentialResponse = async (response) => {
+      setError(null);
+      setIsSigningIn(true);
+      try {
+        const res = await fetch("/api/auth/google", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: response.credential }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          saveUser(data.user);
+          navigate("/dashboard");
+        } else {
+          setError(
+            res.status === 403
+              ? { title: data.error, text: "Try a different account, or ask the administrator to add your email." }
+              : { title: "Sign-in failed", text: "Please try again. If it keeps happening, contact the administrator." },
+          );
+        }
+      } catch (e) {
+        console.error("Error during login:", e);
+        setError(CONNECTION_ERROR);
+      } finally {
+        setIsSigningIn(false);
+      }
+    };
+
+    const initializeGoogleSignIn = async () => {
+      const res = await fetch("/api/auth/client_id");
+      const { client_id } = await res.json();
+      if (!client_id) {
+        setError({
+          title: "Google sign-in is not set up",
+          text: "Add CLIENT_ID to the .env file, then restart the server.",
+        });
+        return;
+      }
+
+      google.accounts.id.initialize({
+        client_id,
+        callback: handleCredentialResponse,
+      });
+
+      google.accounts.id.renderButton(document.getElementById("googleSignInDiv"), {
+        theme: "outline",
+        size: "large",
+        text: "continue_with", // shows "Continue with Google"
+        shape: "pill",
+      });
+    };
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => initializeGoogleSignIn().catch(() => setError(CONNECTION_ERROR));
+    script.onerror = () =>
+      setError({
+        title: "Google sign-in could not load",
+        text: "Check your internet connection, then refresh this page.",
+      });
+    document.body.appendChild(script);
+    return () => script.remove();
+  }, [navigate]);
+
+  if (isSignedIn) return <Navigate to="/dashboard" replace />;
+
+  return (
+    <div className="grid min-h-dvh grid-rows-[11rem_1fr] bg-sheet lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-1">
+      <div className="bg-maroon lg:order-1">
+        <Weave cover={APP_COVER} scale={1.5} />
+      </div>
+      <main className="flex flex-col px-6 pt-10 pb-12 sm:items-center lg:justify-center lg:p-16">
+        <div className="w-full max-w-md">
+          <Logo size={64} />
+          <h1 className="mt-6 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">Class Record System</h1>
+          <p className="mt-3 text-lg text-ink-soft">Record scores, follow learning outcomes, and send grades to your students.</p>
+
+          <div role="alert" className="mt-8 empty:hidden">
+            {error && (
+              <div className="rounded-2xl bg-bad-tint px-5 py-4">
+                <p className="font-bold text-bad">{error.title}</p>
+                <p className="mt-1">{error.text}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-8">
+            {/* The Google Sign-In button renders here */}
+            <div id="googleSignInDiv" className="min-h-11" />
+            <p className="mt-4 text-ink-soft">Use your approved MSU-IIT account.</p>
+            <p role="status" className="mt-2 min-h-6 font-semibold">{isSigningIn ? "Signing in…" : ""}</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

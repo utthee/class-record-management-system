@@ -41,5 +41,8 @@ export function withCovers(classes) {
   return classes.map((item) => ({ ...item, cover: covers.get(item.subject_code) }));
 }
 
+/** The app's own colors, for the login page. */
+export const APP_COVER = { ...PALETTE[0], seed: 20262027 };
+
 /** Used until the class list has loaded. */
 export const PLAIN_COVER = { ...PALETTE.at(-1), seed: 1 };

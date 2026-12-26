@@ -1,6 +1,6 @@
 import { BookOpen, Copy, EllipsisVertical, LayoutGrid, List, Pencil, Plus, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../../app/sessionContext";
 import Button, { IconButton } from "../../components/ui/Button";
 import Menu from "../../components/ui/Menu";
@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import Weave from "../../components/ui/Weave";
 import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
+import DuplicateDialog from "../classroom/DuplicateDialog";
 
 const students = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
@@ -16,8 +17,8 @@ function ClassMenu({ item, className, onEdit, onDuplicate }) {
     <Menu
       trigger={<IconButton icon={EllipsisVertical} label={`Options for ${item.subject_name}`} className={className} />}
       items={[
-        { label: "Edit class", icon: Pencil, onSelect: () => onEdit(item) },
-        { label: "Duplicate class", icon: Copy, onSelect: () => onDuplicate(item) },
+        { label: "Edit class", icon: Pencil, onSelect: onEdit },
+        { label: "Duplicate class", icon: Copy, onSelect: onDuplicate },
       ]}
     />
   );
@@ -75,8 +76,10 @@ const VIEWS = [
   { id: "list", label: "Show as a list", icon: List },
 ];
 
-export default function HomePage({ onNewClass, onEdit, onDuplicate }) {
+export default function HomePage() {
   const { classes } = useSession();
+  const navigate = useNavigate();
+  const [duplicating, setDuplicating] = useState(null);
   const [term, setTerm] = useState("all");
   const [view, setView] = useState("cards");
 
@@ -91,7 +94,7 @@ export default function HomePage({ onNewClass, onEdit, onDuplicate }) {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 lg:px-10 lg:py-10">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
         <h1 className="mr-auto text-3xl font-bold tracking-tight sm:text-4xl">Your classes</h1>
-        <Button variant="primary" icon={Plus} onClick={onNewClass}>New class</Button>
+        <Button variant="primary" icon={Plus} onClick={() => navigate("/classes/new")}>New class</Button>
       </div>
 
       {classes.isLoading && (
@@ -103,7 +106,7 @@ export default function HomePage({ onNewClass, onEdit, onDuplicate }) {
           icon={BookOpen}
           title="Add your first class"
           text="Create a class to start recording scores for your students."
-          action={<Button variant="primary" icon={Plus} onClick={onNewClass}>New class</Button>}
+          action={<Button variant="primary" icon={Plus} onClick={() => navigate("/classes/new")}>New class</Button>}
         />
       )}
 
@@ -137,13 +140,14 @@ export default function HomePage({ onNewClass, onEdit, onDuplicate }) {
               <div className={view === "cards" ? "grid gap-6 sm:grid-cols-2 xl:grid-cols-3" : "divide-y divide-line"}>
                 {items.map((item) => {
                   const Item = view === "cards" ? ClassCard : ClassRow;
-                  return <Item key={classUrl(item)} item={item} onEdit={onEdit} onDuplicate={onDuplicate} />;
+                  return <Item key={classUrl(item)} item={item} onEdit={() => navigate(classUrl(item, "edit"))} onDuplicate={() => setDuplicating(item)} />;
                 })}
               </div>
             </section>
           ))}
         </>
       )}
+      {duplicating && <DuplicateDialog item={duplicating} onClose={() => setDuplicating(null)} />}
     </div>
   );
 }
