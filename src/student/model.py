@@ -158,14 +158,14 @@ def viable_students(students, section_code, subject_code, a_year, sem):
 
   return viable, already_enrolled, non_existent_students
 
-# Get student data for table display
+# Only the name and ID, because these students may not be in the teacher's classes
 def get_viable_students_data(students):
   if not students:
     return []
 
   return execute_query(
     """
-    SELECT student_id, first_name, last_name, program_code, year_level, email
+    SELECT student_id, first_name, last_name
     FROM students
     WHERE student_id = ANY(%s)
     """,

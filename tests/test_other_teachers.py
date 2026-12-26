@@ -150,7 +150,6 @@ def test_adding_their_student_does_not_allow_editing(other_teacher):
     assert one("SELECT email FROM students WHERE student_id = '2099-0001'") == ("ana@example.com",)
 
 
-@pytest.mark.xfail(strict=True, reason="Known problem, fixed in step 2")
 def test_import_preview_only_shows_the_name_and_id(other_teacher):
     preview = other_teacher.post("/api/import/preview", json={**MINE, "students": ["2099-0001"]}).json
     assert preview["viable_data"] == [{"student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino"}]
