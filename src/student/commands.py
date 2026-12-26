@@ -3,14 +3,12 @@ Commands for the person who maintains the system. They only run in a terminal on
 the computer that hosts the app. There is no route for them, so teachers can't
 use them from the browser.
 """
-import getpass
-
 import click
 from flask.cli import with_appcontext
 from psycopg2.errors import StringDataRightTruncation
-from psycopg2.extras import Json
 
 from ..database import db_cursor
+from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
 from .model import STUDENT_FIELDS, clean_details, get_student_by_id, update_details
 
@@ -40,7 +38,7 @@ def correct_student(student_id, changed_by, new_student_id, **options):
         details = clean_details({**current, **typed})
     except ApiError as e:
         raise click.ClickException(e.message)
-    changes = {field: [current[field], details[field]] for field in typed if current[field] != details[field]}
+    changes = find_changes(current, details, typed)
     if not changes:
         click.echo("Nothing to change.")
         return
@@ -56,12 +54,9 @@ def correct_student(student_id, changed_by, new_student_id, **options):
             if cursor.fetchone() != current:
                 raise ApiError("This student was changed by someone else just now. Run the command again.")
             update_details(cursor, student_id, {**current, **{field: new for field, (_, new) in changes.items()}})
-            cursor.execute(
-                "INSERT INTO student_change_log (changed_by, computer_user, student_id, changes) VALUES (%s, %s, %s, %s)",
-                (changed_by, getpass.getuser(), student_id, Json(changes))
-            )
+            add_to_log(cursor, "correct_student", student_id, changes, changed_by)
     except ApiError as e:
         raise click.ClickException(e.message)
     except StringDataRightTruncation:
         raise click.ClickException("One of the values is too long.")
-    click.echo("Saved and added to student_change_log.")
+    click.echo("Saved and added to the change log.")

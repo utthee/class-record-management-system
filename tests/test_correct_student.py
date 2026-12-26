@@ -12,7 +12,7 @@ def run(app):
 
 
 def log():
-    return execute_query("SELECT changed_by, student_id, changes FROM student_change_log ORDER BY id", fetch=FetchMode.ALL)
+    return execute_query("SELECT changed_by, target, changes FROM change_log ORDER BY id", fetch=FetchMode.ALL)
 
 
 def test_corrects_a_shared_student_and_logs_it(run, app):
@@ -24,7 +24,7 @@ def test_corrects_a_shared_student_and_logs_it(run, app):
     assert "Email: ana@example.com -> new@example.com" in result.output
     assert one("SELECT first_name, last_name, email FROM students WHERE student_id = '2099-0001'") == ("Ana", "Reyes", "new@example.com")
     assert log() == [("Maintainer", "2099-0001", {"last_name": ["Aquino", "Reyes"], "email": ["ana@example.com", "new@example.com"]})]
-    assert one("SELECT computer_user <> '', now() - changed_at < interval '1 minute' FROM student_change_log") == (True, True)
+    assert one("SELECT computer_user <> '', now() - changed_at < interval '1 minute', action FROM change_log") == (True, True, "correct_student")
 
 
 def test_new_id_keeps_the_classes(run):

@@ -5,9 +5,11 @@ SELECT
     (SELECT count(*) = 5 FROM information_schema.key_column_usage
         WHERE table_schema = 'public' AND constraint_name = 'enrolls_pkey') AS "001 done",
     to_regclass('public.login_session') IS NOT NULL AS "002 done",
-    to_regclass('public.student_change_log') IS NOT NULL AS "003 done",
+    -- 005 moves the table of 003 into change_log
+    COALESCE(to_regclass('public.student_change_log'), to_regclass('public.change_log')) IS NOT NULL AS "003 done",
     EXISTS (SELECT 1 FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = 'takes' AND column_name = 'needs_review') AS "004 done";
+        WHERE table_schema = 'public' AND table_name = 'takes' AND column_name = 'needs_review') AS "004 done",
+    to_regclass('public.change_log') IS NOT NULL AS "005 done";
 
 SELECT
     (SELECT count(*) FROM public.users) AS users,

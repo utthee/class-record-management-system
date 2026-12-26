@@ -207,7 +207,8 @@ CREATE TABLE public.students (
     last_name character varying(50) NOT NULL,
     year_level integer NOT NULL,
     program_code character varying(10),
-    email character varying(255) NOT NULL
+    email character varying(255) NOT NULL,
+    email_changed_at timestamp with time zone
 );
 
 --
@@ -238,7 +239,14 @@ CREATE TABLE public.users (
     email character varying(255) NOT NULL,
     name character varying(255),
     picture text,
-    created_at timestamp without time zone DEFAULT now()
+    created_at timestamp without time zone DEFAULT now(),
+    role character varying(10) DEFAULT 'teacher' NOT NULL,
+    status character varying(10) DEFAULT 'waiting' NOT NULL,
+    faculty_id character varying(10),
+    department character varying(100),
+    CONSTRAINT users_role_check CHECK (role IN ('teacher', 'admin')),
+    CONSTRAINT users_status_check CHECK (status IN ('waiting', 'active', 'declined', 'inactive')),
+    CONSTRAINT users_faculty_id_key UNIQUE (faculty_id)
 );
 
 --
@@ -499,16 +507,34 @@ CREATE TABLE public.login_session (
     CONSTRAINT login_session_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
 );
 
--- Corrections made with "flask correct-student". There is no foreign key, so
--- the history stays when a student ID changes or a student is deleted.
-CREATE TABLE public.student_change_log (
-    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+-- The same email in upper and lower case is one account.
+CREATE UNIQUE INDEX users_lower_email_key ON public.users (lower(email));
+
+-- Every admin action and maintainer command. There are no foreign keys, so the
+-- history stays when a user or student changes.
+CREATE TABLE public.change_log (
+    id integer GENERATED ALWAYS AS IDENTITY,
     changed_at timestamp with time zone DEFAULT now() NOT NULL,
     changed_by character varying(255) NOT NULL,
-    computer_user character varying(255) NOT NULL,
-    student_id character varying(10) NOT NULL,
-    changes jsonb NOT NULL
+    user_id integer,
+    computer_user character varying(255),
+    action character varying(50) NOT NULL,
+    target character varying(255) NOT NULL,
+    changes jsonb NOT NULL,
+    CONSTRAINT change_log_pkey PRIMARY KEY (id),
+    CONSTRAINT change_log_source_check CHECK ((user_id IS NULL) <> (computer_user IS NULL))
 );
+
+CREATE FUNCTION public.keep_change_log() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    RAISE EXCEPTION 'The change log cannot be edited or deleted.';
+END;
+$$;
+
+CREATE TRIGGER keep_change_log BEFORE UPDATE OR DELETE OR TRUNCATE ON public.change_log
+    FOR EACH STATEMENT EXECUTE FUNCTION public.keep_change_log();
 
 -- Completed on 2026-12-26 18:29:33
 

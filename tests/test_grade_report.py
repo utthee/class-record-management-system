@@ -55,7 +55,7 @@ def test_every_difference_is_explained():
 
 
 def everything():
-    tables = ("section", "assessment", "students", "enrolls", "takes", "login_session", "student_change_log")
+    tables = ("section", "assessment", "students", "enrolls", "takes", "login_session", "change_log")
     return {table: sorted(map(str, execute_query(f"SELECT * FROM {table}", fetch=FetchMode.ALL))) for table in tables}
 
 

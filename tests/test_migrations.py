@@ -66,12 +66,12 @@ def takes(cursor, columns="title, score, needs_review"):
 def test_undo_all_and_repeat(cursor, scores):
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "004_missing_scores.sql"
+    assert MIGRATIONS[-1] == "005_roles_and_change_log.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 
     columns = {row[:2] for row in structure(cursor)}
-    assert not {table for table, _ in columns} & {"login_session", "student_change_log"}
+    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log"}
     assert ("takes", "needs_review") not in columns
     assert takes(cursor, "title, score") == [("New", 0), ("Old", 0), ("Quiz", 33.3)]
     # The missing score became 0, but it is listed so nothing is lost
@@ -83,7 +83,7 @@ def test_undo_all_and_repeat(cursor, scores):
 
     for name in MIGRATIONS:
         run(cursor, "migrations", name)
-    cursor.execute("DROP TABLE public.rollback_004_missing_scores")
+    cursor.execute("DROP TABLE public.rollback_004_missing_scores, public.rollback_005_users, public.rollback_005_change_log")
     assert structure(cursor) == new
     assert data(cursor)["students"] == students
     # Every zero is kept and marked, because nobody can tell which ones are missing
@@ -97,6 +97,7 @@ def test_undo_all_and_repeat(cursor, scores):
     "UPDATE public.assessment SET weight = 7 WHERE title = 'Quiz'",
 ])
 def test_migration_stops_on_invalid_old_data(cursor, scores, damage):
+    run(cursor, "rollbacks", "005_roles_and_change_log.sql")
     run(cursor, "rollbacks", "004_missing_scores.sql")
     cursor.execute(damage)
     before = structure(cursor), str(data(cursor))
@@ -110,3 +111,60 @@ def test_migration_stops_on_invalid_old_data(cursor, scores, damage):
 def test_the_database_refuses_invalid_scores(cursor, scores, change):
     with pytest.raises(psycopg2.errors.CheckViolation):
         cursor.execute(f"UPDATE public.takes SET {change} WHERE title = 'Quiz'")
+
+
+ROLES = "005_roles_and_change_log.sql"
+
+
+def users(cursor):
+    cursor.execute("SELECT email, role, status FROM public.users ORDER BY id")
+    return cursor.fetchall()
+
+
+def test_roles_and_the_log_are_saved_by_the_rollback(cursor, scores):
+    cursor.execute("""
+        UPDATE public.users SET role = 'admin', status = 'active', faculty_id = 'F-1', department = 'CS' WHERE id = 1;
+        INSERT INTO public.change_log (changed_by, computer_user, action, target, changes) VALUES
+            ('Maintainer', 'pc', 'correct_student', '2099-0001', '{"email": ["old@example.com", "ana@example.com"]}');
+        INSERT INTO public.change_log (changed_by, user_id, action, target, changes) VALUES
+            ('admin@example.com', 1, 'change_role', 'x@example.com', '{"role": ["teacher", "admin"]}');
+    """)
+    before = data(cursor)
+    run(cursor, "rollbacks", ROLES)
+    cursor.execute("SELECT email, role, status, faculty_id, department FROM public.rollback_005_users WHERE user_id = 1")
+    assert cursor.fetchone() == ("teacher@example.com", "admin", "active", "F-1", "CS")
+    cursor.execute("SELECT count(*) FROM public.rollback_005_change_log")
+    assert cursor.fetchone() == (2,)
+    cursor.execute("SELECT changed_by, computer_user, student_id FROM public.student_change_log")
+    assert cursor.fetchall() == [("Maintainer", "pc", "2099-0001")]
+
+    run(cursor, "migrations", ROLES)
+    # Everyone is a teacher who waits for approval, and corrections are in the new log
+    assert {row[1:] for row in users(cursor)} == {("teacher", "waiting")}
+    cursor.execute("SELECT changed_by, action, target FROM public.change_log")
+    assert cursor.fetchall() == [("Maintainer", "correct_student", "2099-0001")]
+    cursor.execute("SELECT student_id FROM public.students WHERE email_changed_at IS NOT NULL")
+    assert cursor.fetchall() == [("2099-0001",)]
+    after = data(cursor)
+    assert [after[t] for t in ("section", "enrolls", "takes", "assessment")] == [before[t] for t in ("section", "enrolls", "takes", "assessment")]
+
+
+def test_roles_need_the_grades_release_first(cursor):
+    run(cursor, "rollbacks", ROLES)
+    run(cursor, "rollbacks", "004_missing_scores.sql")
+    with pytest.raises(psycopg2.errors.RaiseException, match="Finish the grades release first"):
+        run(cursor, "migrations", ROLES)
+
+
+def test_roles_stop_on_duplicate_emails(cursor):
+    run(cursor, "rollbacks", ROLES)
+    cursor.execute("INSERT INTO public.users (email) VALUES ('TEACHER@example.com')")
+    with pytest.raises(psycopg2.errors.RaiseException, match="1 emails are in the users table more than once"):
+        run(cursor, "migrations", ROLES)
+
+
+@pytest.mark.parametrize("change", ["UPDATE public.change_log SET changed_by = 'x'", "DELETE FROM public.change_log", "TRUNCATE public.change_log"])
+def test_the_change_log_cannot_be_changed(cursor, change):
+    cursor.execute("INSERT INTO public.change_log (changed_by, computer_user, action, target, changes) VALUES ('M', 'pc', 'a', 'b', '{}')")
+    with pytest.raises(psycopg2.errors.RaiseException, match="cannot be edited or deleted"):
+        cursor.execute(change)
