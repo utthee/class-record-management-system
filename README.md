@@ -14,13 +14,14 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 ## Main features
 
 * **Classes.** Create, edit and duplicate classes. A deleted class can be restored with everything in it.
-* **Students.** Add students by ID or import a CSV file. Correct their details.
+* **Students.** Add students by ID or import a CSV file. Students who are not in the system yet are created on the way.
 * **Classwork.** Add exams, quizzes, projects and other assessments, each with a highest score and a weight.
 * **Grades.** Type scores in a grid like a spreadsheet, with paste, fill and undo. Every score is saved right away.
 * **Reports.** Print a report of grades, or email students their own grade.
 * **Learning outcomes.** See how many students reached each learning outcome (LO) of a class.
 * **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
-* **Admin area.** Approve teachers, manage programs, correct shared students and read the change log.
+* **Admin area.** Approve teachers, manage programs, import the official student list, review new students, merge
+  duplicates and read the change log.
 
 It works on computers, tablets and phones, and with a keyboard.
 
@@ -31,10 +32,12 @@ People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone ne
 | | Teacher | Admin |
 | --- | --- | --- |
 | Manage their own classes, students, scores and grades | Yes | Yes |
+| Create students who are not in the system yet, for their own classes | Yes | Yes |
 | Link the LOs of their own classes to POs | Yes | Yes |
 | Open the classes, scores or grades of another teacher | No | No |
 | Approve, decline, deactivate and add teachers, and change roles | No | Yes |
 | Correct students who are in the classes of several teachers | No | Yes |
+| Review students that teachers added, merge duplicates and import the official student list | No | Yes |
 | Manage programs and their POs, and see totals per program | No | Yes |
 | Read the change log | No | Yes |
 
@@ -186,13 +189,14 @@ To try it out, create a class for a school year from the sample data, then add t
 
 ### Add real students and school years
 
-The app has no screen for these yet. Add them with SQL, for example in pgAdmin:
+**Students.** An admin imports the official list in Admin, Students, Import student list. The page has a CSV template, and
+shows every change before it is saved. Teachers can also add single students, or a CSV file, in People. Those students
+wait under "Needs review" in Admin, but can already be graded.
+
+**School years.** There is no screen for these yet. Add them with SQL, for example in pgAdmin:
 
 ```sql
 INSERT INTO offering_schedule (academic_year, semester) VALUES ('2027-2028', 1), ('2027-2028', 2), ('2027-2028', 3);
-
-INSERT INTO students (student_id, first_name, last_name, year_level, program_code, email)
-VALUES ('2027-0001', 'First', 'Last', 1, 'BSCS', 'first.last@g.msuiit.edu.ph');
 ```
 
 ### If something goes wrong
@@ -241,7 +245,11 @@ describe two earlier updates step by step.
 * **Access:** every route has `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused.
 * **Deleted classes:** only marked in `section.deleted_at`. New queries on `section` need `deleted_at IS NULL`.
   `get_owned_section` and `lock_section` already check it. Students of a deleted class still count as shared.
-* **Change log:** admin actions, and deleted or restored classes, are in the `change_log` table. Nobody can edit it.
+* **New students:** `src/student/new_students.py` has the checks for IDs, emails, programs and possible duplicates. A
+  teacher only ever sees the name and ID of a student who is not in their class. Reviewing, importing the official list
+  and merging are in `src/admin/students.py`.
+* **Change log:** admin actions, created or corrected students, and deleted or restored classes, are in the `change_log`
+  table. Nobody can edit it.
 
 To try POs with sample data, run `database/sample_program_outcomes.sql` on a database that is not named `mcs`.
 
