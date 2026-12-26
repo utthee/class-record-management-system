@@ -1,10 +1,11 @@
 from ..database import db_cursor, execute_query, FetchMode
+from ..student.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
 from ..utils.grades import average_result
 from ..utils.validation import read_score
 from ..utils.class_grades import IN_SECTION, describe, lock_section, lock_student, read_grades, recalculate
 
-def get_class_record(*section):
+def get_class_record(*section, user_id: int):
     with db_cursor(as_dict=True) as cursor:
         cursor.execute(
             f"SELECT title, weight, max_score FROM assessment WHERE {IN_SECTION} ORDER BY date_taken, title",
@@ -15,10 +16,10 @@ def get_class_record(*section):
             return {'class_records': None, 'assessments': None}
 
         cursor.execute(
-            "SELECT student_id, first_name, last_name, email, email_changed_at FROM students "
+            f"SELECT student_id, first_name, last_name, email, {EMAIL_NOTICE} FROM students st "
             f"JOIN enrolls USING (student_id) WHERE {IN_SECTION} "
             "ORDER BY last_name, first_name, student_id",
-            section
+            (user_id, *section)
         )
         students = cursor.fetchall()
         grades = read_grades(cursor, section)

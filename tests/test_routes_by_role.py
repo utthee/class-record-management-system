@@ -21,6 +21,7 @@ OWN_ROUTES = [
 # Routes about one student. They are refused unless the student is in your class.
 STUDENT_ROUTES = [
     ("POST", "/api/edit/student", {**ANA, "first_name": "Anna"}),
+    ("POST", "/api/student/email_notice/dismiss", {"student_id": "2099-0001", "email": "ana@example.com"}),
     ("POST", "/api/class_record/send_email", EMAIL),
     ("POST", "/api/class_record/send_email_batch", {"emails": [{"to": "ana@example.com", "subject": "Hi", "html": "Hi"}]}),
 ]
@@ -76,7 +77,7 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 35
+    assert len(routes) == 36
 
 
 @pytest.mark.parametrize("method,route,body", ALL)

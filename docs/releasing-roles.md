@@ -42,19 +42,20 @@ psql -d mcs -f database/checks/status.sql
 psql -d mcs_roles_rehearsal -f database/checks/status.sql
 ```
 
-- [ ] Both results are the same. 001 to 004 show `t` and 005 shows `f`. Save these numbers.
+- [ ] Both results are the same. 001 to 004 show `t`. 005 and 006 show `f`. Save these numbers.
 
 ## 4. Rehearse on the copy
 
 ```powershell
 $env:DATABASE = "mcs_roles_rehearsal"
 psql -v ON_ERROR_STOP=1 -d mcs_roles_rehearsal -f database/migrations/005_roles_and_change_log.sql
+psql -v ON_ERROR_STOP=1 -d mcs_roles_rehearsal -f database/migrations/006_email_notices.sql
 flask import-teachers --by "Your name"
 flask make-admin your.name@g.msuiit.edu.ph --by "Your name"
 flask run
 ```
 
-- [ ] The migration ends with `COMMIT`. Both commands print `Database: mcs_roles_rehearsal`.
+- [ ] Each migration ends with `COMMIT`. Both flask commands print `Database: mcs_roles_rehearsal`.
 - [ ] In the preview of `import-teachers`, nobody in "keep waiting" should have access already.
 - [ ] Flask starts **without** the warning `THERE IS NO ACTIVE ADMIN`.
 - [ ] You can sign in, open the Admin area, and see your own classes with the same grades.
@@ -64,9 +65,10 @@ flask run
 
 ```powershell
 psql -v ON_ERROR_STOP=1 -d mcs -f database/migrations/005_roles_and_change_log.sql
+psql -v ON_ERROR_STOP=1 -d mcs -f database/migrations/006_email_notices.sql
 ```
 
-- [ ] It ends with `COMMIT`. If it shows `ERROR`, nothing was changed.
+- [ ] Each one ends with `COMMIT`. If one shows `ERROR`, that file changed nothing. Stop there.
 
 ## 6. Give access back, before the app reopens
 
@@ -82,7 +84,7 @@ psql -d mcs -f database/checks/status.sql
 
 - [ ] Both commands print `Database: mcs`.
 - [ ] At least one person is `admin` and `active`, and every current teacher is `active`.
-- [ ] All five migrations show `t`. The other numbers are the same as in step 3. Only `users` can be higher, for
+- [ ] All six migrations show `t`. The other numbers are the same as in step 3. Only `users` can be higher, for
       teachers in the list who never signed in.
 
 ## 7. Merge, build and start
@@ -121,6 +123,7 @@ Then set `DATABASE=mcs_restored` in `.env`.
 faculty details and the log are kept in `rollback_005_users` and `rollback_005_change_log`.
 
 ```powershell
+psql -v ON_ERROR_STOP=1 -d mcs -f database/rollbacks/006_email_notices.sql
 psql -v ON_ERROR_STOP=1 -d mcs -f database/rollbacks/005_roles_and_change_log.sql
 ```
 

@@ -15,11 +15,21 @@ ENROLLED_SECTIONS = """
     AND s.semester = e.semester
 """
 
+#The date of an email change, or NULL if this teacher has already dismissed it.
+#st is the student, and the parameter is the ID of the teacher
+EMAIL_NOTICE = """
+    CASE WHEN EXISTS (
+      SELECT 1 FROM dismissed_email_notice d
+      WHERE d.student_id = st.student_id AND d.user_id = %s AND d.email_changed_at >= st.email_changed_at
+    ) THEN NULL ELSE st.email_changed_at END AS email_changed_at
+"""
+
 #is_shared: also in a class of another teacher, so the details can't be edited
 def get_section_students(user_id, sec_code, subject_code, a_year, sem):
   return execute_query(
     f"""
-    SELECT st.*, EXISTS (
+    SELECT st.student_id, st.first_name, st.last_name, st.year_level, st.program_code, st.email,
+    {EMAIL_NOTICE}, EXISTS (
       SELECT 1 FROM {ENROLLED_SECTIONS}
       WHERE e.student_id = st.student_id AND s.user_id <> %s
     ) AS is_shared
@@ -30,7 +40,7 @@ def get_section_students(user_id, sec_code, subject_code, a_year, sem):
     AND e.academic_year = %s
     AND e.semester = %s
     """,
-    params=(user_id, sec_code, subject_code, a_year, sem),
+    params=(user_id, user_id, sec_code, subject_code, a_year, sem),
     fetch=FetchMode.ALL,
     as_dict=True
   )
@@ -143,6 +153,30 @@ def edit_student(user_id, original_id, details):
       (original_id, details["email"])
     )
     update_details(cursor, original_id, details)
+
+#Hide the notice for one teacher. email is the address that the teacher saw
+def dismiss_email_notice(user_id, student_id, email):
+  with db_cursor(as_dict=True) as cursor:
+    # The lock keeps the email from changing again before this is saved
+    cursor.execute("SELECT email, email_changed_at FROM students WHERE student_id = %s FOR SHARE", (student_id,))
+    student = cursor.fetchone()
+    cursor.execute(
+      f"SELECT 1 FROM {ENROLLED_SECTIONS} WHERE e.student_id = %s AND s.user_id = %s LIMIT 1",
+      (student_id, user_id)
+    )
+    if student is None or cursor.fetchone() is None:
+      raise ApiError("Student not found in your sections.", 404)
+    if student["email"] != email:
+      raise ApiError("The email has changed again. Refresh the page to see the new address.", 409)
+    if student["email_changed_at"] is None:
+      return
+    cursor.execute(
+      """
+      INSERT INTO dismissed_email_notice (user_id, student_id, email_changed_at) VALUES (%s, %s, %s)
+      ON CONFLICT (user_id, student_id) DO UPDATE SET email_changed_at = EXCLUDED.email_changed_at
+      """,
+      (user_id, student_id, student["email_changed_at"])
+    )
 
 def get_student_by_id(student_id):
   return execute_query(

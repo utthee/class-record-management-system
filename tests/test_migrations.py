@@ -66,12 +66,12 @@ def takes(cursor, columns="title, score, needs_review"):
 def test_undo_all_and_repeat(cursor, scores):
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "005_roles_and_change_log.sql"
+    assert MIGRATIONS[-1] == "006_email_notices.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 
     columns = {row[:2] for row in structure(cursor)}
-    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log"}
+    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice"}
     assert ("takes", "needs_review") not in columns
     assert takes(cursor, "title, score") == [("New", 0), ("Old", 0), ("Quiz", 33.3)]
     # The missing score became 0, but it is listed so nothing is lost

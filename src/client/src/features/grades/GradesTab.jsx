@@ -152,6 +152,10 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
   const finishPrint = useCallback(() => setReport(null), []);
   const emailTo = (list) => whenSaved("email grades", () => setRecipients(list))();
   const emailAll = () => emailTo(students);
+  const closeEmail = (hasDismissed) => {
+    setRecipients(null);
+    if (hasDismissed) reload();
+  };
 
   return (
     <div className="px-0 py-4 sm:px-6 sm:py-6">
@@ -257,7 +261,7 @@ function Gradebook({ section, details, assessments, students, book, reload }) {
       >
         <UnsavedList items={book.getUnsaved()} nameOf={nameOf} />
       </Dialog>
-      {recipients && <EmailDialog section={section} details={details} students={recipients} warnings={warningsFor(recipients)} onClose={() => setRecipients(null)} />}
+      {recipients && <EmailDialog section={section} details={details} students={recipients} warnings={warningsFor(recipients)} onClose={closeEmail} />}
       {zerosToReview && (
         <ReviewZerosDialog
           section={section}

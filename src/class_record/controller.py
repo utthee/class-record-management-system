@@ -14,7 +14,7 @@ from src.utils.general import get_current_user_id
 @for_teachers
 def api_class_record():
     section = get_owned_section(request.args)
-    return jsonify(get_class_record(*section))
+    return jsonify(get_class_record(*section, user_id=get_current_user_id()))
 
 @cls_rcd_bp.route("/api/v2/class_record", methods=["PUT"])
 @for_teachers

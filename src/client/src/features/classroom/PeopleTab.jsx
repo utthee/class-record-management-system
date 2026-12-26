@@ -10,11 +10,11 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import { shortDate } from "../../lib/changeLog";
 import { classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import { EditStudentDialog, EnrollDialog, ImportDialog, LockedStudentDialog } from "./StudentDialogs";
+import EmailNotice from "./EmailNotice";
 import { useClass } from "./useClass";
 
 const heading = "border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)";
@@ -79,7 +79,7 @@ export default function PeopleTab() {
                   <p className="hidden text-ink-soft md:block">{student.program_code}, year {student.year_level}</p>
                   <div className="min-w-0 text-ink-soft">
                     <p className="truncate">{student.email}</p>
-                    {student.email_changed_at && <p className="text-sm font-semibold text-warn">Email changed on {shortDate(student.email_changed_at)}</p>}
+                    {student.email_changed_at && <EmailNotice student={student} onDismissed={reload} />}
                   </div>
                 </div>
                 <Menu

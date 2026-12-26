@@ -49,7 +49,7 @@ CLASS_ROUTES = [
 # These have no class in the request. Each has its own test in this file.
 OTHER_ROUTES = {
     ("GET", "/api/section"), ("POST", "/api/section"), ("GET", "/api/section/academic_years"),
-    ("POST", "/api/edit/student"),
+    ("POST", "/api/edit/student"), ("POST", "/api/student/email_notice/dismiss"),
     ("POST", "/api/class_record/send_email"), ("POST", "/api/class_record/send_email_batch"),
 }
 
@@ -150,6 +150,12 @@ def test_adding_their_student_does_not_allow_editing(other_teacher):
     other_teacher.post("/api/add/student", query_string=MINE, json={"student_id": "2099-0001"})
     assert other_teacher.post("/api/edit/student", json={**ANA, "email": "wrong@example.com"}).status_code == 403
     assert one("SELECT email FROM students WHERE student_id = '2099-0001'") == ("ana@example.com",)
+
+
+def test_cannot_dismiss_a_notice_about_their_students(other_teacher):
+    body = {"student_id": "2099-0001", "email": "ana@example.com"}
+    assert other_teacher.post("/api/student/email_notice/dismiss", json=body).status_code == 404
+    assert one("SELECT count(*) FROM dismissed_email_notice") == (0,)
 
 
 def test_shared_students_are_locked_for_both_teachers(teacher, other_teacher):

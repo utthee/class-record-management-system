@@ -6,25 +6,31 @@ import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { FormError } from "../../components/ui/Field";
 import { gradeEmail } from "../../lib/gradeEmail";
-import { shortDate } from "../../lib/changeLog";
 import { loadReport } from "../../lib/gradeReport";
 import { countOf } from "../../lib/gradeWarnings";
+import EmailNotice from "../classroom/EmailNotice";
 import WarningList from "./WarningList";
 
 const BATCH_SIZE = 50; // the most Flask accepts at once
 
-/** Confirms, then sends. `students` are the rows from the grades table. */
+/**
+ * Confirms, then sends. `students` are the rows from the grades table. onClose gets
+ * true if a notice was dismissed, so those rows can be loaded again.
+ */
 export default function EmailDialog({ section, details, students, warnings, onClose }) {
   const { user } = useSession();
   const [sentIds, setSentIds] = useState([]);
+  const [dismissedIds, setDismissedIds] = useState([]);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
 
   const withEmail = students.filter(({ email }) => email);
   const waiting = withEmail.filter(({ student_id }) => !sentIds.includes(student_id));
-  const changedEmails = waiting.filter((student) => student.email_changed_at);
+  const changedEmails = waiting.filter((student) => student.email_changed_at && !dismissedIds.includes(student.student_id));
   const isSingle = students.length === 1;
   const [first] = students;
+
+  const close = () => onClose(dismissedIds.length > 0);
 
   const send = async () => {
     setIsSending(true);
@@ -52,7 +58,7 @@ export default function EmailDialog({ section, details, students, warnings, onCl
         }
       }
       toast.success(message, { duration: 8000 });
-      onClose();
+      close();
     } catch (e) {
       setError(e.message);
       setIsSending(false);
@@ -62,12 +68,12 @@ export default function EmailDialog({ section, details, students, warnings, onCl
   return (
     <Dialog
       open
-      onClose={() => !isSending && onClose()}
+      onClose={() => !isSending && close()}
       title={isSingle ? `Email grades to ${first.first_name} ${first.last_name}?` : `Email grades to ${countOf(waiting.length)}?`}
       description={isSingle ? first.email || "This student has no email address." : "Each student gets only their own scores, percentage, and GWA."}
       footer={
         <>
-          <Button onClick={onClose} disabled={isSending}>Cancel</Button>
+          <Button onClick={close} disabled={isSending}>Cancel</Button>
           <Button variant="primary" onClick={send} disabled={isSending || waiting.length === 0}>{isSending ? "Sending…" : warnings.length + changedEmails.length > 0 ? "Send anyway" : "Send"}</Button>
         </>
       }
@@ -80,8 +86,9 @@ export default function EmailDialog({ section, details, students, warnings, onCl
             <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
               {changedEmails.map((student) => (
                 <li key={student.student_id}>
-                  {student.first_name} {student.last_name}, on {shortDate(student.email_changed_at)}
-                  <span className="block break-all">{student.email}</span>
+                  <p>{student.first_name} {student.last_name}</p>
+                  <p className="break-all">{student.email}</p>
+                  <EmailNotice student={student} onDismissed={() => setDismissedIds((ids) => [...ids, student.student_id])} />
                 </li>
               ))}
             </ul>

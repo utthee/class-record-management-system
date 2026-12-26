@@ -536,6 +536,18 @@ $$;
 CREATE TRIGGER keep_change_log BEFORE UPDATE OR DELETE OR TRUNCATE ON public.change_log
     FOR EACH STATEMENT EXECUTE FUNCTION public.keep_change_log();
 
+-- Which email change a teacher has already seen. A later change of the same
+-- student has a newer date, so its notice is shown again.
+CREATE TABLE public.dismissed_email_notice (
+    user_id integer NOT NULL,
+    student_id character varying(10) NOT NULL,
+    email_changed_at timestamp with time zone NOT NULL,
+    CONSTRAINT dismissed_email_notice_pkey PRIMARY KEY (user_id, student_id),
+    CONSTRAINT dismissed_email_notice_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE,
+    CONSTRAINT dismissed_email_notice_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+
 -- Completed on 2026-12-26 18:29:33
 
 --

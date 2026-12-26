@@ -40,6 +40,13 @@ def api_edit_student():
   edit_student(get_current_user_id(), data.get("originalId"), data)
   return jsonify({"success": True})
 
+@std_bp.route("/api/student/email_notice/dismiss", methods=["POST"])
+@for_teachers
+def api_dismiss_email_notice():
+  data = request.get_json()
+  dismiss_email_notice(get_current_user_id(), data.get("student_id"), data.get("email"))
+  return jsonify({"success": True})
+
 @std_bp.route("/api/import/preview", methods=["POST"])
 @for_teachers
 def api_import_preview():
