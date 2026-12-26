@@ -1,132 +1,268 @@
-# Class Records System - Integrated Feature Project for my.iit
+# Class Record System
 
-### Description
+A web app where teachers at MSU-IIT keep their class records: students, assessments, scores and grades. It also shows how
+well students reach the learning outcomes of a class and the outcomes of their program.
 
-The Class Records System is a school project for fulfilling one of the requirements of the course CSC181 - Software Engineering.
-This web application serves as a manager for the class records of the sections handled by a professor. Its features include
-basic CRUD operations for sections and the assessments of said sections. Other features include visualization of the data of
-each class record for better insights on the performance of each class.
+It is built with Flask, React and PostgreSQL. It started as a group project for CSC181 (Software Engineering).
 
-#### Initial Design Link - [Figma](https://www.figma.com/design/WDhl0eEPd8RUWWzEwg2LP1/WEBAPP?node-id=0-1&t=dEA2kCbQilpG3vVg-1)
-#### ERD Links - [Lucidchart](https://lucid.app/lucidchart/72331971-adcc-440c-83fa-7f3552e6fd61/edit?viewport_loc=985%2C892%2C2558%2C1226%2C0_0&invitationId=inv_16319316-f61b-4081-aa98-3f6e5a192d19), [Mermaid](https://www.mermaidchart.com/d/b8d652ff-2b7f-4553-89fb-6793d4b8f612)
+* [Main features](#main-features)
+* [Roles](#roles)
+* [Grading rules](#grading-rules)
+* [Install and run](#install-and-run)
+* [For developers](#for-developers)
 
-### Project Members (Group 9)
+## Main features
+
+* **Classes.** Create, edit and duplicate classes. A deleted class can be restored with everything in it.
+* **Students.** Add students by ID or import a CSV file. Correct their details.
+* **Classwork.** Add exams, quizzes, projects and other assessments, each with a highest score and a weight.
+* **Grades.** Type scores in a grid like a spreadsheet, with paste, fill and undo. Every score is saved right away.
+* **Reports.** Print a report of grades, or email students their own grade.
+* **Learning outcomes.** See how many students reached each learning outcome (LO) of a class.
+* **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
+* **Admin area.** Approve teachers, manage programs, correct shared students and read the change log.
+
+It works on computers, tablets and phones, and with a keyboard.
+
+## Roles
+
+People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone new has to wait until an admin approves them.
+
+| | Teacher | Admin |
+| --- | --- | --- |
+| Manage their own classes, students, scores and grades | Yes | Yes |
+| Link the LOs of their own classes to POs | Yes | Yes |
+| Open the classes, scores or grades of another teacher | No | No |
+| Approve, decline, deactivate and add teachers, and change roles | No | Yes |
+| Correct students who are in the classes of several teachers | No | Yes |
+| Manage programs and their POs, and see totals per program | No | Yes |
+| Read the change log | No | Yes |
+
+Nobody can change their own role or status. Flask checks every rule, not only the screens.
+
+## Grading rules
+
+**Percentage.** Each score counts by its weight: `score / highest score x weight`.
+
+* A missing score is not a 0. It is left out, the rest is scaled up, and the grade is marked as incomplete. Enter 0 for
+  work that was never submitted.
+* Weights should add up to 100%. If they don't, the app shows a reminder and uses them as they are.
+* The percentage is rounded to two decimals before the GWA is looked up. Halves round up, so 49.995 becomes 50.00.
+
+**GWA**
+
+| Percentage | GWA | | Percentage | GWA |
+| --- | --- | --- | --- | --- |
+| 98 and up | 1.00 | | 68 to 73.99 | 2.25 |
+| 92 to 97.99 | 1.25 | | 62 to 67.99 | 2.50 |
+| 86 to 91.99 | 1.50 | | 56 to 61.99 | 2.75 |
+| 80 to 85.99 | 1.75 | | 50 to 55.99 | 3.00 |
+| 74 to 79.99 | 2.00 | | Below 50 | 5.00 |
+
+**Learning outcomes.** A student's result for an LO is the average of the assessments linked to it. Each one counts the
+same, and missing scores are left out.
+
+**Program outcomes.** A student's result for a PO is the average of the linked LOs that have a result. A student reaches a
+PO with 60%, and only counts for the POs of their own program. Admins see totals only, and groups of fewer than 5 students
+are hidden.
+
+## Install and run
+
+### 1. What you need
+
+* [Python](https://www.python.org/downloads/) 3.12 or 3.13
+* [Node.js](https://nodejs.org/) 22.12 or newer
+* [PostgreSQL](https://www.postgresql.org/download/) 16 or 17, and the password you chose for the user `postgres`
+* [Git](https://git-scm.com/downloads)
+* A Google account that ends in `@g.msuiit.edu.ph`. For another school, change `SCHOOL_EMAIL_DOMAIN` in `config.py` and
+  `SCHOOL_DOMAIN` in `src/client/src/lib/schoolEmail.js` before you build the screens.
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/utthee/class-record-management-system.git
+cd class-record-management-system
+```
+
+Run every command below in this folder.
+
+### 3. Install the packages
+
+Windows (PowerShell):
+
+```powershell
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+If PowerShell blocks `activate`, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first.
+
+macOS and Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Then build the screens, on any system:
+
+```bash
+npm ci --prefix src/client
+npm run build --prefix src/client
+```
+
+### 4. Create the database
+
+On Windows, first make the PostgreSQL commands available in this window. Change 17 if you have another version:
+
+```powershell
+$env:Path += ";C:\Program Files\PostgreSQL\17\bin"
+```
+
+Then, on any system:
+
+```bash
+createdb -h localhost -U postgres mcs
+psql -h localhost -U postgres -d mcs -f database/schema.sql
+psql -h localhost -U postgres -d mcs -f database/sample_data.sql
+```
+
+Each command asks for the password of `postgres`. The last one adds school years and five made-up students. You need the
+school years to create a class.
+
+### 5. Set up Google sign-in
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), create a project and set up the OAuth consent screen.
+2. Under Credentials, create an OAuth client ID of the type "Web application".
+3. Under "Authorized JavaScript origins", add these four:
+   `http://localhost`, `http://localhost:5000`, `http://127.0.0.1` and `http://127.0.0.1:5000`
+4. Copy the client ID. You need it in the next step.
+
+### 6. Fill in the settings
+
+Copy `.env.example` to a new file named `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and fill in these values. Never commit this file.
+
+| Setting | Value |
+| --- | --- |
+| `PASSWORD` | The password of `postgres` |
+| `SECRET_KEY` | A long random text. Create one with `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `TEACHER_EMAILS` | Your school email |
+| `CLIENT_ID` | The client ID from step 5 |
+| `RESEND_API_KEY` and `RESEND_FROM_EMAIL` | Only needed to send emails, from [resend.com](https://resend.com/) |
+
+Leave the others as they are. While `EMAIL_TEST_MODE` is `true`, no student receives an email.
+
+### 7. Make yourself the first admin
+
+```bash
+flask import-teachers --by "Your Name"
+flask make-admin your.name@g.msuiit.edu.ph --by "Your Name"
+```
+
+Use the same email as in `TEACHER_EMAILS`. Both commands ask before they change anything. A warning that there is no active
+admin is normal until the second one is finished.
+
+### 8. Start the app
+
+```bash
+flask run
+```
+
+Open http://127.0.0.1:5000 and sign in. To stop the app, press Ctrl+C. Next time, activate `.venv` as in step 3 and run
+`flask run` again.
+
+To try it out, create a class for a school year from the sample data, then add the student `2099-0001` under People.
+
+### Add real students and school years
+
+The app has no screen for these yet. Add them with SQL, for example in pgAdmin:
+
+```sql
+INSERT INTO offering_schedule (academic_year, semester) VALUES ('2027-2028', 1), ('2027-2028', 2), ('2027-2028', 3);
+
+INSERT INTO students (student_id, first_name, last_name, year_level, program_code, email)
+VALUES ('2027-0001', 'First', 'Last', 1, 'BSCS', 'first.last@g.msuiit.edu.ph');
+```
+
+### If something goes wrong
+
+| Problem | Fix |
+| --- | --- |
+| `password authentication failed` | Check `PASSWORD` in `.env`. |
+| `createdb` or `psql` is not found | On Windows, run the `$env:Path` line in step 4 again. It only counts for one window. |
+| "Google sign-in is not set up" | Fill in `CLIENT_ID` in `.env`, then restart the app. |
+| Google says the origin is not allowed | Check the four addresses in step 5. A change can take a few minutes. |
+| "Waiting for approval" after you sign in | Do step 7 with the email you signed in with. |
+| The page is empty or "Not Found" | Build the screens again, see step 3. |
+| A class can't be saved because the term may not be open | Add the school year, see above. |
+
+## For developers
+
+### Tests
+
+The backend tests use their own database, which is wiped on every run. Emails are blocked.
+
+```bash
+pip install pytest
+createdb -h localhost -U postgres mcs_test
+python -m pytest
+npm test --prefix src/client
+npm run lint --prefix src/client
+```
+
+While you change the screens, run `npm run dev --prefix src/client` next to `flask run`. It shows changes right away.
+
+### Update an existing database
+
+Back up the database, then run the files in `database/migrations` that you don't have yet, in order.
+`database/checks/status.sql` shows which ones are done. Each one can be undone with the file of the same name in
+`database/rollbacks`. A database made from `schema.sql` already has all of them.
+
+The checklists [for the new grade rules](docs/moving-to-the-real-database.md) and [for roles](docs/releasing-roles.md)
+describe two earlier updates step by step.
+
+### Where the rules are
+
+* **Grades:** `src/utils/grades.py`. After a change, update `tests/test_grades.py` and run `flask recalculate-grades`.
+* **Program outcomes:** `src/utils/program_outcomes.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives each PO
+  its code. Codes only change when an admin edits them, and deleted ones are not reused.
+* **Access:** every route has `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused.
+* **Deleted classes:** only marked in `section.deleted_at`. New queries on `section` need `deleted_at IS NULL`.
+  `get_owned_section` and `lock_section` already check it. Students of a deleted class still count as shared.
+* **Change log:** admin actions, and deleted or restored classes, are in the `change_log` table. Nobody can edit it.
+
+To try POs with sample data, run `database/sample_program_outcomes.sql` on a database that is not named `mcs`.
+
+### Commands
+
+These only run in a terminal on the computer that hosts the app.
+
+| Command | What it does |
+| --- | --- |
+| `flask import-teachers --by "Your Name"` | Approves the emails in `TEACHER_EMAILS` |
+| `flask make-admin EMAIL --by "Your Name"` | Creates the first admin, or restores one |
+| `flask correct-student ID --by "Your Name" --email NEW` | Corrects any student, and logs it |
+| `flask recalculate-grades` | Updates stored percentages, and asks first |
+| `flask grade-report` | Compares grades before and after the new rules, and changes nothing |
+
+## Credits
+
+Made by Group 9 for CSC181:
 
 * Cejas, Francis Nelson M.
 * Corpuz, Leonard John T.
 * Jagonia, Andrei H.
 * Macalangan, Yusuf Ali M.
 
-### Tech Stack
+Design and diagrams:
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
-
-### Setup
-
-You need Python 3.13, Node.js, and PostgreSQL. Run these from the project folder.
-
-1. Create the database. The sample data is made up.
-
-   ```bash
-   createdb -U postgres mcs
-   psql -U postgres -d mcs -f database/schema.sql
-   psql -U postgres -d mcs -f database/sample_data.sql
-   ```
-
-   If you already have a database, back it up first, then run the new files in `database/migrations` in order.
-   Each one can be undone with the file of the same name in `database/rollbacks`.
-
-   Follow the checklist in [docs/moving-to-the-real-database.md](docs/moving-to-the-real-database.md).
-
-2. Copy `.env.example` to `.env` and fill it in.
-
-3. Install the packages and build the frontend.
-
-   ```bash
-   pip install -r requirements.txt
-   cd src/client
-   npm install
-   npm run build
-   cd ../..
-   ```
-
-4. Approve the first people. The accounts in `TEACHER_EMAILS` become teachers, and one of them becomes the first admin.
-
-   ```bash
-   flask import-teachers --by "Your name"
-   flask make-admin your.name@g.msuiit.edu.ph --by "Your name"
-   ```
-
-5. Start the app, then open the address it shows.
-
-   ```bash
-   flask run
-   ```
-
-Emails go to a test inbox until you set `EMAIL_TEST_MODE=false` in `.env`.
-
-### Grade rules
-
-Flask computes every percentage and GWA. All the rules are in `src/utils/grades.py`: missing scores, rounding,
-weights and the GWA cutoffs. After changing a rule, update `tests/test_grades.py` and run `flask recalculate-grades`.
-
-* `flask grade-report` compares every grade before and after the new rules. It never changes data.
-* `flask recalculate-grades` updates stored percentages. It shows what will change and asks first.
-
-### Program outcomes
-
-A program has program outcomes (POs) and a class has learning outcomes (LOs). Admins manage programs and POs in the
-Admin area. Teachers tick which LOs support which POs in the Outcomes tab of their own classes. Assessments are only
-linked to LOs, and grades never depend on POs.
-
-The rules are in `src/utils/program_outcomes.py`. After changing one, update `tests/test_program_outcome_rules.py`.
-
-* A student's PO result is the average of the linked LOs that have a score. The target is 60% everywhere.
-* The app gives the codes: PO1, PO2 and so on. They only change when an admin edits them, and deleted ones are not reused.
-* A link has no level. It is there or it is not.
-* Students only count for the POs of their own program.
-* Every class has its own LOs. Duplicating a class copies them with their links.
-* Every class keeps at least one LO, and every program keeps at least one active PO.
-* Older classes without LOs and programs without POs show "Needs setup" and keep working.
-* Admins see totals. Groups of fewer than 5 students are hidden.
-
-To try it with sample POs, run `database/sample_program_outcomes.sql` on a test database. It refuses to run on `mcs`.
-
-### Deleted classes
-
-A teacher can delete their own classes. A deleted class is only marked with a date in `section.deleted_at`. It is hidden
-everywhere, but nothing in it is removed, so it can be restored from the Deleted classes page as it was. Its codes and term
-stay taken. Deletes and restores are in the change log.
-
-New queries on `section` need `deleted_at IS NULL`. `get_owned_section` and `lock_section` already check it. Students of a
-deleted class still count as shared, so nobody else can change their email before the class comes back.
-
-### Teachers and admins
-
-Teachers manage their own classes. Admins also approve and deactivate teachers, assign roles, correct students who are
-shared by several teachers, manage programs, and read the change log. They can't open the classes or scores of someone else.
-
-* Someone new signs in and waits until an admin approves them in the Admin area. An admin can also add them first.
-* Every route has a rule in Flask: `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused.
-* Admin actions are saved in the `change_log` table. Nobody can edit or delete them.
-
-These commands are for the person who maintains the system. They only run in a terminal on the computer that hosts the
-app, and every change is logged.
-
-* `flask make-admin EMAIL --by "Your name"` creates the first admin, or restores one if no admin can sign in.
-* `flask correct-student ID --by "Your name" --email new.address@g.msuiit.edu.ph` corrects any student.
-
-To add roles to an existing database, follow [docs/releasing-roles.md](docs/releasing-roles.md).
-
-### Tests
-
-The tests use their own database, which is wiped on every run.
-
-```bash
-pip install pytest
-createdb -U postgres mcs_test
-python -m pytest
-```
+* Initial Design Link - [Figma](https://www.figma.com/design/WDhl0eEPd8RUWWzEwg2LP1/WEBAPP?node-id=0-1&t=dEA2kCbQilpG3vVg-1)
+* ERD Links - [Lucidchart](https://lucid.app/lucidchart/72331971-adcc-440c-83fa-7f3552e6fd61/edit?viewport_loc=985%2C892%2C2558%2C1226%2C0_0&invitationId=inv_16319316-f61b-4081-aa98-3f6e5a192d19), [Mermaid](https://www.mermaidchart.com/d/b8d652ff-2b7f-4553-89fb-6793d4b8f612)
