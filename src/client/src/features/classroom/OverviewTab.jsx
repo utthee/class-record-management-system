@@ -3,6 +3,7 @@ import { ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByType } from "../../lib/assessments";
 import { classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
+import ScaleSection from "../scale/ScaleSection";
 import SetupNotice from "./SetupNotice";
 import OutcomeTarget, { ClassTarget } from "../outcomes/OutcomeTarget";
 import { useTargetDialogs } from "../outcomes/useTargetDialogs";
@@ -82,6 +83,7 @@ export default function OverviewTab() {
             ))}
           </dl>
         </section>
+        <ScaleSection section={section} scale={details.grading_scale} />
         {isLoading ? (
           <Skeleton count={2} className="h-44" label="Loading assessments" />
         ) : (

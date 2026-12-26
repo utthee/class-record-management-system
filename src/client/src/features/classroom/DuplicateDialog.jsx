@@ -16,6 +16,7 @@ export default function DuplicateDialog({ item, onClose }) {
   const { classes } = useSession();
   const { data: years } = useApi("years", async () => (await api.get("/api/section/academic_years")).academic_years);
 
+  const { data: scale } = useApi(classUrl(item, "scale"), async () => (await api.get("/api/section/details", sectionOf(item))).grading_scale);
   const [deleted, setDeleted] = useState(null); // a deleted class with the same codes and term
 
   const form = useForm({
@@ -46,7 +47,7 @@ export default function DuplicateDialog({ item, onClose }) {
   return (
     <FormDialog
       title={`Duplicate ${item.subject_code} ${item.section_code}`}
-      description="Copies the subject, its learning outcomes and their links to program outcomes. Students and scores are not copied."
+      description="Copies the subject, its grading scale, and its learning outcomes with their links to program outcomes. Students and scores are not copied."
       form={form}
       submitLabel="Duplicate class"
       sendingLabel="Duplicating…"
@@ -57,6 +58,9 @@ export default function DuplicateDialog({ item, onClose }) {
         <SelectField label="Academic year" options={years ?? [item.academic_year]} {...form.field("year")} />
         <SelectField label="Semester" options={SEMESTERS} {...form.field("semester")} />
       </div>
+      {scale && !scale.can_change && scale.status !== "default" && (
+        <p className="rounded-xl bg-warn-tint px-4 py-3 text-warn">Custom grading scales are turned off, so the copy uses the school default instead of the scale of this class.</p>
+      )}
       <label className="flex min-h-11 items-center gap-3 font-medium">
         <input
           type="checkbox"

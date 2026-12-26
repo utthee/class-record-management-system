@@ -28,7 +28,7 @@ export function FormSection({ title, text, children }) {
 }
 
 /** Around the sections of a useForm form, with Cancel and Save at the bottom of the screen. */
-export function FormBody({ form, submitLabel, cancelTo, children }) {
+export function FormBody({ form, submitLabel, sendingLabel = "Saving…", cancelTo, children }) {
   const navigate = useNavigate();
   const cancel = useCallback(() => {
     // Without an earlier page in the app, such as after opening a link, there is nothing to go back to
@@ -45,7 +45,7 @@ export function FormBody({ form, submitLabel, cancelTo, children }) {
       <div className="pb-5 empty:hidden"><FormError message={form.sendError} /></div>
       <div data-form-bar="" className="sticky bottom-0 z-10 -mx-5 mt-auto flex justify-end gap-3 border-t border-line bg-sheet px-5 py-4 sm:-mx-10 sm:px-10">
         <Button onClick={cancel}>Cancel</Button>
-        <Button type="submit" variant="primary" disabled={form.isSending}>{form.isSending ? "Saving…" : submitLabel}</Button>
+        <Button type="submit" variant="primary" disabled={form.isSending}>{form.isSending ? sendingLabel : submitLabel}</Button>
       </div>
     </form>
   );

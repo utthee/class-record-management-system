@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import Weave from "../../components/ui/Weave";
 import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
+import { SCALE_LABELS } from "../../lib/gradingScale";
 import SetupNotice from "../classroom/SetupNotice";
 import { useClassMenu } from "../classroom/useClassMenu";
 
@@ -17,11 +18,12 @@ const students = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
 const label = "rounded-full bg-warn-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-warn";
 
-/** What needs attention in a class. */
+/** What needs attention, or is special, in a class. */
 const Labels = ({ item }) => (
   <>
     {item.needs_setup && <span className={label}>Needs setup</span>}
     {item.high_score_count > 0 && <span className={label}>Check scores</span>}
+    {item.has_custom_scale && <span className="rounded-full bg-maroon-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-maroon-deep">{SCALE_LABELS.custom}</span>}
   </>
 );
 
