@@ -1,14 +1,23 @@
 import os
+import secrets
+import warnings
 from dotenv import load_dotenv
 
 load_dotenv()
+
+def _get_bool(name: str, default: str) -> bool:
+    return os.getenv(name, default).strip().lower() in ("1", "true", "yes", "on")
 
 HOST = os.getenv("HOST", "localhost")
 USER = os.getenv("DB_USER", "postgres")
 PASSWORD = os.getenv("PASSWORD", "trololololololol")
 DATABASE = os.getenv("DATABASE", "makeyourowndb")
-SECRET_KEY = os.getenv("SECRET_KEY", "keysosecretnooneknow")
-DEBUG = os.getenv("FLASK_DEBUG")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    # A key written in the code would let anyone create a valid login.
+    SECRET_KEY = secrets.token_hex(32)
+    warnings.warn("SECRET_KEY is not set in .env. Everyone will be logged out when the server restarts.")
+DEBUG = _get_bool("FLASK_DEBUG", "false")
 CLIENT_ID = os.getenv("CLIENT_ID")
 CLIENT_SECRET = os.getenv("CLIENT_SECRET", "LMAOSECRET")
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
