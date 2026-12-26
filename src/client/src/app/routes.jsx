@@ -1,9 +1,11 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AdminLayout from "../features/admin/AdminLayout";
+import DefaultScalePage from "../features/admin/DefaultScalePage";
 import LogTab from "../features/admin/LogTab";
 import ProgramFormPage from "../features/admin/ProgramFormPage";
 import ProgramPage from "../features/admin/ProgramPage";
 import ProgramsTab from "../features/admin/ProgramsTab";
+import SettingsTab from "../features/admin/SettingsTab";
 import StudentImportPage from "../features/admin/StudentImportPage";
 import StudentsTab from "../features/admin/StudentsTab";
 import TeachersTab from "../features/admin/TeachersTab";
@@ -18,6 +20,7 @@ import HomePage from "../features/home/HomePage";
 import LoginPage from "../features/login/LoginPage";
 import OutcomesTab from "../features/outcomes/OutcomesTab";
 import ProfilePage from "../features/profile/ProfilePage";
+import ClassScalePage from "../features/scale/ClassScalePage";
 import ClassImportPage from "../features/students/ClassImportPage";
 import App from "./App";
 import { CrashPage, NotFoundPage } from "./ErrorPages";
@@ -35,6 +38,7 @@ export const router = createBrowserRouter([
       // A program could have the code NEW, so this address only matches in small letters
       { path: "admin/programs/new", element: <ProgramFormPage key="new" />, caseSensitive: true },
       { path: "admin/students/import", element: <StudentImportPage /> },
+      { path: "admin/settings/scale", element: <DefaultScalePage /> },
       { path: "admin/programs/:code/setup", element: <ProgramFormPage key="setup" /> },
       {
         path: "admin",
@@ -45,6 +49,7 @@ export const router = createBrowserRouter([
           { path: "students", element: <StudentsTab /> },
           { path: "programs", element: <ProgramsTab /> },
           { path: "programs/:code", element: <ProgramPage /> },
+          { path: "settings", element: <SettingsTab /> },
           { path: "log", element: <LogTab /> },
         ],
       },
@@ -52,6 +57,7 @@ export const router = createBrowserRouter([
       { path: "classes/new", element: <ClassFormPage /> },
       { path: "classes/:year/:semester/:section/:subject/edit", element: <ClassFormPage /> },
       { path: "classes/:year/:semester/:section/:subject/import", element: <ClassImportPage /> },
+      { path: "classes/:year/:semester/:section/:subject/scale", element: <ClassScalePage /> },
       {
         path: "classes/:year/:semester/:section/:subject",
         element: <ClassLayout />,

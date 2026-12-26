@@ -9,6 +9,7 @@ const TABS = [
   { to: "/admin/teachers", label: "Teachers" },
   { to: "/admin/students", label: "Students" },
   { to: "/admin/programs", label: "Programs" },
+  { to: "/admin/settings", label: "Settings" },
   { to: "/admin/log", label: "Change log" },
 ];
 

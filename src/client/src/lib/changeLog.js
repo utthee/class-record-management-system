@@ -16,6 +16,9 @@ const TITLES = {
   merge_student: "Merged student",
   delete_class: "Deleted class",
   restore_class: "Restored class",
+  change_class_scale: "Changed the grading scale of",
+  change_default_scale: "Changed the school grading scale",
+  allow_custom_scales: "Changed the use of custom grading scales",
   add_program: "Added program",
   rename_program: "Renamed program",
   delete_program: "Deleted program",
@@ -47,6 +50,8 @@ const FIELDS = {
   is_active: "Status",
   order: "Order",
   class_status: "Status",
+  grading_scale: "Lowest percentages",
+  can_customize_scale: "Allowed",
 };
 
 const show = (value) => {
