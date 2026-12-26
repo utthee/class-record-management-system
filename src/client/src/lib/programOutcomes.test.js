@@ -47,6 +47,13 @@ test("explains why an outcome has to stay", () => {
   assert.equal(blockedReason("activate", old, last), null);
 });
 
+test("a link in a deleted class keeps the outcome too", () => {
+  const outcome = { code: "PO1", is_active: true, link_count: 0, deleted_link_count: 1 };
+  const program = { code: "BSCS", outcomes: [outcome, { code: "PO2", is_active: true }] };
+  assert.match(blockedReason("delete", outcome, program), /linked in a deleted class/);
+  assert.equal(blockedReason("deactivate", outcome, program), null);
+});
+
 test("moves an outcome up or down", () => {
   const outcomes = [{ id: 5 }, { id: 9 }, { id: 2 }];
   assert.deepEqual(moved(outcomes, 9, -1), [9, 5, 2]);

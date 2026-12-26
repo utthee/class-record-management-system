@@ -42,6 +42,9 @@ export function blockedReason(action, outcome, program) {
   if (action === "delete" && outcome.link_count > 0) {
     return `${outcome.code} is linked to ${count(outcome.link_count, "learning outcome")} in classes. You can deactivate it instead. Its links are kept, but it is not shown or counted anymore.`;
   }
+  if (action === "delete" && outcome.deleted_link_count > 0) {
+    return `${outcome.code} is linked in a deleted class, which can still be restored. You can deactivate it instead.`;
+  }
   return null;
 }
 

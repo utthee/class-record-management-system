@@ -12,18 +12,17 @@ export function checkDescription(text) {
 
 export function validateProgram({ code, name, outcomes }) {
   const errors = { code: required(code, "Enter the code of the program"), name: required(name, "Enter the name of the program") };
-  const codes = outcomes.map((outcome) => outcome.code.trim().toUpperCase());
-  outcomes.forEach((outcome, index) => {
-    errors[`code${index}`] = required(outcome.code, "Enter a code") ?? (codes.indexOf(codes[index]) < index ? "Already used" : undefined);
-    errors[`description${index}`] = checkDescription(outcome.description);
+  outcomes.forEach((text, index) => {
+    errors[`outcome${index}`] = checkDescription(text);
   });
   return errors;
 }
 
+/** Flask gives the outcomes their codes, PO1 and so on. */
 export const cleanProgram = ({ code, name, outcomes }) => ({
   code: code.trim().toUpperCase(),
   name: name.trim(),
-  outcomes: outcomes.map((outcome) => ({ code: outcome.code.trim(), description: outcome.description.trim() })),
+  outcomes: outcomes.map((text) => ({ description: text.trim() })),
 });
 
 /** The field that Flask complained about, or null if it is not about one field. */

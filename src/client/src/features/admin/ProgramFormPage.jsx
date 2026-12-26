@@ -1,4 +1,3 @@
-import { Plus, X } from "lucide-react";
 import { useEffect } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,48 +6,20 @@ import { NotFoundPage } from "../../app/ErrorPages";
 import { useSession } from "../../app/sessionContext";
 import { useLeaveGuard } from "../../app/useLeaveGuard";
 import { isAdmin } from "../../app/user";
-import Button, { IconButton } from "../../components/ui/Button";
-import { TextArea, TextField } from "../../components/ui/Field";
+import { TextField } from "../../components/ui/Field";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
+import OutcomeFields from "../../components/ui/OutcomeFields";
 import { ErrorState, Skeleton } from "../../components/ui/States";
-import { cn } from "../../lib/cn";
-import { nextOutcomeCode } from "../../lib/outcomeCodes";
+import { outcomeActions } from "../../lib/outcomeFields";
 import { cleanProgram, programFieldOf, programUrl, validateProgram } from "../../lib/programs";
-import { useAddedFocus } from "../../lib/useAddedFocus";
 import { useApi } from "../../lib/useApi";
 import { FieldError, useForm } from "../../lib/useForm";
-
-/** Code, description and remove button in one row. On phones the description is below. */
-function OutcomeRow({ number, outcome, codeError, descriptionError, onCode, onDescription, onRemove }) {
-  const label = cn(number > 1 && "sm:sr-only");
-  return (
-    <li>
-      <fieldset>
-        <legend className="sr-only">Outcome {number}</legend>
-        <div className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-start gap-x-2 gap-y-3 sm:grid-cols-[7rem_minmax(0,1fr)_2.75rem]">
-          <TextField label="Code" labelClassName={label} maxLength={10} value={outcome.code} error={codeError} onChange={onCode} />
-          <TextArea
-            label="Description"
-            labelClassName={label}
-            value={outcome.description}
-            error={descriptionError}
-            onChange={onDescription}
-            className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1"
-          />
-          {onRemove && (
-            <IconButton icon={X} label={`Remove outcome ${number}`} onClick={onRemove} className={cn("col-start-2 row-start-1 mt-8 sm:col-start-3", number > 1 && "sm:mt-0.5")} />
-          )}
-        </div>
-      </fieldset>
-    </li>
-  );
-}
 
 /** `code` is the program that needs setup, or "" for a new one. */
 function ProgramForm({ code }) {
   const navigate = useNavigate();
   const form = useForm({
-    initial: { code, name: "", outcomes: [{ code: "PO1", description: "" }] },
+    initial: { code, name: "", outcomes: [""] },
     draftKey: `program/${code}`,
     validate: validateProgram,
     send: async (values) => {
@@ -66,18 +37,8 @@ function ProgramForm({ code }) {
     },
   });
   const guard = useLeaveGuard(form.isDirty);
-  const { values, set, errors } = form;
-  const { listRef, addRef } = useAddedFocus(values.outcomes.length);
-
-  const change = (index, key) => (text) => {
-    set("outcomes", values.outcomes.map((outcome, i) => (i === index ? { ...outcome, [key]: text } : outcome)));
-    set(`${key}${index}`, undefined);
-  };
-  const remove = (index) => {
-    set("outcomes", values.outcomes.filter((_, i) => i !== index));
-    values.outcomes.forEach((_, i) => ["code", "description"].forEach((key) => set(`${key}${i}`, undefined)));
-  };
-  const add = () => set("outcomes", [...values.outcomes, { code: nextOutcomeCode(values.outcomes.map((outcome) => outcome.code)), description: "" }]);
+  const { values, errors } = form;
+  const outcomes = outcomeActions(form);
 
   return (
     <FormBody form={form} submitLabel="Save program" cancelTo="/admin/programs">
@@ -93,22 +54,17 @@ function ProgramForm({ code }) {
         <TextField label="Program name" maxLength={128} hint="For example, BS Computer Science" autoFocus={code !== ""} {...form.field("name")} />
       </FormSection>
       <FormSection title="Program outcomes" text="Teachers link their learning outcomes to these.">
-        <ol ref={listRef} className="space-y-6 sm:space-y-3">
-          {values.outcomes.map((outcome, index) => (
-            <OutcomeRow
-              key={index}
-              number={index + 1}
-              outcome={outcome}
-              codeError={errors[`code${index}`]}
-              descriptionError={errors[`description${index}`]}
-              onCode={change(index, "code")}
-              onDescription={change(index, "description")}
-              onRemove={values.outcomes.length > 1 ? () => remove(index) : null}
-            />
-          ))}
-        </ol>
-        {values.outcomes.length === 1 && <p className="text-ink-soft">A program needs at least one outcome. You can add more now or later.</p>}
-        <Button ref={addRef} icon={Plus} onClick={add}>Add outcome</Button>
+        {/* Flask gives them the same codes, in this order */}
+        <OutcomeFields
+          outcomes={values.outcomes}
+          label={(index) => `Program outcome ${index + 1} (PO${index + 1})`}
+          errors={errors}
+          onChange={outcomes.change}
+          canRemove={() => values.outcomes.length > 1}
+          onRemove={outcomes.remove}
+          onAdd={outcomes.add}
+          note={values.outcomes.length === 1 && "A program needs at least one outcome. You can add more now or later."}
+        />
       </FormSection>
       {guard.dialog}
     </FormBody>

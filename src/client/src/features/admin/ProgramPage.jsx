@@ -11,26 +11,33 @@ import FormDialog from "../../components/ui/FormDialog";
 import Menu from "../../components/ui/Menu";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { blockedReason, count, moved } from "../../lib/programOutcomes";
-import { nextOutcomeCode } from "../../lib/outcomeCodes";
 import { checkDescription } from "../../lib/programs";
 import { useApi } from "../../lib/useApi";
-import { required, useForm } from "../../lib/useForm";
+import { FieldError, required, useForm } from "../../lib/useForm";
 import CodeChip from "../outcomes/CodeChip";
 import ProgramResults from "./ProgramResults";
 
+/** Only an existing outcome has a code to change. A new one gets the next code. */
 function OutcomeDialog({ program, outcome, onSaved, onClose }) {
   const form = useForm({
-    initial: { code: outcome?.code ?? nextOutcomeCode(program.outcomes.map((item) => item.code)), description: outcome?.description ?? "" },
-    validate: ({ code, description }) => ({ code: required(code, "Enter a code"), description: checkDescription(description) }),
-    send: async (values) => {
-      if (outcome) await api.put(`/api/admin/program_outcomes/${outcome.id}`, values);
-      else await api.post("/api/admin/program_outcomes", { program_code: program.code, ...values });
-      onSaved(outcome ? "Outcome saved" : "Outcome added");
+    initial: { code: outcome?.code ?? "", description: outcome?.description ?? "" },
+    validate: ({ code, description }) => ({ code: outcome && required(code, "Enter a code"), description: checkDescription(description) }),
+    send: async ({ code, description }) => {
+      if (!outcome) {
+        const added = await api.post("/api/admin/program_outcomes", { program_code: program.code, description });
+        return onSaved(`${added.code} added`);
+      }
+      try {
+        await api.put(`/api/admin/program_outcomes/${outcome.id}`, { code, description });
+      } catch (error) {
+        throw error.status === 409 ? new FieldError("code", error.message) : error;
+      }
+      onSaved("Outcome saved");
     },
   });
   return (
-    <FormDialog title={outcome ? `Edit ${outcome.code}` : "Add outcome"} form={form} submitLabel={outcome ? "Save changes" : "Add outcome"} sendingLabel="Saving…" onClose={onClose}>
-      <TextField label="Outcome code" maxLength={10} hint="For example, PO1" {...form.field("code")} />
+    <FormDialog title={outcome ? `Edit ${outcome.code}` : `Add outcome (${program.next_code})`} form={form} submitLabel={outcome ? "Save changes" : "Add outcome"} sendingLabel="Saving…" onClose={onClose}>
+      {outcome && <TextField label="Outcome code" maxLength={10} hint="Each outcome of the program needs its own code" {...form.field("code")} />}
       <TextArea label="Outcome description" {...form.field("description")} />
     </FormDialog>
   );
@@ -63,7 +70,7 @@ const CONFIRM = {
   delete: {
     button: "Delete",
     title: ({ code }) => `Delete ${code}?`,
-    text: "This can't be undone.",
+    text: "This can't be undone. Its code will not be used again.",
     send: ({ id }) => api.delete(`/api/admin/program_outcomes/${id}`, {}),
     done: "Outcome deleted",
   },
