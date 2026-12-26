@@ -1,16 +1,33 @@
 from typing import NamedTuple
 
-from flask import g, request
+from flask import current_app, g, request
 
-from config import TEACHER_EMAILS
 from ..database import FetchMode, execute_query
 from .errors import ApiError
 from .general import convert_semester_value, get_current_user_id
 from .sessions import read_session
 
 
-def is_teacher(email) -> bool:
-    return isinstance(email, str) and email.lower() in TEACHER_EMAILS
+# What people see when their account can't be used
+STATUS_MESSAGES = {
+    "waiting": "Your account is waiting for approval.",
+    "declined": "Your request to use this system was declined. Ask an administrator if this is a mistake.",
+    "inactive": "Your account was deactivated. Ask an administrator if this is a mistake.",
+}
+
+
+# ---- Who can use a route. Every route needs one of these, or it is refused.
+
+def _allow(*roles):
+    def mark(view):
+        view.allowed_roles = roles
+        return view
+    return mark
+
+
+for_everyone = _allow("everyone")  # also without signing in
+for_teachers = _allow("teacher", "admin")  # an admin can teach their own classes
+for_admins = _allow("admin")
 
 
 class Section(NamedTuple):
@@ -20,22 +37,31 @@ class Section(NamedTuple):
     semester: str
 
 
-def require_login():
-    """
-    Runs before every request. Every blueprint route needs a valid login,
-    except the ones used to log in. The React files have no blueprint.
-    """
-    if request.blueprint in (None, "authenticate"):
+def check_status(status: str):
+    if status != "active":
+        raise ApiError(STATUS_MESSAGES[status], 403, code=status)
+
+
+def check_access():
+    """Runs before every request, so removing access works right away."""
+    view = current_app.view_functions.get(request.endpoint)
+    # The React files have no blueprint. Everything under /api/ must have a rule.
+    if request.blueprint is None and not (request.url_rule and request.url_rule.rule.startswith("/api/")):
+        return
+    allowed = getattr(view, "allowed_roles", None)
+    if allowed is None:
+        current_app.logger.error("No access rule for %s, so it is refused.", request.endpoint)
+        raise ApiError("You can't use this.", 403)
+    if "everyone" in allowed:
         return
 
     user = read_session(request.cookies.get("auth_token"))
     if user is None:
         raise ApiError("Please log in to continue.", 401)
-    g.user_id = user["user_id"]
-
-    # Checked every time, so removing a teacher works without waiting for a new login
-    if not is_teacher(user["email"]):
-        raise ApiError("This account is not on the approved teacher list.", 403)
+    check_status(user["status"])
+    if user["role"] not in allowed:
+        raise ApiError("Only administrators can do this.", 403, code="not_admin")
+    g.user = user
 
 
 def require_json_object():

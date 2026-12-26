@@ -10,10 +10,10 @@ _semester_map: dict[str, str] = {
 
 def get_current_user_id() -> int:
     """
-    Get the ID of the logged in user. It is set by require_login, which
-    checks the login token before the route runs.
+    Get the ID of the logged in user. It is set by check_access, which
+    runs before the route.
     """
-    return g.user_id
+    return g.user["id"]
 
 def convert_semester_value(semester: str | int) -> str:
     """Convert a semester name to its number. Numbers are accepted as they are."""

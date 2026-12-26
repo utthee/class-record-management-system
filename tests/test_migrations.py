@@ -132,7 +132,7 @@ def test_roles_and_the_log_are_saved_by_the_rollback(cursor, scores):
     before = data(cursor)
     run(cursor, "rollbacks", ROLES)
     cursor.execute("SELECT email, role, status, faculty_id, department FROM public.rollback_005_users WHERE user_id = 1")
-    assert cursor.fetchone() == ("teacher@example.com", "admin", "active", "F-1", "CS")
+    assert cursor.fetchone() == ("teacher@g.msuiit.edu.ph", "admin", "active", "F-1", "CS")
     cursor.execute("SELECT count(*) FROM public.rollback_005_change_log")
     assert cursor.fetchone() == (2,)
     cursor.execute("SELECT changed_by, computer_user, student_id FROM public.student_change_log")
@@ -158,7 +158,7 @@ def test_roles_need_the_grades_release_first(cursor):
 
 def test_roles_stop_on_duplicate_emails(cursor):
     run(cursor, "rollbacks", ROLES)
-    cursor.execute("INSERT INTO public.users (email) VALUES ('TEACHER@example.com')")
+    cursor.execute("INSERT INTO public.users (email) VALUES ('TEACHER@g.msuiit.edu.ph')")
     with pytest.raises(psycopg2.errors.RaiseException, match="1 emails are in the users table more than once"):
         run(cursor, "migrations", ROLES)
 

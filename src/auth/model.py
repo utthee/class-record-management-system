@@ -1,6 +1,6 @@
 from google.oauth2 import id_token
 from google.auth.transport import requests as grequests
-from ..database import get_connection, release_connection
+from ..database import db_cursor
 from config import CLIENT_ID
 
 
@@ -12,35 +12,18 @@ def verify_google_token(token: str):
         raise ValueError("Invalid Google token")
 
 
-def get_or_create_user(email: str, name: str, picture: str) -> int:
-    """Find or create a user in the database, and return user ID."""
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
-        result = cursor.fetchone()
-
-        if result:
-            user_id = result[0]
-        else:
-            cursor.execute(
-                """
-                INSERT INTO users (email, name, picture)
-                VALUES (%s, %s, %s)
-                RETURNING id
-                """,
-                (email, name, picture),
-            )
-            user_id = cursor.fetchone()[0]
-            conn.commit()
-
-        return user_id
-
-    except Exception as e:
-        conn.rollback()
-        print("Database error in get_or_create_user:", e)
-        raise e
-    finally:
-        cursor.close()
-        release_connection(conn)
+def sign_in_user(email: str, name: str, picture: str) -> dict:
+    """
+    Find the user of a Google account. A new account waits until an admin approves
+    it, and a declined account stays declined.
+    """
+    with db_cursor(as_dict=True) as cursor:
+        cursor.execute(
+            "INSERT INTO users (email, name, picture, status) VALUES (lower(%s), %s, %s, 'waiting') "
+            "ON CONFLICT (lower(email)) DO UPDATE SET "
+            # An account that was added by an admin gets its name at the first login
+            "name = COALESCE(users.name, EXCLUDED.name), picture = COALESCE(users.picture, EXCLUDED.picture) "
+            "RETURNING id, email, name, picture, role, status, faculty_id, department",
+            (email, name, picture)
+        )
+        return cursor.fetchone()

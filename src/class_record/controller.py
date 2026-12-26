@@ -5,17 +5,19 @@ from .model import *
 from config import EMAIL_TEST_MODE
 from src import email_service
 from src.student.model import get_taught_emails
-from src.utils.access import get_owned_section
+from src.utils.access import for_teachers, get_owned_section
 from src.utils.email_service import EmailError
 from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id
 
 @cls_rcd_bp.route("/api/class_record", methods=["GET"])
+@for_teachers
 def api_class_record():
     section = get_owned_section(request.args)
     return jsonify(get_class_record(*section))
 
 @cls_rcd_bp.route("/api/v2/class_record", methods=["PUT"])
+@for_teachers
 def save_class_record():
     data = request.get_json()
     section = get_owned_section(data)
@@ -28,6 +30,7 @@ def save_class_record():
     return jsonify({"message": "Data successfully saved!", **saved}), 200
 
 @cls_rcd_bp.route("/api/class_record/review_zeros", methods=["POST"])
+@for_teachers
 def review_old_zeros():
     data = request.get_json()
     section = get_owned_section(data)
@@ -46,6 +49,7 @@ def _sent_message(message):
     return message
 
 @cls_rcd_bp.route("/api/class_record/send_email", methods=["POST"])
+@for_teachers
 def send_class_record_email():
     data = request.get_json()
     to_email = data.get("to")
@@ -69,6 +73,7 @@ def send_class_record_email():
     return jsonify({"message": _sent_message(f"Email successfully sent to {to_email}")}), 200
 
 @cls_rcd_bp.route("/api/class_record/send_email_batch", methods=["POST"])
+@for_teachers
 def send_class_record_email_batch():
     emails = request.get_json().get("emails")
     if not isinstance(emails, list) or not emails:
@@ -92,11 +97,13 @@ def send_class_record_email_batch():
     return jsonify({"message": _sent_message("Batch emails sent successfully!")}), 200
 
 @cls_rcd_bp.route("/api/clo", methods=["GET"])
+@for_teachers
 def api_clo():
     section = get_owned_section(request.args)
     return jsonify(get_clo(*section))
 
 @cls_rcd_bp.route("/api/achievements", methods=["GET"])
+@for_teachers
 def api_achievement():
     section = get_owned_section(request.args)
     return jsonify({"success": True, "data": get_data_for_achievement(*section)})

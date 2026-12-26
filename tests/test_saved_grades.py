@@ -110,7 +110,7 @@ def together(app, requests):
     """Send every request at once, each from its own window. Returns the status codes."""
     def run(request):
         client = app.test_client()
-        client.set_cookie("auth_token", start_session(TEACHER, "teacher@g.msuiit.edu.ph"))
+        client.set_cookie("auth_token", start_session(TEACHER))
         return request(client).status_code
 
     with ThreadPoolExecutor(len(requests)) as pool:

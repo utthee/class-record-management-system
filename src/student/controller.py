@@ -4,16 +4,18 @@ from .model import *
 import csv
 from io import StringIO
 
-from src.utils.access import get_owned_section
+from src.utils.access import for_teachers, get_owned_section
 from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id
 
 @std_bp.route("/api/students", methods=['GET'])
+@for_teachers
 def students():
   section = get_owned_section(request.args)
   return jsonify({"students": get_section_students(get_current_user_id(), *section)})
 
 @std_bp.route("/api/add/student", methods=['POST'])
+@for_teachers
 def add_students():
   section = get_owned_section(request.args)
   student_id = (request.get_json().get("student_id") or "").strip()
@@ -24,6 +26,7 @@ def add_students():
   return jsonify(get_student_by_id(student_id))
 
 @std_bp.route("/api/unenroll", methods=["POST"])
+@for_teachers
 def api_unenroll_student():
   data = request.get_json()
   section = get_owned_section(data)
@@ -31,12 +34,14 @@ def api_unenroll_student():
   return jsonify({"success": True})
 
 @std_bp.route("/api/edit/student", methods=["POST"])
+@for_teachers
 def api_edit_student():
   data = request.get_json()
   edit_student(get_current_user_id(), data.get("originalId"), data)
   return jsonify({"success": True})
 
 @std_bp.route("/api/import/preview", methods=["POST"])
+@for_teachers
 def api_import_preview():
   data = request.get_json()
 
@@ -64,6 +69,7 @@ def api_import_preview():
 
 
 @std_bp.route("/api/import/student", methods=["POST"])
+@for_teachers
 def api_import_student():
   section = get_owned_section(request.args)
 

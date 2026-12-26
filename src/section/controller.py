@@ -1,20 +1,23 @@
 from flask import jsonify, request
 from . import sec_bp
 from .model import *
-from src.utils.access import get_owned_section
+from src.utils.access import for_teachers, get_owned_section
 from src.utils.general import get_current_user_id, convert_semester_value
 
 @sec_bp.route("/api/section", methods=['GET'])
+@for_teachers
 def section():
     subject_list = get_all_sections(get_current_user_id())
     return jsonify({"subjects":subject_list})
 
 @sec_bp.route("/api/section/academic_years", methods=['GET'])
+@for_teachers
 def academic_years():
     academic_yrs = get_academic_years()
     return jsonify({"academic_years":academic_yrs})
 
 @sec_bp.route("/api/section", methods=["POST"])
+@for_teachers
 def add_section():
     data = request.get_json()
     section_code = data['sectionCodeValue']
@@ -35,6 +38,7 @@ def add_section():
     return jsonify({"message": status[0]}), status[1]
 
 @sec_bp.route("/api/section/<orig_a_year>/<orig_sem>/<orig_sec_code>/<orig_sub_code>/duplicate", methods=["POST"])
+@for_teachers
 def duplicate_section(orig_a_year, orig_sem, orig_sec_code, orig_sub_code):
     orig_section = get_owned_section({
         "section_code": orig_sec_code,
@@ -61,11 +65,13 @@ def duplicate_section(orig_a_year, orig_sem, orig_sec_code, orig_sub_code):
     return jsonify({"message": f"{status[0]}"}), status[1]
 
 @sec_bp.route("/api/section/details", methods=["GET"])
+@for_teachers
 def section_details():
     section = get_owned_section(request.args)
     return jsonify(get_section(section)), 200
 
 @sec_bp.route("/api/section", methods=["PUT"])
+@for_teachers
 def edit_section():
     data = request.get_json()
     # Only the original values are in snake_case

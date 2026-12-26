@@ -13,7 +13,7 @@ from ..database import FetchMode, db_cursor, execute_query
 SESSION_LENGTH = timedelta(hours=4)
 
 
-def start_session(user_id: int, email: str) -> str:
+def start_session(user_id: int) -> str:
     """Store a new login and return its token."""
     session_id = uuid4().hex
     expires_at = datetime.now(timezone.utc) + SESSION_LENGTH
@@ -23,33 +23,38 @@ def start_session(user_id: int, email: str) -> str:
             "INSERT INTO login_session (id, user_id, expires_at) VALUES (%s, %s, %s)",
             (session_id, user_id, expires_at)
         )
-    payload = {"session_id": session_id, "user_id": user_id, "email": email, "exp": expires_at}
+    payload = {"session_id": session_id, "user_id": user_id, "exp": expires_at}
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
 
 def _read_token(token: str | None) -> dict | None:
     try:
         return jwt.decode(
-            token, SECRET_KEY, algorithms=["HS256"], options={"require": ["exp", "session_id", "user_id", "email"]}
+            token, SECRET_KEY, algorithms=["HS256"], options={"require": ["exp", "session_id", "user_id"]}
         )
     except jwt.InvalidTokenError:
         return None
 
 
 def read_session(token: str | None) -> dict | None:
-    """Return the user of a token, or None if it is invalid, expired or signed out."""
-    user = _read_token(token)
-    if user is None:
+    """
+    Return the user of a token, or None if it is invalid, expired or signed out. The
+    role and status come from the database every time, so a change works right away.
+    """
+    login = _read_token(token)
+    if login is None:
         return None
-    is_active = execute_query(
-        "SELECT 1 FROM login_session WHERE id = %s AND user_id = %s AND expires_at > now()",
-        params=(user["session_id"], user["user_id"]),
-        fetch=FetchMode.ONE
+    return execute_query(
+        "SELECT users.id, email, name, picture, role, status, faculty_id, department "
+        "FROM login_session JOIN users ON users.id = user_id "
+        "WHERE login_session.id = %s AND user_id = %s AND expires_at > now()",
+        params=(login["session_id"], login["user_id"]),
+        fetch=FetchMode.ONE,
+        as_dict=True
     )
-    return user if is_active else None
 
 
 def end_session(token: str | None):
-    user = _read_token(token)
-    if user is not None:
-        execute_query("DELETE FROM login_session WHERE id = %s", params=(user["session_id"],))
+    login = _read_token(token)
+    if login is not None:
+        execute_query("DELETE FROM login_session WHERE id = %s", params=(login["session_id"],))

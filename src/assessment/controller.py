@@ -2,7 +2,7 @@ from flask import jsonify, request
 from . import asmt_bp
 from .model import *
 
-from src.utils.access import get_owned_section
+from src.utils.access import for_teachers, get_owned_section
 from src.utils.errors import ApiError
 from src.utils.validation import read_date, read_max_score, read_share, read_text
 
@@ -24,6 +24,7 @@ def _read_assessment(data) -> dict:
     }
 
 @asmt_bp.route("/api/section/assessments", methods=['GET'])
+@for_teachers
 def assessment():
     section = get_owned_section(request.args)
     result = get_assessments(section)
@@ -35,6 +36,7 @@ def assessment():
     return jsonify(result), 200
 
 @asmt_bp.route("/api/section/assessments/add", methods=['POST'])
+@for_teachers
 def add_assessment():
     data = request.get_json()
     section = get_owned_section(data)
@@ -42,6 +44,7 @@ def add_assessment():
     return jsonify({'message': 'Assessment added successfully'}), 200
 
 @asmt_bp.route("/api/section/assessments/edit", methods=['PUT'])
+@for_teachers
 def edit_assessment():
     data = request.get_json()
     section = get_owned_section(data)
@@ -50,6 +53,7 @@ def edit_assessment():
     return jsonify({'message': 'Assessment updated successfully'}), 200
 
 @asmt_bp.route("/api/section/assessments/delete", methods=['DELETE'])
+@for_teachers
 def delete_assessment():
     data = request.get_json()
     section = get_owned_section(data)

@@ -15,7 +15,6 @@ if not TEST_DATABASE.endswith("_test"):
 # database or send real emails.
 os.environ["DATABASE"] = TEST_DATABASE
 os.environ["SECRET_KEY"] = "only-for-tests-0123456789-0123456789"
-os.environ["TEACHER_EMAILS"] = "teacher@g.msuiit.edu.ph, Other@g.msuiit.edu.ph"
 os.environ["CLIENT_ID"] = "test-client-id"
 os.environ["RESEND_API_KEY"] = "test"
 os.environ["RESEND_FROM_EMAIL"] = "test@example.com"
@@ -29,7 +28,7 @@ from src.database import execute_query, FetchMode
 from src.utils.sessions import start_session
 
 SCHEMA = (Path(__file__).parent.parent / "database" / "schema.sql").read_text(encoding="utf-8")
-TEACHER, OTHER_TEACHER = 1, 2
+TEACHER, OTHER_TEACHER, ADMIN, INACTIVE, WAITING = 1, 2, 3, 4, 5
 CS101 = {"section_code": "CS3", "subject_code": "CS101", "academic_year": "2026-2027", "semester": "1st Semester"}
 CS102 = {**CS101, "subject_code": "CS102"}
 
@@ -50,7 +49,12 @@ def clean_database():
         cursor.execute("SET search_path TO public")  # schema.sql clears it
         cursor.execute("""
             INSERT INTO offering_schedule VALUES ('2026-2027', 1), ('2026-2027', 2);
-            INSERT INTO users (email) VALUES ('teacher@example.com'), ('other@example.com');
+            INSERT INTO users (email, name, role, status) VALUES
+                ('teacher@g.msuiit.edu.ph', 'Tess Teacher', 'teacher', 'active'),
+                ('other@g.msuiit.edu.ph', 'Otto Other', 'teacher', 'active'),
+                ('admin@g.msuiit.edu.ph', 'Ada Admin', 'admin', 'active'),
+                ('inactive@g.msuiit.edu.ph', 'Ina Inactive', 'teacher', 'inactive'),
+                ('waiting@g.msuiit.edu.ph', 'Will Waiting', 'teacher', 'waiting');
             INSERT INTO students VALUES
                 ('2099-0001', 'Ana', 'Aquino', 3, 'BSCS', 'ana@example.com'),
                 ('2099-0002', 'Ben', 'Bautista', 3, 'BSCS', 'ben@example.com');
@@ -87,9 +91,24 @@ def other_teacher(app):
     return _logged_in(app, OTHER_TEACHER)
 
 
+@pytest.fixture
+def admin(app):
+    return _logged_in(app, ADMIN)
+
+
+@pytest.fixture
+def inactive(app):
+    return _logged_in(app, INACTIVE)
+
+
+@pytest.fixture
+def waiting(app):
+    return _logged_in(app, WAITING)
+
+
 def _logged_in(app, user_id):
     client = app.test_client()
-    client.set_cookie("auth_token", start_session(user_id, "teacher@g.msuiit.edu.ph"))
+    client.set_cookie("auth_token", start_session(user_id))
     return client
 
 
