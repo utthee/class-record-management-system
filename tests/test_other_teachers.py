@@ -1,0 +1,165 @@
+"""
+Try to reach another teacher's data through every API route.
+
+Teacher 1 owns CS101, where Ana is a student. Teacher 2 owns the class MINE.
+"""
+from io import BytesIO
+
+import pytest
+
+from src.database import FetchMode, execute_query
+from tests.conftest import CS101, assessment, one
+
+MINE = {"section_code": "X1", "subject_code": "MINE", "academic_year": "2026-2027", "semester": "1st Semester"}
+OLD_NAMES = {"sec_code": "CS3", "sub_code": "CS101", "a_year": "2026-2027", "sem": 1}
+ANA = {
+    "originalId": "2099-0001", "student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
+    "year_level": 3, "program_code": "BSCS", "email": "ana@example.com",
+}
+TAKE_OVER = {
+    "sectionCodeValue": "X9", "subjectCodeValue": "MINE", "subjectNameValue": "Taken", "academicYearValue": "2026-2027",
+    "semesterValue": "1", "learningOutcomeValues": ["Taken"],
+}
+SCORE = {"asmtId": "Midterm Exam", "asmtScore": 1, "percentage": "1", "student_id": "2099-0001"}
+DUPLICATE = "/api/section/<orig_a_year>/<orig_sem>/<orig_sec_code>/<orig_sub_code>/duplicate"
+COPY = {"academic_year": "2026-2027", "semester": "2", "section_code": "X9", "subject_code": "MINE", "include_asmts": True}
+
+# Every route that works on one class: (method, route, request body)
+CLASS_ROUTES = [
+    ("GET", "/api/section/details", None),
+    ("GET", "/api/students", None),
+    ("GET", "/api/class_record", None),
+    ("GET", "/api/clo", None),
+    ("GET", "/api/achievements", None),
+    ("GET", "/api/section/assessments", None),
+    ("PUT", "/api/section", TAKE_OVER),
+    ("POST", DUPLICATE, COPY),
+    ("POST", "/api/add/student", {"student_id": "2099-0002"}),
+    ("POST", "/api/import/preview", {"students": ["2099-0002"]}),
+    ("POST", "/api/import/student", "file"),
+    ("POST", "/api/unenroll", {"student_id": "2099-0001"}),
+    ("PUT", "/api/v2/class_record", SCORE),
+    ("POST", "/api/section/assessments/add", assessment("Added")),
+    ("PUT", "/api/section/assessments/edit", assessment("Renamed", old_title="Midterm Exam")),
+    ("DELETE", "/api/section/assessments/delete", {"title": "Midterm Exam"}),
+]
+# These have no class in the request. Each has its own test in this file.
+OTHER_ROUTES = {
+    ("GET", "/api/section"), ("POST", "/api/section"), ("GET", "/api/section/academic_years"),
+    ("POST", "/api/edit/student"),
+    ("POST", "/api/class_record/send_email"), ("POST", "/api/class_record/send_email_batch"),
+}
+
+
+@pytest.fixture(autouse=True)
+def two_teachers(clean_database, teacher, other_teacher):
+    teacher.post("/api/section/assessments/add", json=assessment())
+    teacher.put("/api/v2/class_record", json={**CS101, **SCORE, "asmtScore": 45, "percentage": "27"})
+    form = {**TAKE_OVER, "sectionCodeValue": "X1", "subjectNameValue": "Mine", "learningOutcomeValues": ["Mine"]}
+    assert other_teacher.post("/api/section", json=form).status_code == 201
+
+
+def everything():
+    tables = ("section", "learning_outcome", "assessment", "assessment_learning_outcome", "students", "enrolls", "takes")
+    return {table: sorted(map(str, execute_query(f"SELECT * FROM {table}", fetch=FetchMode.ALL))) for table in tables}
+
+
+def send(client, method, route, body, section):
+    if route == DUPLICATE:
+        url = "/api/section/{academic_year}/{semester}/{section_code}/{subject_code}/duplicate".format(**section)
+        return client.open(url, method=method, json=body)
+    if body == "file":
+        data = {"file": (BytesIO(b"student_id\n2099-0002\n"), "students.csv")}
+        return client.open(route, method=method, data=data, query_string=section)
+    # Some routes read the class from the address and others from the body
+    return client.open(route, method=method, query_string=section, json=body and {**body, **section})
+
+
+def test_every_route_is_checked_here(app):
+    routes = {
+        (method, rule.rule)
+        for rule in app.url_map.iter_rules()
+        if rule.rule.startswith("/api/") and not rule.rule.startswith("/api/auth/")
+        for method in rule.methods - {"HEAD", "OPTIONS"}
+    }
+    assert routes == {(method, route) for method, route, _ in CLASS_ROUTES} | OTHER_ROUTES
+
+
+@pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
+def test_cannot_use_another_teachers_class(other_teacher, method, route, body):
+    before = everything()
+    response = send(other_teacher, method, route, body, CS101)
+    assert (response.status_code, response.json["error"]) == (404, "Section not found.")
+    assert everything() == before
+
+
+@pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
+def test_the_same_requests_work_for_the_owner(teacher, method, route, body):
+    """Shows that the test above was refused because of the owner, not a mistake in the request."""
+    assert send(teacher, method, route, body, CS101).status_code in (200, 201)
+
+
+@pytest.mark.parametrize("method,route,body", [row for row in CLASS_ROUTES if row[1] != DUPLICATE])
+def test_cannot_mix_your_class_with_theirs(other_teacher, method, route, body):
+    """Name your own class in one place and theirs in the other. Theirs must never be used."""
+    before = everything()
+    for address, extra in ((MINE, CS101), (CS101, MINE), (MINE, OLD_NAMES), (OLD_NAMES, MINE)):
+        if body is None:
+            shown = other_teacher.open(route, method=method, query_string=address, json=extra)
+        elif body == "file":
+            shown = send(other_teacher, method, route, body, address)
+        else:
+            shown = other_teacher.open(route, method=method, query_string=address, json={**body, **extra})
+        assert "Programming" not in shown.text and "Aquino" not in shown.text
+    after = everything()
+    for table, rows in before.items():
+        theirs = [row for row in rows if "MINE" not in row]
+        assert [row for row in after[table] if "MINE" not in row] == theirs
+
+
+def test_lists_only_show_your_own_classes(other_teacher):
+    assert [s["subject_code"] for s in other_teacher.get("/api/section").json["subjects"]] == ["MINE"]
+    assert other_teacher.get("/api/section/academic_years").json == {"academic_years": ["2026-2027"]}
+
+
+def test_cannot_create_a_class_over_theirs(other_teacher):
+    before = everything()
+    form = {**TAKE_OVER, "sectionCodeValue": "CS3", "subjectCodeValue": "CS101"}
+    assert other_teacher.post("/api/section", json=form).status_code == 409
+    assert other_teacher.put("/api/section", json={**form, **MINE}).status_code == 409
+    assert everything() == before
+
+
+def test_cannot_email_their_students(other_teacher):
+    single = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
+    batch = {"emails": [{"to": "ana@example.com", "subject": "Hi", "html": "Hi"}]}
+    assert other_teacher.post("/api/class_record/send_email", json=single).status_code == 403
+    assert other_teacher.post("/api/class_record/send_email_batch", json=batch).status_code == 403
+
+
+def test_cannot_edit_their_students(other_teacher):
+    before = everything()
+    assert other_teacher.post("/api/edit/student", json={**ANA, "email": "wrong@example.com"}).status_code == 404
+    assert everything() == before
+
+
+@pytest.mark.xfail(strict=True, reason="Known problem, fixed in step 2")
+def test_adding_their_student_does_not_allow_editing(other_teacher):
+    other_teacher.post("/api/add/student", query_string=MINE, json={"student_id": "2099-0001"})
+    assert other_teacher.post("/api/edit/student", json={**ANA, "email": "wrong@example.com"}).status_code == 403
+    assert one("SELECT email FROM students WHERE student_id = '2099-0001'") == ("ana@example.com",)
+
+
+@pytest.mark.xfail(strict=True, reason="Known problem, fixed in step 2")
+def test_import_preview_only_shows_the_name_and_id(other_teacher):
+    preview = other_teacher.post("/api/import/preview", json={**MINE, "students": ["2099-0001"]}).json
+    assert preview["viable_data"] == [{"student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino"}]
+
+
+@pytest.mark.xfail(strict=True, reason="Known problem, fixed in step 2")
+def test_signing_out_ends_the_session_on_the_server(teacher):
+    copied = teacher.get_cookie("auth_token").value
+    teacher.post("/api/auth/signout")
+    teacher.set_cookie("auth_token", copied)
+    assert teacher.get("/api/section").status_code == 401
+    assert teacher.get("/api/auth/verify").status_code == 401
