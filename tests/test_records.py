@@ -179,7 +179,7 @@ def test_section_list_has_student_counts(teacher, monkeypatch):
     assert {s["subject_code"]: s["student_count"] for s in sections} == {"CS101": 2, "CS102": 0}
     assert len(queries) == 1
     # The fields that were there before must stay the same
-    assert {k: v for k, v in sections[0].items() if k != "student_count"} == {
+    assert {k: v for k, v in sections[0].items() if k not in ("student_count", "needs_setup")} == {
         "subject_code": "CS101", "section_code": "CS3", "academic_year": "2026-2027",
         "subject_name": "Programming", "semester": "1st Semester",
     }

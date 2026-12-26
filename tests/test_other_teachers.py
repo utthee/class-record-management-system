@@ -34,6 +34,11 @@ CLASS_ROUTES = [
     ("GET", "/api/section/assessments", None),
     ("PUT", "/api/section", TAKE_OVER),
     ("POST", DUPLICATE, COPY),
+    ("DELETE", "/api/section/learning_outcomes", {"code": 2, "description": "Read programs"}),
+    ("GET", "/api/section/program_outcomes", None),
+    ("PUT", "/api/section/program_outcomes/link", {
+        "code": 2, "description": "Read programs", "program_outcome_id": 2, "is_linked": True,
+    }),
     ("POST", "/api/add/student", {"student_id": "2099-0002"}),
     ("POST", "/api/import/preview", {"students": ["2099-0002"]}),
     ("POST", "/api/import/student", "file"),
@@ -56,6 +61,13 @@ OTHER_ROUTES = {
 
 @pytest.fixture(autouse=True)
 def two_teachers(clean_database, teacher, other_teacher):
+    execute_query("""
+        INSERT INTO learning_outcome VALUES (2, 'CS3', '2026-2027', 1, 'Read programs', 'CS101');
+        INSERT INTO program VALUES ('BSCS', 'Computer Science'), ('BSX', 'Without students');
+        INSERT INTO program_outcome (program_code, code, description, display_order) VALUES
+            ('BSCS', 'PO1', 'Solve problems', 1), ('BSCS', 'PO2', 'Build software', 2), ('BSX', 'PO1', 'Other', 1);
+        INSERT INTO learning_outcome_link VALUES (1, 'CS3', 'CS101', '2026-2027', 1, 1);
+    """)
     teacher.post("/api/section/assessments/add", json=assessment())
     teacher.put("/api/v2/class_record", json={**CS101, **SCORE, "asmtScore": 45, "percentage": "27"})
     form = {**TAKE_OVER, "sectionCodeValue": "X1", "subjectNameValue": "Mine", "learningOutcomeValues": ["Mine"]}
@@ -63,7 +75,8 @@ def two_teachers(clean_database, teacher, other_teacher):
 
 
 def everything():
-    tables = ("section", "learning_outcome", "assessment", "assessment_learning_outcome", "students", "enrolls", "takes")
+    tables = ("section", "learning_outcome", "assessment", "assessment_learning_outcome", "students", "enrolls", "takes",
+              "program", "program_outcome", "learning_outcome_link")
     return {table: sorted(map(str, execute_query(f"SELECT * FROM {table}", fetch=FetchMode.ALL))) for table in tables}
 
 

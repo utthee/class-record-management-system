@@ -34,6 +34,16 @@ ADMIN_ROUTES = [
     ("GET", "/api/admin/students", None),
     ("PUT", "/api/admin/students", {**ANA, "first_name": "Anna"}),
     ("GET", "/api/admin/log", None),
+    ("GET", "/api/admin/programs", None),
+    ("POST", "/api/admin/programs", {"code": "BSN", "name": "New", "outcomes": [{"code": "PO1", "description": "One"}]}),
+    ("PUT", "/api/admin/programs", {"code": "BSX", "name": "Renamed"}),
+    ("DELETE", "/api/admin/programs", {"code": "BSX"}),
+    ("POST", "/api/admin/program_outcomes", {"program_code": "BSCS", "code": "PO3", "description": "Three"}),
+    ("PUT", "/api/admin/program_outcomes/order", {"program_code": "BSCS", "ids": [2, 1]}),
+    ("PUT", "/api/admin/program_outcomes/<int:outcome_id>", {"code": "PO2", "description": "Changed"}),
+    ("PUT", "/api/admin/program_outcomes/<int:outcome_id>/status", {"is_active": False}),
+    ("DELETE", "/api/admin/program_outcomes/<int:outcome_id>", {}),
+    ("GET", "/api/admin/program_results", {"program": "BSCS"}),
 ]
 AUTH_ROUTES = {
     ("GET", "/api/auth/client_id"), ("POST", "/api/auth/google"), ("GET", "/api/auth/verify"), ("POST", "/api/auth/signout"),
@@ -61,7 +71,10 @@ def client_of(app):
 
 
 def call(client, method, route, body):
-    return send(client, method, route.replace("<int:user_id>", str(OTHER_TEACHER)), body, CS101)
+    route = route.replace("<int:user_id>", str(OTHER_TEACHER)).replace("<int:outcome_id>", "2")
+    if route == "/api/admin/program_results":
+        return client.get(route, query_string=body)
+    return send(client, method, route, body, CS101)
 
 
 def snapshot():
@@ -77,7 +90,7 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 36
+    assert len(routes) == 49
 
 
 @pytest.mark.parametrize("method,route,body", ALL)
