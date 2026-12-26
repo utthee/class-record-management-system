@@ -1,70 +1,27 @@
 from flask import request, jsonify
 from . import cls_rcd_bp
 from .model import *
-from src.utils.email_service import *
 
-from src.utils.general import convert_semester_value
-from src.__init__ import email_service
+from src import email_service
+from src.utils.access import get_owned_section
 
 @cls_rcd_bp.route("/api/class_record", methods=["GET"])
 def api_class_record():
-    sec_code = request.args.get("section_code")
-    sub_code = request.args.get("subject_code")
-    a_year = request.args.get("academic_year")
-    sem = convert_semester_value(request.args.get("semester"))
-
-    try:
-        class_record = get_class_record(sec_code, sub_code, a_year, sem)
-        return jsonify(class_record)
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)})
+    section = get_owned_section(request.args)
+    return jsonify(get_class_record(*section))
 
 @cls_rcd_bp.route("/api/v2/class_record", methods=["PUT"])
 def save_class_record():
-    data = request.json
-    print(data)
-    sec_code = data.get("section_code")
-    sub_code = data.get("subject_code")
-    a_year = data.get("academic_year")
-    sem = convert_semester_value(data.get("semester"))
-    asmt_title = data.get("asmtId").replace("_"," ")
-    asmt_score = data.get("asmtScore")
-    percentage = data.get("percentage")
-    student_id = data.get("student_id")
-    try:
-        update_class_record_v2(
-            section_code=sec_code,
-            subject_code=sub_code,
-            academic_year=a_year,
-            semester=sem,
-            asmt_title=asmt_title,
-            asmt_score=asmt_score,
-            percentage=percentage,
-            student_id=student_id
-        )
-        return jsonify({"message":"Data successfully saved!"}), 200
-    except Exception as e:
-        return jsonify({"message":"ERROR"}), 500
-
-@cls_rcd_bp.route("/api/v1/class_record", methods=["PUT"])
-def save_class_records():
-    data = request.json
-    sec_code = data.get("section_code")
-    sub_code = data.get("subject_code")
-    a_year = data.get("academic_year")
-    sem = convert_semester_value(data.get("semester"))
-    data_list = data.get("data")
-    try:
-        update_class_record(
-            section_code=sec_code,
-            subject_code=sub_code,
-            academic_year=a_year,
-            semester=sem,
-            data_list=data_list
-        )
-        return jsonify({"message":"Data successfully saved!"}), 200
-    except Exception as e:
-        return jsonify({"message":"ERROR"}), 500
+    data = request.get_json()
+    section = get_owned_section(data)
+    update_class_record(
+        *section,
+        asmt_title=data.get("asmtId"),
+        asmt_score=data.get("asmtScore"),
+        percentage=data.get("percentage"),
+        student_id=data.get("student_id")
+    )
+    return jsonify({"message":"Data successfully saved!"}), 200
 
 @cls_rcd_bp.route("/api/class_record/send_email", methods=["POST"])
 def send_class_record_email():
@@ -82,8 +39,6 @@ def send_class_record_email():
         return jsonify({"message": "Missing subject or email content"}), 400
 
     try:
-        from src.__init__ import email_service
-
         email_service.send_email(
             to="delivered@resend.dev",
             subject=subject,
@@ -158,27 +113,13 @@ def send_class_record_email_batch():
         # Log the actual error for debugging
         print(f"Email service error: {str(e)}")
         return jsonify({"message": "ERROR", "error": str(e)}), 500
-    
+
 @cls_rcd_bp.route("/api/clo", methods=["GET"])
 def api_clo():
-    sec_code = request.args.get("section_code")
-    sub_code = request.args.get("subject_code")
-    a_year = request.args.get("academic_year")
-    sem = convert_semester_value(request.args.get("semester"))
-    try:
-        clo = get_clo(sec_code, sub_code, a_year, sem)
-        return jsonify(clo)
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)})
-    
+    section = get_owned_section(request.args)
+    return jsonify(get_clo(*section))
+
 @cls_rcd_bp.route("/api/achievements", methods=["GET"])
 def api_achievement():
-    sec_code = request.args.get("section_code")
-    sub_code = request.args.get("subject_code")
-    a_year = request.args.get("academic_year")
-    sem = convert_semester_value(request.args.get("semester"))
-    try:
-        data = get_data_for_achievement(sec_code, sub_code, a_year, sem)
-        return jsonify({"success": True, "data": data})
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)})
+    section = get_owned_section(request.args)
+    return jsonify({"success": True, "data": get_data_for_achievement(*section)})
