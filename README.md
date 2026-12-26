@@ -85,6 +85,7 @@ linked to LOs, and grades never depend on POs.
 The rules are in `src/utils/program_outcomes.py`. After changing one, update `tests/test_program_outcome_rules.py`.
 
 * A student's PO result is the average of the linked LOs that have a score. The target is 60% everywhere.
+* The app gives the codes: PO1, PO2 and so on. They only change when an admin edits them, and deleted ones are not reused.
 * A link has no level. It is there or it is not.
 * Students only count for the POs of their own program.
 * Every class has its own LOs. Duplicating a class copies them with their links.
@@ -93,6 +94,15 @@ The rules are in `src/utils/program_outcomes.py`. After changing one, update `te
 * Admins see totals. Groups of fewer than 5 students are hidden.
 
 To try it with sample POs, run `database/sample_program_outcomes.sql` on a test database. It refuses to run on `mcs`.
+
+### Deleted classes
+
+A teacher can delete their own classes. A deleted class is only marked with a date in `section.deleted_at`. It is hidden
+everywhere, but nothing in it is removed, so it can be restored from the Deleted classes page as it was. Its codes and term
+stay taken. Deletes and restores are in the change log.
+
+New queries on `section` need `deleted_at IS NULL`. `get_owned_section` and `lock_section` already check it. Students of a
+deleted class still count as shared, so nobody else can change their email before the class comes back.
 
 ### Teachers and admins
 
