@@ -5,10 +5,10 @@ import Select from "./Select";
 const border = (error) => (error ? "border-bad ring-1 ring-bad" : "border-line-strong");
 const control = (error) => cn("h-12 w-full min-w-0 rounded-xl border bg-sheet px-4 text-base disabled:bg-ground", border(error));
 
-function Field({ id, label, labelClassName, hint, error, className, children }) {
+function Field({ id, label, hint, error, className, children }) {
   return (
     <div className={className}>
-      <label htmlFor={id} className={cn("mb-1.5 block font-semibold", labelClassName)}>{label}</label>
+      <label htmlFor={id} className="mb-1.5 block font-semibold">{label}</label>
       {children}
       {error ? (
         <p id={`${id}-note`} className="mt-1.5 text-sm font-semibold text-bad">{error}</p>
@@ -26,10 +26,10 @@ const noteProps = (id, hint, error) => ({
 });
 
 /** `suffix` is a short unit shown inside the box, such as %. */
-export function TextField({ label, labelClassName, hint, error, className, suffix, onChange, ...props }) {
+export function TextField({ label, hint, error, className, suffix, onChange, ...props }) {
   const id = useId();
   return (
-    <Field id={id} label={label} labelClassName={labelClassName} hint={hint} error={error} className={className}>
+    <Field id={id} label={label} hint={hint} error={error} className={className}>
       <span className="relative block">
         <input
           {...noteProps(id, hint, error)}
@@ -44,7 +44,7 @@ export function TextField({ label, labelClassName, hint, error, className, suffi
 }
 
 /** One or more lines of text. It grows with the text, and Enter works like in a TextField. */
-export function TextArea({ label, labelClassName, hint, error, className, value, onChange, ...props }) {
+export function TextArea({ label, hint, error, className, value, onChange, ...props }) {
   const id = useId();
   const submit = (e) => {
     if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
@@ -54,7 +54,7 @@ export function TextArea({ label, labelClassName, hint, error, className, value,
   // The hidden copy of the text has the same shape, so it sets the height
   const shape = "col-start-1 row-start-1 min-w-0 px-4 py-[0.6875rem] text-base whitespace-pre-wrap wrap-anywhere";
   return (
-    <Field id={id} label={label} labelClassName={labelClassName} hint={hint} error={error} className={className}>
+    <Field id={id} label={label} hint={hint} error={error} className={className}>
       <span className="grid">
         <span aria-hidden="true" className={cn(shape, "invisible border")}>{value} </span>
         <textarea

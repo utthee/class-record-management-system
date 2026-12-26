@@ -32,15 +32,6 @@ test("sends JSON without changing the values", async () => {
   assert.equal(calls[0].headers["Content-Type"], "application/json");
 });
 
-test("leaves file uploads as they are", async () => {
-  const calls = mockFetch(200, { viable_data: [] });
-  const form = new FormData();
-  await api.post("/api/import/student", form, { sem: "1" });
-  assert.equal(calls[0].body, form);
-  assert.equal(calls[0].headers, undefined);
-  assert.equal(calls[0].url, "/api/import/student?sem=1");
-});
-
 test("throws the message from Flask", async () => {
   mockFetch(404, { success: false, error: "Section not found." });
   await assert.rejects(api.get("/api/students"), { name: "ApiError", message: "Section not found.", status: 404 });

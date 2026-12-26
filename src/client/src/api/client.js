@@ -2,7 +2,7 @@
  * A failed request. `status` is 0 when the server could not be reached. `code` is a
  * short name for errors that the app reacts to, such as "inactive".
  */
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(message, status, code, data) {
     super(message);
     this.name = "ApiError";
@@ -17,12 +17,10 @@ const ACCESS_CODES = ["waiting", "declined", "inactive", "not_admin"];
 
 async function request(method, path, { query, body } = {}) {
   const url = query ? `${path}?${new URLSearchParams(query)}` : path;
-  const isFile = body instanceof FormData;
   const options = { method };
   if (body !== undefined) {
-    // The browser sets the content type of file uploads by itself
-    if (!isFile) options.headers = { "Content-Type": "application/json" };
-    options.body = isFile ? body : JSON.stringify(body);
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
   }
 
   let response;

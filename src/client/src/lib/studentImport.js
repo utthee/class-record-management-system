@@ -8,7 +8,7 @@ export const FIELD_NAMES = {
  * Which list a row is in. `result` is the answer of Flask. A possible duplicate waits until
  * someone says that it is another person.
  */
-export function groupOf({ isSkipped, isConfirmed, result }) {
+function groupOf({ isSkipped, isConfirmed, result }) {
   if (isSkipped) return "skipped";
   if (result.status === "new" && result.similar.length > 0 && !isConfirmed) return "similar";
   return result.status;

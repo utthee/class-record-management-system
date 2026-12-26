@@ -1,6 +1,6 @@
 import { required } from "./formRules.js";
 
-export const DESCRIPTION_LENGTH = 500; // the limit in Flask
+const DESCRIPTION_LENGTH = 500; // the limit in Flask
 
 export const programUrl = (code, page = "") => `/admin/programs/${encodeURIComponent(code)}${page}`;
 
