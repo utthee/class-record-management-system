@@ -97,13 +97,9 @@ def test_unenroll_reports_when_nothing_was_removed(teacher):
     assert teacher.post("/api/unenroll", json=body).status_code == 404
 
 
-def test_import_students(teacher):
-    from io import BytesIO
-    data = {"file": (BytesIO(b"student_id\n2099-0001\n2099-0002\n2099-9999\n"), "students.csv")}
-    result = teacher.post("/api/import/student", query_string=CS101, data=data).json
-    assert [s["student_id"] for s in result["viable_data"]] == ["2099-0002"]
-    assert result["already_enrolled"] == ["2099-0001"]
-    assert result["non_existent"] == ["2099-9999"]
+def test_import_students_who_exist(teacher):
+    rows = [{"student_id": "2099-0001"}, {"student_id": "2099-0002"}]
+    assert teacher.post("/api/import/student", json={**CS101, "rows": rows}).json == {"created": 0, "enrolled": 1}
     assert one("SELECT count(*) FROM enrolls") == (2,)
 
 

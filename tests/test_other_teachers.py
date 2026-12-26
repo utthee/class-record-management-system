@@ -3,7 +3,6 @@ Try to reach another teacher's data through every API route.
 
 Teacher 1 owns CS101, where Ana is a student. Teacher 2 owns the class MINE.
 """
-from io import BytesIO
 
 import pytest
 
@@ -21,6 +20,10 @@ TAKE_OVER = {
     "semesterValue": "1", "learningOutcomeValues": ["Taken"],
 }
 SCORE = {"asmtId": "Midterm Exam", "asmtScore": 1, "percentage": "1", "student_id": "2099-0001"}
+NEW_STUDENT = {
+    "student_id": "2099-1000", "first_name": "Nina", "last_name": "New", "email": "nina.new@g.msuiit.edu.ph",
+    "program_code": "BSCS", "year_level": "1",
+}
 COPY = {"new_academic_year": "2026-2027", "new_semester": "2", "new_section_code": "X9", "include_asmts": True}
 
 # Every route that works on one class: (method, route, request body)
@@ -43,8 +46,10 @@ CLASS_ROUTES = [
         "code": 2, "description": "Read programs", "program_outcome_id": 2, "is_linked": True,
     }),
     ("POST", "/api/add/student", {"student_id": "2099-0002"}),
-    ("POST", "/api/import/preview", {"students": ["2099-0002"]}),
-    ("POST", "/api/import/student", "file"),
+    ("GET", "/api/student/lookup", None),
+    ("POST", "/api/student/create", {"student": {**NEW_STUDENT, "student_id": "2099-1001"}}),
+    ("POST", "/api/import/preview", {"rows": [{"student_id": "2099-0002"}]}),
+    ("POST", "/api/import/student", {"rows": [{"student_id": "2099-0002"}, NEW_STUDENT]}),
     ("POST", "/api/unenroll", {"student_id": "2099-0001"}),
     ("PUT", "/api/v2/class_record", SCORE),
     ("POST", "/api/class_record/review_zeros", {
@@ -57,7 +62,7 @@ CLASS_ROUTES = [
 # These have no class in the request. Each has its own test in this file.
 OTHER_ROUTES = {
     ("GET", "/api/section"), ("POST", "/api/section"), ("GET", "/api/section/academic_years"),
-    ("GET", "/api/section/deleted"), ("POST", "/api/section/restore"),
+    ("GET", "/api/section/deleted"), ("POST", "/api/section/restore"), ("GET", "/api/programs"),
     ("POST", "/api/edit/student"), ("POST", "/api/student/email_notice/dismiss"),
     ("POST", "/api/class_record/send_email"), ("POST", "/api/class_record/send_email_batch"),
 }
@@ -85,9 +90,8 @@ def everything():
 
 
 def send(client, method, route, body, section):
-    if body == "file":
-        data = {"file": (BytesIO(b"student_id\n2099-0002\n"), "students.csv")}
-        return client.open(route, method=method, data=data, query_string=section)
+    if route == "/api/student/lookup":
+        return client.get(route, query_string={**section, "student_id": "2099-0002"})
     # Some routes read the class from the address and others from the body
     return client.open(route, method=method, query_string=section, json=body and {**body, **section})
 
@@ -123,15 +127,14 @@ def test_cannot_mix_your_class_with_theirs(other_teacher, method, route, body):
     for address, extra in ((MINE, CS101), (CS101, MINE), (MINE, OLD_NAMES), (OLD_NAMES, MINE)):
         if body is None:
             shown = other_teacher.open(route, method=method, query_string=address, json=extra)
-        elif body == "file":
-            shown = send(other_teacher, method, route, body, address)
         else:
             shown = other_teacher.open(route, method=method, query_string=address, json={**body, **extra})
         assert "Programming" not in shown.text and "Aquino" not in shown.text
     after = everything()
     for table, rows in before.items():
+        # A new student in your own class is fine
         theirs = [row for row in rows if "MINE" not in row]
-        assert [row for row in after[table] if "MINE" not in row] == theirs
+        assert [row for row in after[table] if "MINE" not in row and "nina.new" not in row and "2099-1" not in row] == theirs
 
 
 def test_lists_only_show_your_own_classes(other_teacher):
@@ -195,5 +198,8 @@ def test_shared_students_are_locked_for_both_teachers(teacher, other_teacher):
 
 
 def test_import_preview_only_shows_the_name_and_id(other_teacher):
-    preview = other_teacher.post("/api/import/preview", json={**MINE, "students": ["2099-0001"]}).json
-    assert preview["viable_data"] == [{"student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino"}]
+    rows = [{"student_id": "2099-0001", "email": "wrong@g.msuiit.edu.ph"}]
+    preview = other_teacher.post("/api/import/preview", json={**MINE, "rows": rows}).json
+    assert preview == {"results": [{
+        "status": "existing", "is_different": True, "student": {"student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino"},
+    }]}

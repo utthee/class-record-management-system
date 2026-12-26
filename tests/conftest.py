@@ -115,7 +115,7 @@ def _logged_in(app, user_id):
 def assessment(title="Midterm Exam", **changes):
     return {
         **CS101, "title": title, "date_held": "2026-10-01", "description": "First half",
-        "max_score": 50, "benchmark": 0.6, "type": "Exam", "weight": 0.3,
+        "max_score": 50, "type": "Exam", "weight": 0.3,
         "selectedOutcomes": [1], **changes,
     }
 

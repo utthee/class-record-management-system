@@ -77,7 +77,6 @@ WEIGHT = "Weight must be a number from 0.01% to 100%."
     ({"max_score": "x"}, HIGHEST), ({"max_score": float("nan")}, HIGHEST), ({"max_score": 10**9}, HIGHEST),
     ({"weight": 0}, WEIGHT), ({"weight": -1}, WEIGHT), ({"weight": 7}, WEIGHT),
     ({"weight": "0.3"}, WEIGHT), ({"weight": float("nan")}, WEIGHT), ({"weight": True}, WEIGHT),
-    ({"benchmark": float("inf")}, "Benchmark must be a number from 0.01% to 100%."),
     ({"selectedOutcomes": [99]}, "Choose a learning outcome from the list."),
     ({"selectedOutcomes": "1"}, "Choose a learning outcome from the list."),
 ])

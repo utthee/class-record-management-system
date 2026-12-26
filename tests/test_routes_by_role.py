@@ -8,8 +8,9 @@ from src.database import FetchMode, execute_query
 from src.utils.sessions import start_session
 from tests.conftest import ADMIN, CS101, INACTIVE, OTHER_TEACHER, TEACHER, WAITING
 # two_teachers prepares the same data for this file
-from tests.test_other_teachers import ANA, CLASS_ROUTES, TAKE_OVER, everything, send, two_teachers  # noqa: F401
+from tests.test_other_teachers import ANA, CLASS_ROUTES, NEW_STUDENT, TAKE_OVER, everything, send, two_teachers  # noqa: F401
 
+ANA_SAVED = {field: value for field, value in ANA.items() if field != "originalId"}
 EMAIL = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
 
 # Routes for every active user, that are not about one class: (method, route, body)
@@ -17,6 +18,7 @@ OWN_ROUTES = [
     ("GET", "/api/section", None),
     ("GET", "/api/section/academic_years", None),
     ("GET", "/api/section/deleted", None),
+    ("GET", "/api/programs", None),
     ("POST", "/api/section", {**TAKE_OVER, "sectionCodeValue": "NEW"}),
 ]
 # Routes about one student. They are refused unless the student is in your class.
@@ -38,6 +40,12 @@ ADMIN_ROUTES = [
     ("GET", "/api/admin/students", None),
     ("PUT", "/api/admin/students", {**ANA, "first_name": "Anna"}),
     ("GET", "/api/admin/log", None),
+    ("GET", "/api/admin/students/review", None),
+    ("PUT", "/api/admin/students/review", {**ANA_SAVED, "student_id": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "email": "ben@example.com"}),
+    ("POST", "/api/admin/students/import/preview", {"rows": [NEW_STUDENT]}),
+    ("POST", "/api/admin/students/import", {"rows": [NEW_STUDENT]}),
+    ("POST", "/api/admin/students/merge/preview", {"duplicate_id": "2099-0002", "correct_id": "2099-0001"}),
+    ("POST", "/api/admin/students/merge", {"duplicate_id": "2099-0002", "correct_id": "2099-0001"}),
     ("GET", "/api/admin/programs", None),
     ("POST", "/api/admin/programs", {"code": "BSN", "name": "New", "outcomes": [{"description": "One"}]}),
     ("PUT", "/api/admin/programs", {"code": "BSX", "name": "Renamed"}),
@@ -58,6 +66,7 @@ DECLINED = 6
 
 @pytest.fixture(autouse=True)
 def prepare(two_teachers, monkeypatch):  # noqa: F811
+    execute_query("UPDATE students SET needs_review = true, added_at = now() WHERE student_id = '2099-0002'")
     execute_query("INSERT INTO section VALUES ('OLD', 'CS101', 'Deleted', '2026-2027', 1, 1, now())")
     execute_query("INSERT INTO users (email, status) VALUES ('declined@g.msuiit.edu.ph', 'declined')")
     # Emails that are allowed are only counted
@@ -79,6 +88,9 @@ def call(client, method, route, body):
     route = route.replace("<int:user_id>", str(OTHER_TEACHER)).replace("<int:outcome_id>", "2")
     if route == "/api/admin/program_results":
         return client.get(route, query_string=body)
+    if route in ("/api/admin/students/import", "/api/admin/students/merge"):
+        # Only what the preview showed can be confirmed
+        body = {**body, "token": client.post(f"{route}/preview", json=body).json.get("token")}
     if route == RESTORE[1]:
         return client.post(route, json=body)
     return send(client, method, route, body, CS101)
@@ -97,7 +109,7 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 55
+    assert len(routes) == 64
 
 
 @pytest.mark.parametrize("method,route,body", ALL)
@@ -144,7 +156,7 @@ def test_admins_can_use_admin_routes(client_of, method, route, body):
     execute_query("INSERT INTO enrolls VALUES ('2099-0001', 'X1', 'MINE', '2026-2027', 1)")  # Ana is shared now
     response = call(client_of(ADMIN), method, route, body)
     assert response.status_code in (200, 201), response.json
-    assert "score" not in response.text
+    assert "score" not in response.text.replace("score_count", "").replace("duplicate_scores", "").replace("correct_scores", "")
 
 
 @pytest.mark.parametrize("user_id,verify", [

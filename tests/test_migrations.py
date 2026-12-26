@@ -49,9 +49,9 @@ def scores(cursor):
     """A saved score, an old zero and a missing score, plus a student without a grade."""
     cursor.execute("""
         INSERT INTO public.assessment VALUES
-            ('Quiz', 'CS3', '2026-2027', 1, 'CS101', 50, '2026-10-01', 0.6, 'x', 'Exam', 0.3),
-            ('Old', 'CS3', '2026-2027', 1, 'CS101', 50, '2026-10-01', 0.6, 'x', 'Exam', 0.3),
-            ('New', 'CS3', '2026-2027', 1, 'CS101', 50, '2026-10-01', 0.6, 'x', 'Exam', 0.4);
+            ('Quiz', 'CS3', '2026-2027', 1, 'CS101', 50, '2026-10-01', 'x', 'Exam', 0.3),
+            ('Old', 'CS3', '2026-2027', 1, 'CS101', 50, '2026-10-01', 'x', 'Exam', 0.3),
+            ('New', 'CS3', '2026-2027', 1, 'CS101', 50, '2026-10-01', 'x', 'Exam', 0.4);
         UPDATE public.takes SET score = 33.3 WHERE title = 'Quiz';
         UPDATE public.takes SET score = 0, needs_review = true WHERE title = 'Old';
         UPDATE public.enrolls SET grade = NULL;
@@ -66,12 +66,12 @@ def takes(cursor, columns="title, score, needs_review"):
 def test_undo_all_and_repeat(cursor, scores):
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "009_outcome_targets.sql"
+    assert MIGRATIONS[-1] == "011_new_students.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 
     columns = {row[:2] for row in structure(cursor)}
-    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code"}
+    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "removed_benchmark"}
     assert ("takes", "needs_review") not in columns
     assert takes(cursor, "title, score") == [("New", 0), ("Old", 0), ("Quiz", 33.3)]
     # The missing score became 0, but it is listed so nothing is lost
@@ -85,7 +85,7 @@ def test_undo_all_and_repeat(cursor, scores):
         run(cursor, "migrations", name)
     cursor.execute("DROP TABLE public.rollback_004_missing_scores, public.rollback_005_users, public.rollback_005_change_log, "
                    "public.rollback_007_program_outcome, public.rollback_007_learning_outcome_link, "
-                   "public.rollback_008_deleted_section, public.rollback_008_deleted_outcome_code, public.rollback_009_outcome_target")
+                   "public.rollback_008_deleted_section, public.rollback_008_deleted_outcome_code, public.rollback_009_outcome_target, public.rollback_011_students")
     assert structure(cursor) == new
     assert data(cursor)["students"] == students
     # Every zero is kept and marked, because nobody can tell which ones are missing
@@ -99,6 +99,7 @@ def test_undo_all_and_repeat(cursor, scores):
     "UPDATE public.assessment SET weight = 7 WHERE title = 'Quiz'",
 ])
 def test_migration_stops_on_invalid_old_data(cursor, scores, damage):
+    run(cursor, "rollbacks", "010_remove_benchmark.sql")  # 004 also checks the benchmark
     run(cursor, "rollbacks", "005_roles_and_change_log.sql")
     run(cursor, "rollbacks", "004_missing_scores.sql")
     cursor.execute(damage)
@@ -280,3 +281,49 @@ def test_targets_need_the_earlier_migrations(cursor):
     run(cursor, "rollbacks", DELETED)
     with pytest.raises(psycopg2.errors.RaiseException, match="008 is missing"):
         run(cursor, "migrations", TARGETS)
+
+
+BENCHMARK = "010_remove_benchmark.sql"
+STUDENTS = "011_new_students.sql"
+
+
+def test_the_rollback_brings_the_old_benchmarks_back(cursor, scores):
+    run(cursor, "rollbacks", BENCHMARK)
+    cursor.execute("UPDATE public.assessment SET benchmark = 0.75 WHERE title = 'Quiz'")
+    cursor.execute("UPDATE public.assessment SET benchmark = 0.5 WHERE title = 'Old'")
+    before = takes(cursor)
+    run(cursor, "migrations", BENCHMARK)
+    # What a teacher does in the meantime: rename, delete and add
+    cursor.execute("UPDATE public.assessment SET title = 'Renamed' WHERE title = 'Quiz'")
+    cursor.execute("DELETE FROM public.assessment WHERE title = 'New'")
+    cursor.execute("""INSERT INTO public.assessment (title, section_code, academic_year, semester, subject_code, max_score, date_taken, description, type, weight)
+                      VALUES ('Added', 'CS3', '2026-2027', 1, 'CS101', 10, '2026-10-02', 'x', 'Exam', 0.1)""")
+    run(cursor, "rollbacks", BENCHMARK)
+    cursor.execute("SELECT title, benchmark::numeric FROM public.assessment ORDER BY title")
+    assert [(title, float(value)) for title, value in cursor.fetchall()] == [("Added", 0.6), ("Old", 0.5), ("Renamed", 0.75)]
+    assert len(before) == 3 and [row[1] for row in takes(cursor) if row[0] in ("Old", "Renamed")] == [0, 33.3]
+    run(cursor, "migrations", BENCHMARK)
+
+
+def test_benchmarks_need_the_earlier_migrations(cursor):
+    run(cursor, "rollbacks", BENCHMARK)
+    run(cursor, "rollbacks", TARGETS)
+    with pytest.raises(psycopg2.errors.RaiseException, match="009 is missing"):
+        run(cursor, "migrations", BENCHMARK)
+
+
+def test_students_to_review_are_saved_by_the_rollback(cursor, scores):
+    before = data(cursor)
+    cursor.execute("UPDATE public.students SET needs_review = true, added_by = 1, added_at = now() WHERE student_id = '2099-0002'")
+    run(cursor, "rollbacks", STUDENTS)
+    cursor.execute("SELECT student_id, needs_review, added_by FROM public.rollback_011_students")
+    assert cursor.fetchall() == [("2099-0002", True, 1)]
+    run(cursor, "migrations", STUDENTS)
+    assert data(cursor) == before  # every student is kept, and nobody needs a review
+
+
+def test_new_students_need_the_earlier_migrations(cursor):
+    run(cursor, "rollbacks", STUDENTS)
+    run(cursor, "rollbacks", BENCHMARK)
+    with pytest.raises(psycopg2.errors.RaiseException, match="010 is missing"):
+        run(cursor, "migrations", STUDENTS)

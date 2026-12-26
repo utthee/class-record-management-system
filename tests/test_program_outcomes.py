@@ -400,8 +400,8 @@ def test_duplicating_copies_the_links(teacher, bscs):
 def fill_class(count, program_code="BSCS", scores=None, section="CS3", subject="CS101", first=100, term=1):
     """Students with a score out of 100 for an assessment of LO1."""
     where = (section, subject, "2026-2027", term)
-    execute_query("""INSERT INTO assessment (section_code, subject_code, academic_year, semester, title, max_score, benchmark, weight, type, date_taken, description)
-                     VALUES (%s, %s, %s, %s, 'Quiz', 100, 0.6, 1, 'Quiz', '2026-10-01', '') ON CONFLICT DO NOTHING""", where)
+    execute_query("""INSERT INTO assessment (section_code, subject_code, academic_year, semester, title, max_score, weight, type, date_taken, description)
+                     VALUES (%s, %s, %s, %s, 'Quiz', 100, 1, 'Quiz', '2026-10-01', '') ON CONFLICT DO NOTHING""", where)
     execute_query("""INSERT INTO assessment_learning_outcome (section_code, subject_code, academic_year, semester, title, learning_outcome_code)
                      VALUES (%s, %s, %s, %s, 'Quiz', 1) ON CONFLICT DO NOTHING""", where)
     for index in range(count):
@@ -454,8 +454,8 @@ def test_results_use_the_same_learning_outcome_results(teacher, bscs):
     """LO1 is 1/3 of 100 and LO2 is 2/3, so the PO is the average of the rounded results."""
     execute_query("DELETE FROM enrolls")
     fill_class(1, scores=[33.33])
-    execute_query("""INSERT INTO assessment (section_code, subject_code, academic_year, semester, title, max_score, benchmark, weight, type, date_taken, description)
-                     VALUES ('CS3', 'CS101', '2026-2027', 1, 'Lab', 3, 0.6, 1, 'Quiz', '2026-10-01', '');
+    execute_query("""INSERT INTO assessment (section_code, subject_code, academic_year, semester, title, max_score, weight, type, date_taken, description)
+                     VALUES ('CS3', 'CS101', '2026-2027', 1, 'Lab', 3, 1, 'Quiz', '2026-10-01', '');
                      INSERT INTO assessment_learning_outcome (section_code, subject_code, academic_year, semester, title, learning_outcome_code)
                      VALUES ('CS3', 'CS101', '2026-2027', 1, 'Lab', 2);
                      INSERT INTO takes (student_id, section_code, subject_code, academic_year, semester, title, score)
