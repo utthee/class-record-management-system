@@ -63,7 +63,7 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
         isGroupEnd ? "border-r border-r-line-strong/50" : "border-r",
         isBad ? "bg-bad-tint" : status === "check" ? "bg-warn-tint" : isInRange ? "bg-maroon-tint" : "bg-sheet",
         isActive && "z-[1] ring-2 ring-inset",
-        isActive && (isBad ? "ring-bad" : "ring-maroon"),
+        isActive && (isBad ? "ring-bad" : "ring-focus"),
       )}
     >
       {isEditing ? (
@@ -77,7 +77,7 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
           aria-label={`${label}, out of ${column.max_score}`}
           aria-invalid={Boolean(draftError)}
           aria-describedby={message ? "score-message" : undefined}
-          className={cn("tabular h-full w-full bg-transparent px-4 text-right text-lg font-semibold outline-none select-text", draftError && "text-bad")}
+          className={cn("tabular h-full w-full bg-transparent px-4 text-right text-lg font-semibold shadow-none outline-none select-text", draftError && "text-bad")}
         />
       ) : (
         <span
@@ -102,7 +102,7 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
         </span>
       )}
       {hasHandle && (
-        <span data-fill-handle aria-hidden="true" title="Drag down to fill" className="absolute -right-1 -bottom-1 z-10 hidden size-3 cursor-crosshair rounded-xs border-2 border-white bg-maroon pointer-fine:block" />
+        <span data-fill-handle aria-hidden="true" title="Drag down to fill" className="absolute -right-1 -bottom-1 z-10 hidden size-3 cursor-crosshair rounded-xs border-2 border-white bg-focus pointer-fine:block" />
       )}
     </td>
   );

@@ -16,6 +16,8 @@
   --color-maroon-deep: #7d1419;
   --color-maroon-tint: #fbeced;
 
+  --color-focus: #1a5fd0;
+
   --color-good: #1b6e3c;
   --color-good-tint: #e7f4ec;
   --color-warn: #8a4b00;
@@ -48,8 +50,10 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-maroon);
+    outline: 3px solid var(--color-focus);
     outline-offset: 2px;
+    /* The white gap keeps the outline visible on colored backgrounds */
+    box-shadow: 0 0 0 2px var(--color-sheet);
   }
 }
 
