@@ -3,7 +3,7 @@ from ..utils.class_grades import IN_SECTION, lock_section
 from ..utils.errors import ApiError
 from ..utils.grading_scale import describe_scale
 from .deleted import already_exists
-from psycopg2.errors import UniqueViolation
+from psycopg2.errors import ForeignKeyViolation, UniqueViolation
 
 from typing import Any
 
@@ -57,26 +57,6 @@ def get_all_sections(user_id : int):
         fetch=FetchMode.ALL,
         as_dict=True
     )
-
-def get_academic_years() -> list[str]:
-    """
-    Function to get the academic years from the offering_schedule table.
-    Mainly used for the section form. Returns a list of strings.
-    """
-    academic_yrs = execute_query(
-        "SELECT DISTINCT academic_year AS ay FROM offering_schedule ORDER BY ay DESC",
-        fetch=FetchMode.ALL
-        )
-    cleaned_academic_yrs = [year[0] for year in academic_yrs]
-    return cleaned_academic_yrs
-
-def get_semesters(academic_year : str) -> list[int]:
-
-    return execute_query(
-        "SELECT semester AS sem FROM offering_schedule WHERE academic_year = %s",
-        params=(academic_year,),
-        fetch=FetchMode.ALL
-        )
 
 def read_learning_outcomes(values) -> list[str]:
     """Check the learning outcomes of a class form. An empty list must be handled by the caller."""
@@ -136,6 +116,10 @@ def delete_learning_outcome(section : tuple, code : int, description : str):
 def _section_label(section_code, subject_code, academic_year, semester) -> str:
     return f"Section {subject_code} {section_code}, A.Y. {academic_year} {_semester_value_map[semester]}"
 
+def term_closed(section) -> ApiError:
+    """A class can only be in a school year and term that an admin has opened."""
+    return ApiError(f"{_semester_value_map[section[3]]} of {section[2]} is not open yet. Ask an administrator to add the school year.", 409, code="term_closed")
+
 def add_section_db(
         section_code : str,
         academic_year : str,
@@ -158,6 +142,8 @@ def add_section_db(
             _save_learning_outcomes(cursor, section, learning_outcomes)
     except UniqueViolation:
         raise already_exists(section, user_id, f"{_section_label(*section)} already exists!")
+    except ForeignKeyViolation:
+        raise term_closed(section)
     return (f"{_section_label(*section)} added successfully!", 201)
 
 def get_section(section : tuple) -> dict[str, Any]:
@@ -214,6 +200,8 @@ def edit_section_db(
             _save_learning_outcomes(cursor, section, learning_outcomes)
     except UniqueViolation:
         raise already_exists(section, user_id, f"{_section_label(*section)} already exists!")
+    except ForeignKeyViolation:
+        raise term_closed(section)
     return (f"{_section_label(*section)} updated successfully!", 200)
 
 def duplicate_section_db(
@@ -274,4 +262,6 @@ def duplicate_section_db(
                 )
     except UniqueViolation:
         raise already_exists(section, user_id, f"{_section_label(*section)} already exists!")
+    except ForeignKeyViolation:
+        raise term_closed(section)
     return (f"{_section_label(*section)} duplicated successfully from {_section_label(*orig_section)}", 200)

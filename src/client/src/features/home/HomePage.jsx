@@ -2,6 +2,7 @@ import { BookOpen, EllipsisVertical, LayoutGrid, List, Plus, Trash2, UsersRound 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../../app/sessionContext";
+import { isAdmin } from "../../app/user";
 import Button, { IconButton } from "../../components/ui/Button";
 import Notice from "../../components/ui/Notice";
 import Menu from "../../components/ui/Menu";
@@ -11,6 +12,7 @@ import Weave from "../../components/ui/Weave";
 import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { SCALE_LABELS } from "../../lib/gradingScale";
+import { AdminYearReminder } from "../admin/YearNotice";
 import SetupNotice from "../classroom/SetupNotice";
 import { useClassMenu } from "../classroom/useClassMenu";
 
@@ -91,7 +93,7 @@ const VIEWS = [
 ];
 
 export default function HomePage() {
-  const { classes } = useSession();
+  const { user, classes } = useSession();
   const navigate = useNavigate();
   const { itemsFor, dialog } = useClassMenu();
   const [chosen, setTerm] = useState("all");
@@ -112,6 +114,7 @@ export default function HomePage() {
         <Button variant="primary" icon={Plus} onClick={() => navigate("/classes/new")}>New class</Button>
       </div>
 
+      {isAdmin(user) && <AdminYearReminder />}
       {classes.isLoading && (
         <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-3"><Skeleton count={6} className="h-64" label="Loading classes" /></div>
       )}

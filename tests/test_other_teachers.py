@@ -145,7 +145,7 @@ def test_cannot_mix_your_class_with_theirs(other_teacher, method, route, body):
 
 def test_lists_only_show_your_own_classes(other_teacher):
     assert [s["subject_code"] for s in other_teacher.get("/api/section").json["subjects"]] == ["MINE"]
-    assert other_teacher.get("/api/section/academic_years").json == {"academic_years": ["2026-2027"]}
+    assert other_teacher.get("/api/section/academic_years").json["academic_years"] == ["2026-2027"]
 
 
 def test_cannot_create_a_class_over_theirs(other_teacher):

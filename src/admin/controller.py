@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from . import admin_bp
-from . import model, programs, settings
+from . import model, programs, school_years, settings
 from . import students as student_list
 from ..utils.access import for_admins
 
@@ -194,4 +194,24 @@ def change_default_scale():
 @for_admins
 def allow_custom_scales():
     settings.allow_custom_scales(request.get_json().get("can_customize"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/school_years", methods=["GET"])
+@for_admins
+def get_school_years():
+    return jsonify(school_years.get_years())
+
+
+@admin_bp.route("/api/admin/school_years", methods=["POST"])
+@for_admins
+def add_school_year():
+    school_years.add_year(request.get_json().get("academic_year"))
+    return jsonify({"success": True}), 201
+
+
+@admin_bp.route("/api/admin/school_years", methods=["DELETE"])
+@for_admins
+def remove_school_year():
+    school_years.remove_year(request.get_json().get("academic_year"))
     return jsonify({"success": True})

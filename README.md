@@ -38,6 +38,7 @@ People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone ne
 | Approve, decline, deactivate and add teachers, and change roles | No | Yes |
 | Correct students who are in the classes of several teachers | No | Yes |
 | Review students that teachers added, merge duplicates and import the official student list | No | Yes |
+| Add and remove school years | No | Yes |
 | Manage programs and their POs, and see totals per program | No | Yes |
 | Read the change log | No | Yes |
 
@@ -193,11 +194,8 @@ To try it out, create a class for a school year from the sample data, then add t
 shows every change before it is saved. Teachers can also add single students, or a CSV file, in People. Those students
 wait under "Needs review" in Admin, but can already be graded.
 
-**School years.** There is no screen for these yet. Add them with SQL, for example in pgAdmin:
-
-```sql
-INSERT INTO offering_schedule (academic_year, semester) VALUES ('2027-2028', 1), ('2027-2028', 2), ('2027-2028', 3);
-```
+**School years.** An admin adds the next one in Admin, Settings. The app fills it in and reminds admins when the current
+one is missing. A year that any class uses, also a deleted one, can't be removed.
 
 ### If something goes wrong
 

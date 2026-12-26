@@ -17,6 +17,8 @@ LOGGED_FIELDS = {
     "program_name", "outcomes", "outcome_code", "description", "is_active", "order",
     # classes
     "class_status", "grading_scale", "can_customize_scale",
+    # school years
+    "year_status",
 }
 
 

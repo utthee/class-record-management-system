@@ -7,6 +7,7 @@ from src.utils.access import for_teachers, get_owned_section, read_section
 from src.utils.errors import ApiError
 from src.utils.general import get_current_user_id, convert_semester_value
 from src.utils.grading_scale import preview_scale, save_scale
+from src.utils.school_years import current_year, get_school_years
 from src.utils.targets import set_class_target, set_outcome_target
 from src.utils.validation import read_text
 
@@ -19,8 +20,7 @@ def section():
 @sec_bp.route("/api/section/academic_years", methods=['GET'])
 @for_teachers
 def academic_years():
-    academic_yrs = get_academic_years()
-    return jsonify({"academic_years":academic_yrs})
+    return jsonify({"academic_years": get_school_years(), "current_year": current_year()})
 
 @sec_bp.route("/api/section", methods=["POST"])
 @for_teachers

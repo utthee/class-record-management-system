@@ -42,6 +42,9 @@ ADMIN_ROUTES = [
     ("GET", "/api/admin/log", None),
     ("GET", "/api/admin/grading_scale", None),
     ("PUT", "/api/admin/grading_scale", {"minimums": NEW_SCALE, "saved_minimums": SCALE}),
+    ("GET", "/api/admin/school_years", None),
+    ("POST", "/api/admin/school_years", {"academic_year": "2028-2029"}),
+    ("DELETE", "/api/admin/school_years", {"academic_year": "2020-2021"}),
     ("PUT", "/api/admin/grading_scale/custom", {"can_customize": False}),
     ("GET", "/api/admin/students/review", None),
     ("PUT", "/api/admin/students/review", {**ANA_SAVED, "student_id": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "email": "ben@example.com"}),
@@ -70,6 +73,7 @@ DECLINED = 6
 @pytest.fixture(autouse=True)
 def prepare(two_teachers, monkeypatch):  # noqa: F811
     execute_query("UPDATE students SET needs_review = true, added_at = now() WHERE student_id = '2099-0002'")
+    execute_query("INSERT INTO offering_schedule VALUES ('2020-2021', 1)")
     execute_query("INSERT INTO section VALUES ('OLD', 'CS101', 'Deleted', '2026-2027', 1, 1, now())")
     execute_query("INSERT INTO users (email, status) VALUES ('declined@g.msuiit.edu.ph', 'declined')")
     # Emails that are allowed are only counted
@@ -94,8 +98,8 @@ def call(client, method, route, body):
     if route in ("/api/admin/students/import", "/api/admin/students/merge"):
         # Only what the preview showed can be confirmed
         body = {**body, "token": client.post(f"{route}/preview", json=body).json.get("token")}
-    if route == RESTORE[1]:
-        return client.post(route, json=body)
+    if route in (RESTORE[1], "/api/admin/school_years"):
+        return client.open(route, method=method, json=body)
     return send(client, method, route, body, CS101)
 
 
@@ -112,7 +116,7 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 69
+    assert len(routes) == 72
 
 
 @pytest.mark.parametrize("method,route,body", ALL)

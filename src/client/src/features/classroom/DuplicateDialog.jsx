@@ -33,7 +33,7 @@ export default function DuplicateDialog({ item, onClose }) {
         });
       } catch (error) {
         if (error.code === "deleted_class") return setDeleted(copy);
-        if (error.status === 500) throw new FieldError("semester", "The class could not be duplicated. This term may not be open yet. Try another year or semester.");
+        if (error.code === "term_closed") throw new FieldError("semester", error.message);
         throw error.status === 409 && error.message.endsWith("already exists!") ? new FieldError("section", error.message) : error;
       }
       classes.reload();

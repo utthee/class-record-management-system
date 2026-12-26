@@ -4,15 +4,18 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import { useLeaveGuard } from "../../app/useLeaveGuard";
+import { isAdmin } from "../../app/user";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { SelectField, TextField } from "../../components/ui/Field";
 import OutcomeFields from "../../components/ui/OutcomeFields";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
+import Notice from "../../components/ui/Notice";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { classFromParams, classUrl, currentTerm, SEMESTERS } from "../../lib/classes";
 import { outcomeActions } from "../../lib/outcomeFields";
 import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
+import YearNotice from "../admin/YearNotice";
 import RestoreDialog from "./RestoreDialog";
 
 function validate(values, canSkipOutcomes) {
@@ -20,6 +23,7 @@ function validate(values, canSkipOutcomes) {
     subjectName: required(values.subjectName, "Enter the subject name"),
     subjectCode: required(values.subjectCode, "Enter the subject code"),
     sectionCode: required(values.sectionCode, "Enter the section"),
+    year: required(values.year, "No school year is open yet"),
   };
   // A class from before outcomes were required can still be renamed without adding one
   if (canSkipOutcomes && values.outcomes.every((text) => text.trim() === "")) return errors;
@@ -30,9 +34,9 @@ function validate(values, canSkipOutcomes) {
 }
 
 /** `original` is the class being edited, or null for a new one. */
-function ClassForm({ original, details, years }) {
+function ClassForm({ original, details, years, currentYear }) {
   const navigate = useNavigate();
-  const { classes } = useSession();
+  const { user, classes } = useSession();
   // Flask compares these with the database, in case they changed in another tab
   const [saved, setSaved] = useState(details?.learning_outcomes ?? []);
   const [deleting, setDeleting] = useState(null); // the position of a saved outcome
@@ -45,7 +49,7 @@ function ClassForm({ original, details, years }) {
       subjectName: details?.subject_name ?? "",
       subjectCode: original?.subject_code ?? "",
       sectionCode: original?.section_code ?? "",
-      year: original?.academic_year ?? (years.includes(now.academic_year) ? now.academic_year : years[0]),
+      year: original?.academic_year ?? (years.includes(currentYear) ? currentYear : years[0] ?? ""),
       semester: original?.semester ?? now.semester,
       outcomes: saved.length > 0 ? saved : [""],
     },
@@ -74,7 +78,7 @@ function ClassForm({ original, details, years }) {
           if (!original) setDeleted(section);
           throw new FieldError("sectionCode", error.message);
         }
-        if (error.status === 500) throw new FieldError("semester", "The class could not be saved. This term may not be open yet. Try another year or semester.");
+        if (error.code === "term_closed") throw new FieldError("semester", error.message);
         if (error.status === 409 && error.message.endsWith("already exists!")) throw new FieldError("sectionCode", error.message);
         throw error;
       }
@@ -108,6 +112,9 @@ function ClassForm({ original, details, years }) {
         </div>
       </FormSection>
       <FormSection title="Term" text="When the class is offered.">
+        {!original && !years.includes(currentYear) && (isAdmin(user)
+          ? <YearNotice year={currentYear} hasLink />
+          : <Notice title={`The school year ${currentYear} is not open yet.`}>Contact an administrator to add it.</Notice>)}
         <div className="grid gap-5 sm:grid-cols-2">
           <SelectField label="Academic year" options={years} {...field("year")} />
           <SelectField label="Semester" options={SEMESTERS} {...field("semester")} />
@@ -150,11 +157,11 @@ export default function ClassFormPage() {
   const key = original ? classUrl(original, "edit") : "new";
   const title = original ? "Edit class" : "New class";
   const { data, error, isLoading, reload } = useApi(key, async () => {
-    const [{ academic_years }, details] = await Promise.all([
+    const [{ academic_years, current_year }, details] = await Promise.all([
       api.get("/api/section/academic_years"),
       original ? api.get("/api/section/details", original) : null,
     ]);
-    return { years: academic_years, details };
+    return { years: academic_years, currentYear: current_year, details };
   });
 
   useEffect(() => {
