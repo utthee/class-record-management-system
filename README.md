@@ -76,10 +76,28 @@ weights and the GWA cutoffs. After changing a rule, update `tests/test_grades.py
 * `flask grade-report` compares every grade before and after the new rules. It never changes data.
 * `flask recalculate-grades` updates stored percentages. It shows what will change and asks first.
 
+### Program outcomes
+
+A program has program outcomes (POs) and a class has learning outcomes (LOs). Admins manage programs and POs in the
+Admin area. Teachers tick which LOs support which POs in the Outcomes tab of their own classes. Assessments are only
+linked to LOs, and grades never depend on POs.
+
+The rules are in `src/utils/program_outcomes.py`. After changing one, update `tests/test_program_outcome_rules.py`.
+
+* A student's PO result is the average of the linked LOs that have a score. The target is 60% everywhere.
+* A link has no level. It is there or it is not.
+* Students only count for the POs of their own program.
+* Every class has its own LOs. Duplicating a class copies them with their links.
+* Every class keeps at least one LO, and every program keeps at least one active PO.
+* Older classes without LOs and programs without POs show "Needs setup" and keep working.
+* Admins see totals. Groups of fewer than 5 students are hidden.
+
+To try it with sample POs, run `database/sample_program_outcomes.sql` on a test database. It refuses to run on `mcs`.
+
 ### Teachers and admins
 
 Teachers manage their own classes. Admins also approve and deactivate teachers, assign roles, correct students who are
-shared by several teachers, and read the change log. They can't open the classes or scores of someone else.
+shared by several teachers, manage programs, and read the change log. They can't open the classes or scores of someone else.
 
 * Someone new signs in and waits until an admin approves them in the Admin area. An admin can also add them first.
 * Every route has a rule in Flask: `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused.
