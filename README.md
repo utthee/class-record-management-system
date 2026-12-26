@@ -47,6 +47,8 @@ Nobody can change their own role or status. Flask checks every rule, not only th
 * A missing score is not a 0. It is left out, the rest is scaled up, and the grade is marked as incomplete. Enter 0 for
   work that was never submitted.
 * Weights should add up to 100%. If they don't, the app shows a reminder and uses them as they are.
+* A score can't be above the highest score. If an old one still is, the app marks it and the teacher corrects it. The app
+  never lowers it.
 * The percentage is rounded to two decimals before the GWA is looked up. Halves round up, so 49.995 becomes 50.00.
 
 **GWA**
@@ -60,7 +62,8 @@ Nobody can change their own role or status. Flask checks every rule, not only th
 | 74 to 79.99 | 2.00 | | Below 50 | 5.00 |
 
 **Learning outcomes.** A student's result for an LO is the average of the assessments linked to it. Each one counts the
-same, and missing scores are left out.
+same, and missing scores are left out. A class has one target, 60% at first. An LO can have its own target instead. Targets
+only show who reached an LO. They never change a score, percentage or GWA.
 
 **Program outcomes.** A student's result for a PO is the average of the linked LOs that have a result. A student reaches a
 PO with 60%, and only counts for the POs of their own program. Admins see totals only, and groups of fewer than 5 students
@@ -234,6 +237,7 @@ describe two earlier updates step by step.
 * **Grades:** `src/utils/grades.py`. After a change, update `tests/test_grades.py` and run `flask recalculate-grades`.
 * **Program outcomes:** `src/utils/program_outcomes.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives each PO
   its code. Codes only change when an admin edits them, and deleted ones are not reused.
+* **Targets of learning outcomes:** `src/utils/targets.py`. An empty target uses the one of the class.
 * **Access:** every route has `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused.
 * **Deleted classes:** only marked in `section.deleted_at`. New queries on `section` need `deleted_at IS NULL`.
   `get_owned_section` and `lock_section` already check it. Students of a deleted class still count as shared.
@@ -251,6 +255,7 @@ These only run in a terminal on the computer that hosts the app.
 | `flask make-admin EMAIL --by "Your Name"` | Creates the first admin, or restores one |
 | `flask correct-student ID --by "Your Name" --email NEW` | Corrects any student, and logs it |
 | `flask recalculate-grades` | Updates stored percentages, and asks first |
+| `flask check-scores` | Lists scores above the highest score in every class, and changes nothing |
 | `flask grade-report` | Compares grades before and after the new rules, and changes nothing |
 
 ## Credits
