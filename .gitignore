@@ -23,6 +23,7 @@ src/.ruff_cache/
 src/.coverage
 src/coverage/
 src/.venv/
+.venv/
 
 # --- Environment / Config ---
 .env
@@ -39,3 +40,6 @@ src/.venv/
 *.njsproj
 *.sln
 *.sw?
+
+# --- Database exports (the tracked schema is in database/) ---
+/schema.sql
