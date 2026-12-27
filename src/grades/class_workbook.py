@@ -13,6 +13,8 @@ import xlsxwriter
 
 from ..attendance.attendance_rules import STATUSES
 from ..attendance.model import is_before
+from ..school_logo.logo import ALT_TEXT, Logo, with_print_size
+from ..utils.app_name import FULL_NAME
 from .grade_rules import EQUALLY, INCOMPLETE
 
 MAROON, TINT, GRAY, LINE, WARN, WARN_TINT, SOFT = "#7D1419", "#FBECED", "#F4F3F5", "#C9C4CB", "#8A4B00", "#FDF1DC", "#625B65"
@@ -22,6 +24,7 @@ PAGE_WIDTH = 1040  # what fits on landscape A4 at 100%, in pixels
 SMALLEST_PRINT = 0.6
 LINE_HEIGHT = 15.75
 NOT_ENOUGH = "Not enough data"
+LOGO_PAPER_HEIGHT = 0.55  # inches, in the header of a page
 
 
 class Sheet:
@@ -81,28 +84,50 @@ class Sheet:
         """If all columns fit next to each other on paper, and stay readable."""
         return sum(7 * value + 5 for value in self.widths) * SMALLEST_PRINT <= PAGE_WIDTH
 
-    def write_top(self, title: str, notes: list[str], paper_notes: list[str], end: tuple[int, int]):
+    def write_top(self, title: str, notes: list[str], paper_notes: list[str], end: tuple[int, int], logo: Logo | None = None):
         """
         The title and notes above a table that ends at the cell `end`. On paper, a table of several pages wide
-        would cut them off. So there they are in the header of every page, in the shorter words of paper_notes.
+        would cut them off. So there they are in the header of every page, in the shorter words of paper_notes. The logo is in the
+        first column, with the text beside it. The rows are as high as without it, so the table starts where it did.
         """
-        self.text(0, 0, title, bold=True, font_size=16, font_color=MAROON)
+        first = 1 if logo else 0
+        self.text(0, first, title, bold=True, font_size=16, font_color=MAROON)
         self.sheet.set_row(0, 24)
         one_page = self.is_one_page_wide()
+        height = 24
         for row, note in enumerate(notes, 1):
             style = {} if row == 1 else {"font_color": SOFT}
+            lines = count_lines(note, sum(self.widths)) if one_page else 1
+            height += LINE_HEIGHT * lines + 1.5 if one_page else 15  # 15 is the height of a row in Excel
             if one_page:
-                self.merged(row, 0, row, end[1], note, text_wrap=True, **style)
-                self.fit_height(row, (note, sum(self.widths)))
+                size = next((size for size in (11, 10, 9, 8) if count_lines(note, sum(self.widths[first:]) * 11 / size) <= lines), 8)
+                self.merged(row, first, row, end[1], note, text_wrap=True, font_size=size, **style)
+                self.sheet.set_row(row, LINE_HEIGHT * lines + 1.5)
             else:
-                self.text(row, 0, note, **style)
+                self.text(row, first, note, **style)
+        if logo:
+            self._add_logo(logo, height * 4 / 3)
         if one_page:
             return
         lines = "\n".join(for_paper(note, 85) for note in paper_notes)
         # A digit right after a font size would be a part of it, so the notes start after the line break
-        self.sheet.set_header(f'&L&"Calibri,Bold"&12{_after_size(for_paper(title, 200 - len(lines)))}&"Calibri,Regular"&8\n{lines}', {"scale_with_doc": False})
+        text = f'&"Calibri,Bold"&12{_after_size(for_paper(title, 190 - len(lines)))}&"Calibri,Regular"&8\n{lines}'
+        if logo:
+            picture = BytesIO(with_print_size(logo, LOGO_PAPER_HEIGHT))
+            self.sheet.set_header(f"&L&G&C{text}", {"image_left": "logo.png", "image_data_left": picture, "scale_with_doc": False})
+        else:
+            self.sheet.set_header(f"&L{text}", {"scale_with_doc": False})
         self.sheet.set_margins(left=0.4, right=0.4, top=0.95, bottom=0.6)
         self.sheet.print_area(len(notes) + 1, 0, *end)
+
+    def _add_logo(self, logo: Logo, room: float):
+        """In the first column, in the middle of the rows above the table. `room` is how high they are, in pixels."""
+        width = 7 * self.widths[0] + 5
+        scale = min((room - 10) / logo.height, (width - 12) / logo.width)
+        self.sheet.insert_image(0, 0, "logo.png", {
+            "image_data": BytesIO(with_print_size(logo, logo.height / 96)), "x_scale": scale, "y_scale": scale, "description": ALT_TEXT, "object_position": 3,
+            "x_offset": round((width - logo.width * scale) / 2), "y_offset": round((room - logo.height * scale) / 2),
+        })
 
     def fit_page(self, repeated_columns: int = 0):
         """One page wide if it stays readable, or as many as it needs."""
@@ -118,7 +143,7 @@ class Book:
     def __init__(self, title: str, author: str):
         self.output, self.styles = BytesIO(), {}
         self.file = xlsxwriter.Workbook(self.output, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False, "strings_to_numbers": False})
-        self.file.set_properties({"title": title, "author": author})
+        self.file.set_properties({"title": title, "author": author, "comments": FULL_NAME})
 
     def style(self, **changes):
         key = tuple(sorted(changes.items()))
@@ -164,13 +189,13 @@ CENTERED = {**HEAD, "align": "center"}
 SECTION = {"bold": True, "font_size": 13, "font_color": MAROON}
 
 
-def build_workbook(data: dict) -> bytes:
+def build_workbook(data: dict, logo: Logo | None = None) -> bytes:
     info = data["class"]
     name = f"{info['course_code']} {info['section_code']}"
     term = f"{info['semester']}, A.Y. {info['academic_year'].replace('-', '–')}"
     book = Book(f"{name}, {term}", info["teacher"])
-    footer = f"{name}, {term}"
-    _write_record(Sheet(book, "Class record", footer), data, name, term)
+    footer = f"{name}, {term}. {FULL_NAME}"
+    _write_record(Sheet(book, "Class record", footer), data, name, term, logo)
     _write_summary(Sheet(book, "Summary", footer), data, name, term)
     if data["sessions"]:
         _write_attendance(Sheet(book, "Attendance", footer), data, name, term)
@@ -201,7 +226,7 @@ def weight_format(weight) -> str:
 CATEGORY, TITLE, HIGHEST, WEIGHT, FIRST = 3, 4, 5, 6, 7  # rows
 
 
-def _write_record(page: Sheet, data: dict, name: str, term: str):
+def _write_record(page: Sheet, data: dict, name: str, term: str, logo: Logo | None):
     info, students = data["class"], data["students"]
     groups = [category for category in data["categories"] if category["assessments"]]
     items = [item for category in groups for item in category["assessments"]]
@@ -227,7 +252,7 @@ def _write_record(page: Sheet, data: dict, name: str, term: str):
     page.write_top(f"{name}: {info['course_name']}", [
         f"{term}. Teacher: {info['teacher']}. {size}.",
         f"Exported on {today}. A blank score is not scored yet. Until every counted score is there, the final grade is {INCOMPLETE}, and the rest is only so far.",
-    ], [f"{term}. {size}. Exported on {today}.", f"Blank: not scored yet. {INCOMPLETE}: some counted work is missing."], (FIRST + len(students) - 1, end + 3))
+    ], [f"{term}. {size}. Exported on {today}.", f"Blank: not scored yet. {INCOMPLETE}: some counted work is missing."], (FIRST + len(students) - 1, end + 3), logo)
     head = {**CENTERED, "bg_color": MAROON, "font_color": "#FFFFFF"}
     page.merged(CATEGORY, 0, CATEGORY, 2, "Category", **{**head, "align": "left"})
     for col, text in enumerate(("Student number", "Name", "Program")):
@@ -308,7 +333,7 @@ def _write_summary(page: Sheet, data: dict, name: str, term: str):
     page.sheet.set_row(0, 24)
     row = 1
     for label, value in (
-        ("Course", f"{info['course_code']}: {info['course_name']}"), ("Section", info["section_code"]), ("Term", term), ("Teacher", info["teacher"]),
+        ("Course", f"{info['course_code']}: {info['course_name']}"), ("Section", info["section_code"]), ("Term", term), ("Teacher", info["teacher"]), ("Made with", FULL_NAME),
     ):
         page.text(row, 0, label, bold=True)
         page.text(row, 1, value)

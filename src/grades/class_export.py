@@ -11,6 +11,7 @@ from ..classes.class_fields import SEMESTERS
 from ..database import db_cursor
 from ..outcomes.class_outcomes import read_class_outcomes
 from ..outcomes.targets import read_targets
+from ..school_logo.logo import find_logo
 from ..utils.errors import ApiError
 from .class_grades import fetch_dicts, find_high_scores, get_class_info, read_categories, read_counted, read_grades
 from .class_workbook import build_workbook
@@ -22,7 +23,7 @@ from .model import add_class_results, read_outcome_results
 def export_class(class_id: int) -> tuple[str, bytes]:
     """The name and the content of the Excel file."""
     data = read_class(class_id)
-    return file_name(data["class"]), build_workbook(data)
+    return file_name(data["class"]), build_workbook(data, find_logo())
 
 
 def file_name(info: dict) -> str:
