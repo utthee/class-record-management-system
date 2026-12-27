@@ -1,6 +1,26 @@
 -- Shows which migrations were run and counts the data. Changes nothing.
 -- Run it before and after a restore or a migration, and compare the results.
 
+-- 021 to 028 move everything into new tables, so what is counted depends on them
+SELECT to_regclass('public.departments') IS NOT NULL AS has_021,
+       to_regclass('public.scores') IS NOT NULL AND to_regnamespace('replaced') IS NULL AS has_new_tables \gset
+
+\if :has_021
+
+SELECT
+    true AS "001 to 020 done",
+    true AS "021 done",
+    to_regclass('public.outcomes') IS NOT NULL AS "022 done",
+    EXISTS (SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'students' AND column_name = 'student_number') AS "023 done",
+    to_regclass('public.courses') IS NOT NULL AS "024 done",
+    to_regclass('public.classes') IS NOT NULL AS "025 done",
+    to_regclass('public.scores') IS NOT NULL AS "026 done",
+    to_regclass('public.login_sessions') IS NOT NULL AS "027 done",
+    to_regclass('public.scores') IS NOT NULL AND to_regnamespace('replaced') IS NULL AS "028 done";
+
+\else
+
 SELECT
     (SELECT count(*) = 5 FROM information_schema.key_column_usage
         WHERE table_schema = 'public' AND constraint_name = 'enrolls_pkey') AS "001 done",
@@ -31,6 +51,30 @@ SELECT
     -- 020 only corrects students, and turns on the rules of 018
     EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'students_names_check') AS "020 done";
 
+\endif
+
+\if :has_new_tables
+
+SELECT
+    (SELECT count(*) FROM public.users) AS users,
+    (SELECT count(*) FROM public.classes) AS classes,
+    (SELECT count(*) FROM public.students) AS students,
+    (SELECT count(*) FROM public.enrollments) AS enrolled,
+    (SELECT count(*) FROM public.assessments) AS assessments,
+    (SELECT count(*) FROM public.scores) AS scores;
+
+SELECT
+    round(sum(score)::numeric, 2) AS "total of all scores",
+    count(*) FILTER (WHERE score = 0) AS zeros,
+    count(*) FILTER (WHERE score IS NULL) AS missing
+FROM public.scores;
+
+\elif :has_021
+
+\echo 'The updates 021 to 028 belong together. Run the ones that are missing, then this file again to count the data.'
+
+\else
+
 SELECT
     (SELECT count(*) FROM public.users) AS users,
     (SELECT count(*) FROM public.section) AS classes,
@@ -44,3 +88,5 @@ SELECT
     count(*) FILTER (WHERE score = 0) AS zeros,
     count(*) FILTER (WHERE score IS NULL) AS missing
 FROM public.takes;
+
+\endif
