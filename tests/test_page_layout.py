@@ -19,6 +19,7 @@ if not (Path(__file__).parent.parent / "src/client/dist/index.html").exists():
 
 DESKTOP, WIDE, TABLET, PHONE = (1440, 900), (1920, 1080), (768, 1024), (390, 844)
 SIZES = pytest.mark.parametrize("size", [DESKTOP, WIDE, TABLET, PHONE], ids=["desktop", "wide", "tablet", "phone"])
+CONTENT_WIDTH = 1152  # of everything but the tables, see Centered in TabPage.jsx
 CLASS_TABS = ("overview", "classwork", "people", "attendance", "grades", "outcomes")
 ADMIN_TABS = ("teachers", "students", "courses", "programs", "settings", "log")
 
@@ -124,16 +125,19 @@ def test_the_attendance_views_have_the_same_top_row_and_left_edge(full_class, op
         students = page.get_by_role("list", name="Students", exact=True).bounding_box()
         status = page.get_by_role("list", name="Totals of this day").locator("xpath=..").get_by_text("Saved").bounding_box()
         day = page.get_by_role("combobox", name="Class day", exact=True).bounding_box()
+        search = page.get_by_role("searchbox", name="Search students").locator("xpath=..").bounding_box()
+        before, after = (page.get_by_role("button", name=name, exact=True).bounding_box() for name in ("Class day before", "Next class day"))
         page.get_by_role("button", name="Results", exact=True).click()
         page.get_by_role("table").wait_for()
         assert look() == take
         # The table has all the room, and goes to the edge of the screen on a phone
         table, edges = page.get_by_role("region", name="Attendance of every student").bounding_box(), take[1]
         assert (table["x"], table["x"] + table["width"]) == ((0, edges["tabs"][2]) if size == PHONE else (edges["left"], edges["right"]))
-        # The list is in the middle, never wider than it reads well, with the save status at its right side
+        # The list is as wide as the content of the other tabs. The date picker and search start with it, and the save status ends with it
         assert_centered(students, edges)
-        assert students["width"] == min(944, edges["right"] - edges["left"])
-        assert students["x"] <= day["x"] <= students["x"] + 50 and 0 <= students["x"] + students["width"] - status["x"] - status["width"] <= 20
+        assert students["width"] == min(CONTENT_WIDTH, edges["right"] - edges["left"])
+        assert day["x"] == search["x"] == students["x"] and 0 <= students["x"] + students["width"] - status["x"] - status["width"] <= 20
+        assert day["x"] + day["width"] <= before["x"] < before["x"] + before["width"] <= after["x"] <= before["x"] + before["width"] + 4  # both arrows, right of it
         page.get_by_role("button", name="Take attendance", exact=True).click()
         page.get_by_role("button", name="Mark all present").wait_for()
         assert look() == take
@@ -177,7 +181,7 @@ def test_every_admin_tab_starts_in_the_same_place(open_page, size):
     assert found == dict.fromkeys(ADMIN_TABS, found["teachers"])
 
 
-# What has to be in the middle on each tab. A tab that has a row with buttons above it keeps that at the edges
+# What is in the middle on each tab, and the row with a search box and buttons that has to line up with it
 CENTERED = (
     (TEACHER, f"/classes/{CS101}/overview", "h2", None), (TEACHER, f"/classes/{CS101}/people", "h2", None), (TEACHER, f"/classes/{CS101}/outcomes", "h2", None),
     (TEACHER, f"/classes/{CS101}/classwork", "h2", ("Search classwork", "Add assessment")), (ADMIN, "/admin/students", "h2", (None, "Import student list")),
@@ -197,11 +201,11 @@ def test_no_tab_leaves_the_empty_space_on_one_side(full_class, open_page, size):
         content.locator(first).first.wait_for()
         found = content.bounding_box()
         assert_centered(found, edges)
-        assert found["width"] == min(1152, edges["right"] - edges["left"]), path
+        assert found["width"] == min(CONTENT_WIDTH, edges["right"] - edges["left"]), path
         if top_row:
             search, button = top_row
-            assert box(page, button)["x"] + box(page, button)["width"] == pytest.approx(edges["right"], abs=0.1) or size == PHONE
-            assert not search or page.get_by_role("searchbox", name=search).locator("xpath=..").bounding_box()["x"] == edges["left"]
+            assert box(page, button)["x"] + box(page, button)["width"] == pytest.approx(found["x"] + found["width"], abs=0.1) or size == PHONE
+            assert not search or page.get_by_role("searchbox", name=search).locator("xpath=..").bounding_box()["x"] == found["x"]
 
 
 @pytest.mark.parametrize("class_id", [CS101, CS102], ids=["with a scrollbar", "without a scrollbar"])
