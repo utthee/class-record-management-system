@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { blockedReason, linkedPrograms, listOutcomes, moved, unlinkedOutcomes, withLink } from "./programOutcomes.js";
+import { blockedReason, linkedPrograms, listOutcomes, moved, unlinkedOutcomes, usedBy, withLink } from "./programOutcomes.js";
 
 const programs = [
   { code: "BSCS", outcomes: [{ id: 1, code: "PO1", linked: [1, 2] }, { id: 2, code: "PO2", linked: [1] }] },
@@ -52,6 +52,15 @@ test("a link in a deleted class keeps the outcome too", () => {
   const program = { code: "BSCS", outcomes: [outcome, { code: "PO2", is_active: true }] };
   assert.match(blockedReason("delete", outcome, program), /linked in a deleted class/);
   assert.equal(blockedReason("deactivate", outcome, program), null);
+});
+
+test("GE can be without outcomes, and defaults of courses keep an outcome", () => {
+  const outcome = { code: "GEO1", is_active: true, link_count: 0, deleted_link_count: 0, course_link_count: 0 };
+  assert.equal(blockedReason("delete", outcome, { id: null, code: "GE", outcomes: [outcome] }), null);
+  const used = { ...outcome, course_link_count: 1 };
+  assert.match(blockedReason("delete", used, { id: null, code: "GE", outcomes: [used] }), /default learning outcomes/);
+  assert.equal(usedBy(outcome), "Not linked yet");
+  assert.equal(usedBy({ link_count: 2, course_link_count: 1 }), "Linked to 2 learning outcomes in classes and 1 default outcome of courses");
 });
 
 test("moves an outcome up or down", () => {

@@ -29,6 +29,21 @@ const TITLES = {
   set_outcome_active: "Changed the status of outcome",
   delete_outcome: "Deleted outcome",
   order_outcomes: "Changed the order of the outcomes of",
+  create_course: "A teacher added course",
+  add_course: "Added course",
+  edit_course: "Changed course",
+  delete_course: "Deleted course",
+  use_course_name: "Used the course name in class",
+  link_course: "Linked to a program: course",
+  edit_course_link: "Changed the program link of",
+  unlink_course: "Removed a program from course",
+  change_default_outcomes: "Changed the default outcomes of course",
+  add_college: "Added college",
+  edit_college: "Changed college",
+  delete_college: "Deleted college",
+  add_department: "Added department",
+  edit_department: "Changed department",
+  delete_department: "Deleted department",
 };
 
 const FIELDS = {
@@ -36,13 +51,16 @@ const FIELDS = {
   status: "Status",
   faculty_id: "Faculty ID",
   department: "Department",
-  student_id: "Student ID",
+  student_number: "Student ID",
   first_name: "First name",
   last_name: "Last name",
   year_level: "Year level",
   program_code: "Program",
   email: "Email",
   review: "Review",
+  student_numbers: "Student IDs",
+  // The names in entries from before the database was redesigned
+  student_id: "Student ID",
   student_ids: "Student IDs",
   classes: "Moved classes",
   program_name: "Name",
@@ -55,10 +73,22 @@ const FIELDS = {
   grading_scale: "Lowest percentages",
   can_customize_scale: "Allowed",
   year_status: "Status",
+  college: "College",
+  college_name: "Name",
+  department_name: "Department",
+  course_code: "Code",
+  course_name: "Name",
+  is_ge: "General education",
+  program: "Program",
+  course_type: "Type",
+  curriculum_year: "Curriculum year",
+  learning_outcomes: "Learning outcomes",
+  class_names: "Names in classes",
 };
 
-const show = (value) => {
+const show = (field, value) => {
   if (value === null || value === "") return "empty";
+  if (field === "is_ge") return value ? "yes" : "no";
   if (typeof value === "boolean") return value ? "active" : "not active";
   return value === "inactive" ? "deactivated" : String(value);
 };
@@ -69,7 +99,7 @@ export function describeEntry({ action, target, changed_by, computer_user, chang
     title: TITLES[action] ?? action,
     target,
     who: computer_user ? `${changed_by}, with a command on the computer account ${computer_user}` : changed_by,
-    changes: Object.entries(changes).map(([field, [from, to]]) => ({ field: FIELDS[field] ?? field, from: show(from), to: show(to) })),
+    changes: Object.entries(changes).map(([field, [from, to]]) => ({ field: FIELDS[field] ?? field, from: show(field, from), to: show(field, to) })),
   };
 }
 

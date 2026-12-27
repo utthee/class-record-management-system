@@ -2,7 +2,11 @@ import { required } from "./formRules.js";
 
 const DESCRIPTION_LENGTH = 500; // the limit in Flask
 
-export const programUrl = (code, page = "") => `/admin/programs/${encodeURIComponent(code)}${page}`;
+export const programUrl = ({ id }, page = "") => `/admin/programs/${id}${page}`;
+
+/** The program of an address. Old addresses have its code in place of the ID. */
+export const findProgram = (programs, text) =>
+  programs.find(({ id }) => String(id) === text) ?? programs.find(({ code }) => code === text?.toUpperCase());
 
 /** A pasted text is never cut off without saying so. */
 export function checkDescription(text) {

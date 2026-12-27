@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cleanProgram, programFieldOf, programUrl, validateProgram } from "./programs.js";
+import { cleanProgram, findProgram, programFieldOf, programUrl, validateProgram } from "./programs.js";
 
 const found = (errors) => Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
 const program = (...outcomes) => ({ code: "BSCS", name: "Computer Science", outcomes });
@@ -31,6 +31,10 @@ test("shows an error from Flask beside its field", () => {
   assert.equal(programFieldOf({ status: 0, message: "Could not reach the server." }), null);
 });
 
-test("the address of a program works with any code", () => {
-  assert.equal(programUrl("BS/IT", "/setup"), "/admin/programs/BS%2FIT/setup");
+test("an address has the ID of the program, and an old one with its code still works", () => {
+  const programs = [{ id: 7, code: "BS/IT" }, { id: 8, code: "7" }];
+  assert.equal(programUrl(programs[0], "/setup"), "/admin/programs/7/setup");
+  assert.equal(findProgram(programs, "7"), programs[0]);
+  assert.equal(findProgram(programs, "bs/it"), programs[0]);
+  assert.equal(findProgram(programs, "9"), undefined);
 });
