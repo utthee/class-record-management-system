@@ -291,6 +291,20 @@ The `createdb` line is only needed the first time.
 
 While you change the screens, run `npm run dev --prefix src/client` next to `flask run`. It shows changes right away.
 
+### Update the packages
+
+Every package has an exact version in `requirements.txt`, `Pipfile.lock` and `src/client/package-lock.json`, so every install
+is the same. After you get a new version of the code, install them again:
+
+```bash
+pip install -r requirements.txt
+npm ci --prefix src/client
+```
+
+To look for known security problems, run `npm audit --prefix src/client`, and `pip-audit -r requirements.txt` after
+`pip install pip-audit`. Update one package at a time and run all tests after each. Change the version in
+`requirements.txt`, `Pipfile` and `Pipfile.lock`.
+
 ### Update an existing database
 
 [Back up the database](#back-up) and stop the app. This shows which updates are done:
