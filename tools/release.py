@@ -12,6 +12,7 @@ database, code and screens back. It never pushes.
 What belongs to one release is in the first part of this file.
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -24,6 +25,7 @@ import urllib.error
 import urllib.request
 from collections import Counter
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 # ---- This release
@@ -208,12 +210,55 @@ with db_cursor() as cursor:
     cursor.execute('SET TRANSACTION READ ONLY')
     numbers = {row['id']: row['student_number'] for row in fetch_dicts(cursor, 'SELECT id, student_number FROM students')}
     for item in all_classes(cursor):
+        outcomes = get_outcome_results(item['id'])
         key = '/'.join((item['course_code'].upper(), item['section_code'], item['academic_year'], str(item['semester'])))
         found[key] = [
             {numbers[student]: [str(value) for value in result.grade] for student, result in read_grades(cursor, item['id']).items()},
-            {row['student_number']: row['clo_info'] for row in get_outcome_results(item['id'])['data']}, get_class_outcomes(item['id'])['programs'],
+            {row['student_number']: row['clo_info'] for row in outcomes['data']}, get_class_outcomes(item['id'])['programs'],
+            # The old code has no result of the class here, because the page calculated it
+            {outcome['code']: {'target': outcome['target'], 'result': outcome.get('result')} for outcome in outcomes['learning_outcomes']},
         ]
 """
+
+
+def expected_outcomes(item):
+    """
+    What the result of the class for every LO was and has to become, from the results of the students
+    before the release: {LO: (old text, new text, new result)}. Only who is counted may change: before, every
+    student of the class, and now only the ones with a result, like for program outcomes.
+    """
+    percent = lambda part, all_: str((Decimal(part * 100) / all_).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    expected = {}
+    for code, outcome in item[3].items():
+        found = [row["average_normalized"] for student in item[1].values() for row in student if str(row["learning_outcome_code"]) == str(code) and row["average_normalized"] is not None]
+        if not found:
+            expected[code] = ("not enough data", "not enough data", None)
+            continue
+        reached, enrolled = sum(result >= outcome["target"] for result in found), len(item[1])
+        average = str(Decimal(math.fsum(found) / len(found)).quantize(Decimal("0.01"), ROUND_HALF_UP))
+        result = {"students": len(found), "reached": reached, "attainment": percent(reached, len(found)), "average": average}
+        expected[code] = (f"{percent(reached, enrolled)}% ({reached} of {enrolled})", f"{result['attainment']}% ({reached} of {len(found)} with a result)", result)
+    return expected
+
+
+def compare_results(before, after):
+    """
+    (allowed, unexpected): what is different in the results of all classes, one line each. Only "Reached the
+    target" of an LO may change, and only to exactly what expected_outcomes says.
+    """
+    allowed, unexpected = [], [f"{name}: the class is {'new' if name in after else 'gone'}" for name in sorted(before.keys() ^ after.keys())]
+    for name in sorted(before.keys() & after.keys()):
+        old, new = before[name], after[name]
+        for title, was, now in (("final grades", old[0], new[0]), ("results per student", old[1], new[1]), ("program outcomes", old[2], new[2]),
+                                ("targets", {code: item["target"] for code, item in old[3].items()}, {code: item["target"] for code, item in new[3].items()})):
+            if was != now:
+                unexpected.append(f"{name}: {title} are different")
+        for code, (was, now, result) in expected_outcomes(old).items():
+            if new[3].get(code, {}).get("result") != result:
+                unexpected.append(f"{name}, LO{code}: the result is not {now}")
+            elif was.split("%")[0] != now.split("%")[0] or result and result["students"] != len(old[1]):
+                allowed.append(f"{name}, LO{code}: {was} becomes {now}")
+    return allowed, unexpected
 
 
 def read_results():
@@ -449,9 +494,13 @@ class Release:
         self.must_be_the_same(None, "Saved data changed during the update:")
         say("  Everything that was saved is exactly the same.")
         after = read_results()
-        if after != results:
-            raise Stop("A final grade or an outcome result would change.")
-        say(f"  Every final grade and outcome result is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
+        allowed, unexpected = compare_results(results, after)
+        if unexpected:
+            raise Stop("A grade or an outcome result would change that must stay the same:\n" + "\n".join(f"    {line}" for line in unexpected))
+        say(f"  Every percentage, final grade, result per student and program outcome is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
+        say(f"  Expected changes in \"Reached the target\", because students without a result are left out now: {len(allowed) or 'none'}")
+        for line in allowed:
+            say(f"    {line}")
         self.check_exports()
         self.compare_structure()
 

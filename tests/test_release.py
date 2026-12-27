@@ -7,7 +7,7 @@ import pytest
 
 import config
 from src.database import execute_query
-from tests.conftest import CS101, SCHEMA, TEST_DATABASE, assessment, rows, save_score, url
+from tests.conftest import CS101, SCHEMA, TEST_DATABASE, assessment, enroll, rows, save_score, url
 from tools import release
 
 COPY = f"release_{TEST_DATABASE}"
@@ -156,3 +156,63 @@ def test_a_later_release_says_what_was_different_in_a_failed_one(before, tmp_pat
         run_alone(f'DROP DATABASE "{failed}"')
     text = capsys.readouterr().out
     assert failed in text and "users: 5 rows before, 5 now. Changed in 1 row: updated_at" in text
+
+
+# ---- What may change in the results: only who counts for "Reached the target"
+
+def lo(code, result):
+    return {"learning_outcome_code": code, "average_normalized": result}
+
+
+def one_class():
+    """Three students, and one of them has no result for LO1. The old code has no result of the class."""
+    return {"CS101/CS3": [
+        {"1": ["90.00", "1.50", "()", "()"]}, {"1": [lo(1, 80.0), lo(2, 50.0)], "2": [lo(1, 40.25), lo(2, 70.0)], "3": [lo(1, None), lo(2, 60.0)]},
+        {"BSCS PO1": [[1], {"students": 2}]}, {"1": {"target": 60, "result": None}, "2": {"target": 60, "result": None}, "3": {"target": 75, "result": None}},
+    ]}
+
+
+def released():
+    after = one_class()
+    results = after["CS101/CS3"][3]
+    results["1"]["result"] = {"students": 2, "reached": 1, "attainment": "50.00", "average": "60.13"}
+    results["2"]["result"] = {"students": 3, "reached": 2, "attainment": "66.67", "average": "60.00"}
+    return after
+
+
+def test_the_expected_changes_are_listed():
+    assert release.compare_results(one_class(), released()) == (["CS101/CS3, LO1: 33.33% (1 of 3) becomes 50.00% (1 of 2 with a result)"], [])
+
+
+@pytest.mark.parametrize("change,line", [
+    (lambda item: item[0]["1"].__setitem__(1, "1.75"), "CS101/CS3: final grades are different"),
+    (lambda item: item[0]["1"].__setitem__(0, "90.01"), "CS101/CS3: final grades are different"),
+    (lambda item: item[1]["1"][0].update(average_normalized=80.01), "CS101/CS3: results per student are different"),
+    (lambda item: item[2]["BSCS PO1"][1].update(students=3), "CS101/CS3: program outcomes are different"),
+    (lambda item: item[3]["1"].update(target=61), "CS101/CS3: targets are different"),
+    (lambda item: item[3]["1"]["result"].update(attainment="50.01"), "CS101/CS3, LO1: the result is not 50.00% (1 of 2 with a result)"),
+    (lambda item: item[3]["1"]["result"].update(average="60.12"), "CS101/CS3, LO1: the result is not 50.00% (1 of 2 with a result)"),
+    (lambda item: item[3]["1"]["result"].update(students=3, attainment="33.33"), "CS101/CS3, LO1: the result is not 50.00% (1 of 2 with a result)"),
+    (lambda item: item[3]["2"].update(result=None), "CS101/CS3, LO2: the result is not 66.67% (2 of 3 with a result)"),
+    (lambda item: item[3]["3"].update(result={"students": 1}), "CS101/CS3, LO3: the result is not not enough data"),
+    (lambda item: item[3].pop("2"), "CS101/CS3, LO2: the result is not 66.67% (2 of 3 with a result)"),
+])
+def test_every_other_change_stops_the_release(change, line):
+    after = released()
+    change(after["CS101/CS3"])
+    assert line in release.compare_results(one_class(), after)[1]
+
+
+def test_a_class_can_not_disappear():
+    assert release.compare_results(one_class(), {})[1] == ["CS101/CS3: the class is gone"]
+
+
+def test_what_the_tool_expects_is_what_flask_computes(before, teacher):
+    """The rule is written twice, in the app and in the check. Here they meet, with a student without a result."""
+    from src.grades.model import get_outcome_results
+    enroll(CS101, 2)
+    found = get_outcome_results(CS101)
+    old = [{}, {row["student_number"]: row["clo_info"] for row in found["data"]}, {}, {str(item["code"]): {"target": item["target"], "result": None} for item in found["learning_outcomes"]}]
+    [(was, now, result)] = release.expected_outcomes(old).values()
+    assert (was, now) == ("50.00% (1 of 2)", "100.00% (1 of 1 with a result)")
+    assert result == found["learning_outcomes"][0]["result"]
