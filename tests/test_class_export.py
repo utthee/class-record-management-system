@@ -1,8 +1,10 @@
 """Opens the Excel file of a class and compares every number and text in it with what the app shows."""
 import json
 import random
+import re
 import subprocess
 import zipfile
+from html import unescape
 from io import BytesIO
 
 import pytest
@@ -330,6 +332,34 @@ def test_an_export_changes_nothing(scored):
     assert everything() == before
 
 
+# ---- On paper
+
+@pytest.mark.parametrize("title", ["1CS & 2: " + "A very long name of a course & more " * 8, "CS101"])
+def test_the_notes_of_a_wide_table_are_whole_on_every_page(scored, title):
+    """They are in the header of the page. Above the table, the second page would cut them off."""
+    execute_query("UPDATE courses SET name = %s WHERE id = 1", (title[:128],))
+    execute_query("INSERT INTO attendance_sessions (class_id, held_on) SELECT 1, date '2026-08-10' + g FROM generate_series(1, 40) g")
+    execute_query("INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id) SELECT 1, 'More ' || g, 'x', 'Quiz', '2026-10-01', 10, (SELECT min(id) FROM grade_categories WHERE class_id = 1) FROM generate_series(1, 30) g")
+    book = open_file(scored)
+    for name, words in (("Attendance", ("40 class days", "P Present, L Late, A Absent, E Excused", "not marked", "not joined yet")), ("Class record", ("2 students", "INC: some counted work is missing."))):
+        sheet = book[name]
+        head = next(row[0].row for row in sheet.iter_rows() if row[0].value in ("Student number", "Category"))
+        assert sheet.print_area.split("!")[1].startswith(f"$A${head}:") and sheet.print_title_cols == "$A:$B"
+        with zipfile.ZipFile(BytesIO(download(scored).data)) as file:
+            text = file.read(f"xl/worksheets/sheet{book.sheetnames.index(name) + 1}.xml").decode()
+        header = unescape(re.search("<oddHeader>(.*?)</oddHeader>", text, re.DOTALL)[1])
+        assert len(header) <= 255 and all(word in header for word in words)
+        # A digit right after the size of the letters would make them huge
+        assert re.findall(r"&(\d+)", header.replace("&&", "")) == ["12", "8"]
+
+
+def test_a_narrow_table_keeps_its_notes_above_it(scored):
+    execute_query("INSERT INTO attendance_sessions (class_id, held_on) VALUES (1, '2026-10-01')")
+    sheet = open_file(scored)["Attendance"]
+    assert not sheet.print_area and not sheet.oddHeader.left.text
+    assert {str(cells) for cells in sheet.merged_cells.ranges} == {"A2:I2", "A3:I3", "A4:I4"}  # as wide as the table, on more lines if needed
+
+
 # ---- Attendance
 
 LETTERS = {"present": "P", "late": "L", "absent": "A", "excused": "E", None: "–"}
@@ -342,13 +372,16 @@ def compare_attendance(client, book):
     sheet = book["Attendance"]
     grid = [[cell.value for cell in row] for row in sheet.iter_rows()]
     start = next(number for number, row in enumerate(grid) if row[0] == "Student number")
-    first = 9 if data["settings"]["absence_limit"] else 8
+    has_date = any(student["joined_on"] for student in in_app.values())
+    first = 8 + bool(data["settings"]["absence_limit"]) + has_date
     assert len(grid[start]) == first + len(data["sessions"]) and len(grid) - start - 1 == len(in_app)
     for row in grid[start + 1:]:
         mine = in_app[row[0]]
         assert row[1] == f"{mine['last_name']}, {mine['first_name']}"
         assert row[2:7] == [mine[field] for field in ("present", "late", "absent", "excused", "unmarked")]
         assert row[7] is None if mine["rate"] is None else f"{row[7]:.2f}" == mine["rate"]
+        if has_date:
+            assert (row[first - 1] and row[first - 1].date().isoformat()) == mine["joined_on"]
         for cell, session in zip(row[first:], data["sessions"], strict=True):
             before = mine["joined_on"] and session["held_on"] < mine["joined_on"]
             status = mine["marks"].get(str(session["id"]))
@@ -359,15 +392,15 @@ def compare_attendance(client, book):
 def test_the_attendance_sheet(scored):
     execute_query("""
         UPDATE classes SET absence_limit = 1 WHERE id = 1;
-        UPDATE enrollments SET created_at = '2026-09-01' WHERE id = 1; UPDATE enrollments SET created_at = '2026-10-02' WHERE id = 2;
+        UPDATE enrollments SET joined_on = '2026-10-02' WHERE id = 2;
         INSERT INTO attendance_sessions (class_id, held_on, label) VALUES (1, '2026-10-01', '=Lab'), (1, '2026-10-02', ''), (1, '2026-10-03', '');
         INSERT INTO attendance_marks (session_id, enrollment_id, class_id, status, note) VALUES (1, 1, 1, 'late', NULL), (2, 1, 1, 'absent', '=1+1 & <b>'), (2, 2, 1, 'excused', NULL);
     """)
     book = compare_with_app(scored, CS101)
     assert book.sheetnames == ["Class record", "Summary", "Attendance", "Outcomes"]
     grid, start = compare_attendance(scored, book)
-    assert grid[start][9:] == ["Oct 1 =Lab", "Oct 2", "Oct 3"]
-    assert [row[8:] for row in grid[start + 1:]] == [["At the limit", "L", "A", "–"], [None, None, "E", "–"]]
+    assert grid[start][8:] == ["Absence limit", "Joined on", "Oct 1 =Lab", "Oct 2", "Oct 3"]
+    assert [[row[8], *row[10:]] for row in grid[start + 1:]] == [["At the limit", "L", "A", "–"], [None, None, "E", "–"]]
     sheet = book["Attendance"]
     assert [cell.comment.text for row in sheet.iter_rows() for cell in row if cell.comment] == ["=1+1 & <b>"]
     assert (sheet.freeze_panes, sheet.print_title_rows, sheet.page_setup.orientation) == (f"C{start + 2}", f"${start + 1}:${start + 1}", "landscape")

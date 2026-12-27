@@ -33,8 +33,11 @@ class Sheet:
         self.sheet.set_landscape()
         self.sheet.set_paper(9)  # A4
         self.sheet.set_margins(left=0.4, right=0.4, top=0.5, bottom=0.6)
-        self.sheet.set_footer(f"&L&8{footer.replace('&', '&&')[:200]}&R&8Page &P of &N")
+        self.set_paper_footer(footer)
         self.sheet.hide_gridlines(2)
+
+    def set_paper_footer(self, text: str):
+        self.sheet.set_footer(f"&L&8{_after_size(for_paper(text, 200))}&R&8Page &P of &N", {"scale_with_doc": False})
 
     def text(self, row, col, value, **style):
         if not value:
@@ -52,6 +55,13 @@ class Sheet:
         else:
             self.sheet.write_number(row, col, float(value), self.book.style(**style))
 
+    def date(self, row, col, value, **style):
+        style = self.book.style(num_format="mmm d, yyyy", **style)
+        if value is None:
+            self.sheet.write_blank(row, col, None, style)
+        else:
+            self.sheet.write_datetime(row, col, value, style)
+
     def merged(self, first_row, first_col, last_row, last_col, value, **style):
         if (first_row, first_col) != (last_row, last_col):
             self.sheet.merge_range(first_row, first_col, last_row, last_col, "", self.book.style(**style))
@@ -67,10 +77,36 @@ class Sheet:
         lines = max(count_lines(text, width) for text, width in cells)
         self.sheet.set_row(row, LINE_HEIGHT * lines + 1.5)
 
+    def is_one_page_wide(self) -> bool:
+        """If all columns fit next to each other on paper, and stay readable."""
+        return sum(7 * value + 5 for value in self.widths) * SMALLEST_PRINT <= PAGE_WIDTH
+
+    def write_top(self, title: str, notes: list[str], paper_notes: list[str], end: tuple[int, int]):
+        """
+        The title and notes above a table that ends at the cell `end`. On paper, a table of several pages wide
+        would cut them off. So there they are in the header of every page, in the shorter words of paper_notes.
+        """
+        self.text(0, 0, title, bold=True, font_size=16, font_color=MAROON)
+        self.sheet.set_row(0, 24)
+        one_page = self.is_one_page_wide()
+        for row, note in enumerate(notes, 1):
+            style = {} if row == 1 else {"font_color": SOFT}
+            if one_page:
+                self.merged(row, 0, row, end[1], note, text_wrap=True, **style)
+                self.fit_height(row, (note, sum(self.widths)))
+            else:
+                self.text(row, 0, note, **style)
+        if one_page:
+            return
+        lines = "\n".join(for_paper(note, 85) for note in paper_notes)
+        # A digit right after a font size would be a part of it, so the notes start after the line break
+        self.sheet.set_header(f'&L&"Calibri,Bold"&12{_after_size(for_paper(title, 200 - len(lines)))}&"Calibri,Regular"&8\n{lines}', {"scale_with_doc": False})
+        self.sheet.set_margins(left=0.4, right=0.4, top=0.95, bottom=0.6)
+        self.sheet.print_area(len(notes) + 1, 0, *end)
+
     def fit_page(self, repeated_columns: int = 0):
         """One page wide if it stays readable, or as many as it needs."""
-        width = sum(7 * value + 5 for value in self.widths)
-        if width * SMALLEST_PRINT <= PAGE_WIDTH:
+        if self.is_one_page_wide():
             self.sheet.fit_to_pages(1, 0)
         else:
             self.sheet.set_print_scale(round(SMALLEST_PRINT * 100))
@@ -93,6 +129,19 @@ class Book:
     def finish(self) -> bytes:
         self.file.close()
         return self.output.getvalue()
+
+
+def for_paper(text: str, length: int) -> str:
+    """For the header or footer of a page. Excel allows 255 characters in one, and & starts a command there."""
+    escaped = text.replace("&", "&&")
+    while len(escaped) > length:
+        text = text[:-1]
+        escaped = f"{text.rstrip()}…".replace("&", "&&")
+    return escaped
+
+
+def _after_size(text: str) -> str:
+    return f" {text}" if text[:1].isdigit() else text
 
 
 def count_lines(text: str, width: float) -> int:
@@ -172,12 +221,13 @@ def _write_record(page: Sheet, data: dict, name: str, term: str):
     program_width = max(10, *(len(student["program"] or "") + 2 for student in students))
     page.set_widths([number_width, name_width, program_width, *item_widths.values(), *extra, 15, 11, 13, 13])
 
-    page.text(0, 0, f"{name}: {info['course_name']}", bold=True, font_size=16, font_color=MAROON)
-    page.sheet.set_row(0, 24)
-    page.text(1, 0, f"{term}. Teacher: {info['teacher']}. {len(students)} {'student' if len(students) == 1 else 'students'}.")
-    page.text(2, 0, f"Exported on {datetime.now():%B} {datetime.now().day}, {datetime.now().year}. A blank score is not scored yet. Until every counted score is there, the final grade is {INCOMPLETE}, and the rest is only so far.", font_color=SOFT)
-
     end = 3 + len(items) + len(extra)
+    today = f"{datetime.now():%B} {datetime.now().day}, {datetime.now().year}"
+    size = f"{len(students)} {'student' if len(students) == 1 else 'students'}"
+    page.write_top(f"{name}: {info['course_name']}", [
+        f"{term}. Teacher: {info['teacher']}. {size}.",
+        f"Exported on {today}. A blank score is not scored yet. Until every counted score is there, the final grade is {INCOMPLETE}, and the rest is only so far.",
+    ], [f"{term}. {size}. Exported on {today}.", f"Blank: not scored yet. {INCOMPLETE}: some counted work is missing."], (FIRST + len(students) - 1, end + 3))
     head = {**CENTERED, "bg_color": MAROON, "font_color": "#FFFFFF"}
     page.merged(CATEGORY, 0, CATEGORY, 2, "Category", **{**head, "align": "left"})
     for col, text in enumerate(("Student number", "Name", "Program")):
@@ -342,18 +392,22 @@ LIMIT_TEXTS = {"near": "Near the limit", "at": "At the limit", "over": "Over the
 
 def _write_attendance(page: Sheet, data: dict, name: str, term: str):
     students, sessions, settings = data["students"], data["sessions"], data["attendance_settings"]
-    limit = settings["absence_limit"]
-    totals = [*((status.title(), 9) for status in STATUSES), ("Not marked", 9), ("Rate", 10), *([("Absence limit", 15)] if limit else [])]
+    limit, joined = settings["absence_limit"], any(student["attendance"]["joined_on"] for student in students)
+    totals = [*((status.title(), 9) for status in STATUSES), ("Not marked", 9), ("Rate", 10), *([("Absence limit", 15)] if limit else []), *([("Joined on", 13)] if joined else [])]
     names = [full_name(student) for student in students]
     page.set_widths([
         max(15, *(len(student["student_number"]) + 2 for student in students)), min(34, max(22, *(len(text) + 2 for text in names))),
         *(width for _, width in totals), *[8] * len(sessions),
     ])
-    page.text(0, 0, f"{name}: Attendance", bold=True, font_size=16, font_color=MAROON)
-    page.sheet.set_row(0, 24)
-    page.text(1, 0, f"{term}. {len(sessions)} class {'day' if len(sessions) == 1 else 'days'}.{f' The absence limit is {limit}.' if limit else ''}")
-    page.text(2, 0, "P is Present, L is Late, A is Absent, E is Excused. A dash is not marked, which is not an absence. An empty cell is from before the student joined.", font_color=SOFT)
-    page.text(3, 0, f"The rate counts Present as 100%, Late as {float(settings['late_percent']):g}% and Absent as 0%. Excused and not marked are left out.", font_color=SOFT)
+    late = f"{float(settings['late_percent']):g}%"
+    summary = f"{term}. {len(sessions)} class {'day' if len(sessions) == 1 else 'days'}.{f' The absence limit is {limit}.' if limit else ''}"
+    page.write_top(f"{name}: Attendance", [
+        summary,
+        "P is Present, L is Late, A is Absent, E is Excused. A dash is not marked, which is not an absence. An empty cell is from before the student joined.",
+        f"The rate counts Present as 100%, Late as {late} and Absent as 0%. Excused and not marked are left out.",
+    ], [summary, "P Present, L Late, A Absent, E Excused, – not marked, empty: not joined yet"], (4 + len(students), 1 + len(totals) + len(sessions)))
+    if not page.is_one_page_wide():
+        page.set_paper_footer(f"Rate: Present counts 100%, Late {late} and Absent 0%. Excused and not marked are left out.")
 
     head, first = 4, 2 + len(totals)
     page.text(head, 0, "Student number", **HEAD)
@@ -374,6 +428,8 @@ def _write_attendance(page: Sheet, data: dict, name: str, term: str):
         page.number(row, 7, mine["rate"], num_format=PERCENT, bold=True, **centered)
         if limit:
             page.text(row, 8, LIMIT_TEXTS.get(mine["warning"], ""), **centered, **({"font_color": WARN, "bg_color": WARN_TINT, "bold": True} if mine["warning"] else {}))
+        if joined:
+            page.date(row, first - 1, mine["joined_on"], **centered)
         for col, session in enumerate(sessions, first):
             status = mine["marks"].get(session["id"])
             page.text(row, col, LETTERS[status] if status else "" if is_before(session, mine) else "–", **centered, **MARKS.get(status, {}))
