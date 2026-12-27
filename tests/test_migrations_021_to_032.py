@@ -1,5 +1,5 @@
 """
-Migrations 021 to 028 give every record an ID, and 029 to 031 build on them. They must keep every
+Migrations 021 to 028 give every record an ID, and 029 to 032 build on them. They must keep every
 row, score and grade, and guess nothing.
 """
 import psycopg2
@@ -264,3 +264,29 @@ def test_undoing_attendance_keeps_it_in_other_tables(newest):
     assert query(newest, "SELECT name, weight::text FROM public.grade_categories") == [("Attendance", "0.1")]
     redo(newest, "031")
     assert query(newest, "SELECT is_attendance FROM public.grade_categories") == [(False,)]
+
+
+# ---- 032, the date a student joined a class late
+
+ATTENDANCE = """
+    INSERT INTO public.attendance_sessions (class_id, held_on) VALUES (1, '2026-10-01');
+    INSERT INTO public.attendance_marks (session_id, enrollment_id, class_id, status, note) VALUES (1, 1, 1, 'late', 'Traffic');
+"""
+
+
+def test_everybody_is_there_from_the_start(newest):
+    """Also a student who was added to the app long after the others. No mark changes."""
+    newest.execute(ATTENDANCE + "UPDATE public.enrollments SET created_at = '2026-01-01' WHERE id = 1")
+    undo(newest, "032")
+    kept = "SELECT to_jsonb(e)::text FROM public.enrollments e UNION ALL SELECT to_jsonb(m)::text FROM public.attendance_marks m ORDER BY 1"
+    before = query(newest, kept)
+    redo(newest, "032")
+    assert query(newest, "SELECT DISTINCT joined_on FROM public.enrollments") == [(None,)]
+    assert query(newest, kept.replace("to_jsonb(e)", "(to_jsonb(e) - 'joined_on')")) == before and len(before) > 1
+
+
+def test_undoing_it_keeps_the_dates_and_the_marks(newest):
+    newest.execute(ATTENDANCE + "UPDATE public.enrollments SET joined_on = '2026-10-05' WHERE id = 1")
+    undo(newest, "032")
+    assert query(newest, "SELECT enrollment_id, class_id, joined_on::text FROM public.rollback_032_joined_on") == [(1, 1, "2026-10-05")]
+    assert query(newest, "SELECT status, note FROM public.attendance_marks") == [("late", "Traffic")]

@@ -331,7 +331,8 @@ CREATE TABLE public.enrollments (
     id integer GENERATED ALWAYS AS IDENTITY,
     class_id integer NOT NULL,
     student_id integer NOT NULL,
-    created_at timestamp with time zone DEFAULT now(),
+    created_at timestamp with time zone DEFAULT now(),  -- when the student was added here, not when they joined the class
+    joined_on date,  -- only for a student who joined the class late. Empty is from the start
     CONSTRAINT enrollments_pkey PRIMARY KEY (id),
     CONSTRAINT enrollments_key UNIQUE (class_id, student_id),
     CONSTRAINT enrollments_class_key UNIQUE (id, class_id),  -- for scores, which check the class

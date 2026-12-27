@@ -114,7 +114,7 @@ def test_undo_all_and_repeat(newest):
     undo(cursor, "021")
     add_scores(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "031_attendance.sql"
+    assert MIGRATIONS[-1] == "032_joined_on.sql"
     undo(cursor, "001", "021")
 
     columns = {row[:2] for row in structure(cursor)}

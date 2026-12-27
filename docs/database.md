@@ -75,6 +75,7 @@ erDiagram
         int id PK
         int class_id FK "unique with student"
         int student_id FK
+        date joined_on "only for a late joiner"
     }
     assessments {
         int id PK

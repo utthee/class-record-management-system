@@ -340,6 +340,7 @@ def test_the_database_keeps_categories_and_classes_together(teacher, scored):
 @pytest.fixture
 def old(newest):
     """Random classes in the tables of before 030, with odd names and weights, missing scores, and totals below and above 100%."""
+    run(newest, "rollbacks", "032_joined_on.sql")
     run(newest, "rollbacks", "031_attendance.sql")
     run(newest, "rollbacks", "030_grade_categories.sql")
     newest.execute("DROP TABLE rollback_030_categories, rollback_030_assessments; SET search_path TO public")
