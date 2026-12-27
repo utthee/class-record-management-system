@@ -15,6 +15,7 @@ import SettingsTab from "../features/admin/SettingsTab";
 import StudentImportPage from "../features/admin/StudentImportPage";
 import StudentsTab from "../features/admin/StudentsTab";
 import TeachersTab from "../features/admin/TeachersTab";
+import CategoriesPage from "../features/classroom/CategoriesPage";
 import DeletedClassesPage from "../features/classroom/DeletedClassesPage";
 import ClassFormPage from "../features/classroom/ClassFormPage";
 import ClassLayout from "../features/classroom/ClassLayout";
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
       { path: "classes/new", element: <ClassFormPage /> },
       { path: "classes/:classId/edit", element: <ClassFormPage /> },
       { path: "classes/:classId/import", element: <ClassImportPage /> },
+      { path: "classes/:classId/categories", element: <CategoriesPage /> },
       { path: "classes/:classId/scale", element: <ClassScalePage /> },
       {
         path: "classes/:classId",
