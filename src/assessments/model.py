@@ -1,9 +1,9 @@
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation
 
 from ..database import db_cursor
-from ..utils.categories import confirm_grades, log_place, read_all_grades, read_place, read_shares
 from ..utils.class_grades import fetch_dicts, lock_class, read_categories
 from ..utils.errors import ApiError
+from .categories import confirm_grades, log_place, read_all_grades, read_place, read_shares
 
 # The database refuses a learning outcome of another class, see assessment_learning_outcomes
 
@@ -101,3 +101,10 @@ def delete_assessment(class_id: int, assessment_id: int):
         cursor.execute("DELETE FROM assessments WHERE id = %s AND class_id = %s", (assessment_id, class_id))
         if cursor.rowcount == 0:
             raise ApiError("Assessment not found", 404)
+
+
+def change_categories(class_id: int, change, data: dict):
+    """change is save_categories or merge_categories."""
+    with db_cursor() as cursor:
+        lock_class(cursor, class_id, exclusive=True)
+        change(cursor, class_id, data)

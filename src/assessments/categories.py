@@ -10,11 +10,11 @@ An assessment that is not counted, such as practice work, affects no grade and n
 import hashlib
 import json
 
-from .change_log import add_to_log
-from .class_grades import fetch_dicts, get_class_label, read_categories, read_counted, read_grades
-from .errors import ApiError
-from .grades import BY_POINTS, EQUALLY, find_shares
-from .validation import read_text, read_weight
+from ..utils.change_log import add_to_log
+from ..utils.class_grades import fetch_dicts, get_class_label, read_categories, read_counted, read_grades
+from ..utils.errors import ApiError
+from ..utils.grades import BY_POINTS, EQUALLY, find_shares
+from ..utils.validation import read_text, read_weight
 
 SUGGESTED = (("Quizzes", "0.25"), ("Projects", "0.25"), ("Midterm exam", "0.20"), ("Final exam", "0.30"))
 COUNTING_NAMES = {BY_POINTS: "by points", EQUALLY: "equally"}

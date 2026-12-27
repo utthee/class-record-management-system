@@ -1,3 +1,4 @@
+"""Classes, and the students and assessments in them."""
 import pytest
 
 from tests.conftest import ANA, BEN, CS101, CS102, SCALE, assessment, class_form, one, rows, save_score, url

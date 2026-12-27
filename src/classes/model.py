@@ -1,7 +1,7 @@
 from psycopg2.errors import UniqueViolation
 
+from ..assessments.categories import add_suggested
 from ..database import FetchMode, db_cursor, execute_query
-from ..utils.categories import add_suggested
 from ..utils.class_grades import fetch_dicts, get_class_info, get_class_label, lock_class
 from ..utils.errors import ApiError
 from ..utils.grading_scale import describe_scale
@@ -51,13 +51,6 @@ def get_class(class_id: int) -> dict:
         "grading_scale": scale,
         "learning_outcomes": outcomes,  # without a target of its own, one uses the target of the class
     }
-
-
-def change_categories(class_id: int, change, data: dict):
-    """change is save_categories or merge_categories."""
-    with db_cursor() as cursor:
-        lock_class(cursor, class_id, exclusive=True)
-        change(cursor, class_id, data)
 
 
 # ---- Learning outcomes

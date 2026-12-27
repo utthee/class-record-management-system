@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { examsIn, groupByCategory, shareText, totalWeight } from "./assessments.js";
-import { categoryErrors, formTotal, gradeText, highestTotal, moved, toBody, toFormCategory } from "./categories.js";
+import { examsIn, groupByCategory, shareText, totalWeight } from "../../lib/assessments.js";
+import { categoryErrors, formTotal, gradeText, highestTotal, moved, toBody, toFormCategory } from "./categoryForm.js";
 
 const item = (id, changes) => ({ id, title: `T${id}`, type: "Exam", date_given: "2026-10-01", max_score: 50, category_id: 1, is_counted: true, share: 0.1, ...changes });
 const CATEGORIES = [{ id: 1, name: "Quizzes", weight: 0.25, counting: "points" }, { id: 2, name: "Exams", weight: 0.65, counting: "equal" }];

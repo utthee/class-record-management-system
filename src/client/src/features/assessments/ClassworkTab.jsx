@@ -16,7 +16,7 @@ import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
 import { useClass } from "../classes/useClass";
 import AssessmentDialog from "./AssessmentDialog";
-import MergeDialog from "./MergeDialog";
+import MergeCategoriesDialog from "./MergeCategoriesDialog";
 import WeightNotice from "./WeightNotice";
 
 function matches(item, category, search) {
@@ -128,7 +128,7 @@ export default function ClassworkTab() {
           onClose={() => setEditing(null)}
         />
       )}
-      {merging && <MergeDialog section={section} category={merging} categories={data.categories} onSaved={finish} onClose={() => setMerging(null)} />}
+      {merging && <MergeCategoriesDialog section={section} category={merging} categories={data.categories} onSaved={finish} onClose={() => setMerging(null)} />}
       {deleting && (
         <ConfirmDialog
           title={`Delete ${deleting.title}?`}

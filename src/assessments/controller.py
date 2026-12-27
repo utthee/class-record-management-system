@@ -1,7 +1,8 @@
 from flask import jsonify, request
 
-from . import asmt_bp
+from . import assessments_bp
 from . import model
+from .categories import merge_categories, save_categories
 from ..utils.access import for_teachers
 from ..utils.errors import ApiError
 from ..utils.validation import read_date, read_max_score, read_text
@@ -21,13 +22,13 @@ def _read_assessment(data) -> tuple[dict, list[int]]:
     }, outcomes
 
 
-@asmt_bp.route("/api/classes/<int:class_id>/assessments", methods=["GET"])
+@assessments_bp.route("/api/classes/<int:class_id>/assessments", methods=["GET"])
 @for_teachers
 def assessments(class_id):
     return jsonify(model.get_assessments(class_id))
 
 
-@asmt_bp.route("/api/classes/<int:class_id>/assessments", methods=["POST"])
+@assessments_bp.route("/api/classes/<int:class_id>/assessments", methods=["POST"])
 @for_teachers
 def add_assessment(class_id):
     data = request.get_json()
@@ -35,7 +36,7 @@ def add_assessment(class_id):
     return jsonify({"message": "Assessment added successfully"})
 
 
-@asmt_bp.route("/api/classes/<int:class_id>/assessments/<int:assessment_id>", methods=["PUT"])
+@assessments_bp.route("/api/classes/<int:class_id>/assessments/<int:assessment_id>", methods=["PUT"])
 @for_teachers
 def edit_assessment(class_id, assessment_id):
     data = request.get_json()
@@ -43,8 +44,24 @@ def edit_assessment(class_id, assessment_id):
     return jsonify({"message": "Assessment updated successfully"})
 
 
-@asmt_bp.route("/api/classes/<int:class_id>/assessments/<int:assessment_id>", methods=["DELETE"])
+@assessments_bp.route("/api/classes/<int:class_id>/assessments/<int:assessment_id>", methods=["DELETE"])
 @for_teachers
 def delete_assessment(class_id, assessment_id):
     model.delete_assessment(class_id, assessment_id)
     return jsonify({"message": "Assessment deleted successfully"})
+
+
+# ---- Categories. See categories.py
+
+@assessments_bp.route("/api/classes/<int:class_id>/categories", methods=["PUT"])
+@for_teachers
+def change_categories(class_id):
+    model.change_categories(class_id, save_categories, request.get_json())
+    return jsonify({"message": "Categories saved"})
+
+
+@assessments_bp.route("/api/classes/<int:class_id>/categories/merge", methods=["POST"])
+@for_teachers
+def merge_class_categories(class_id):
+    model.change_categories(class_id, merge_categories, request.get_json())
+    return jsonify({"message": "Categories merged"})

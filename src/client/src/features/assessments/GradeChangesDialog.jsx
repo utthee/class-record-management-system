@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import { gradeText } from "../../lib/categories";
 import { count } from "../../lib/programOutcomes";
+import { gradeText } from "./categoryForm";
 
 /** Shows every grade that changes, before a category change is saved. `plan` is what Flask found. */
 export default function GradeChangesDialog({ plan, onConfirm, onClose }) {

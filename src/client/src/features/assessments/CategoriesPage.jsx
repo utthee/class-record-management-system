@@ -9,12 +9,12 @@ import { FormError, SelectField, TextField } from "../../components/ui/Field";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { COUNTING, totalWeight } from "../../lib/assessments";
-import { categoryErrors, formTotal, highestTotal, moved, toBody, toFormCategory } from "../../lib/categories";
 import { classApi, classUrl, readId } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
 import { useForm } from "../../lib/useForm";
+import { categoryErrors, formTotal, highestTotal, moved, toBody, toFormCategory } from "./categoryForm";
 import { useGradeChanges } from "./useGradeChanges";
 
 /** What the total means for grades, under the list. */

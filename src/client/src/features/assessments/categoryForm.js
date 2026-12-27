@@ -1,5 +1,5 @@
 /** The categories of a class in a form. */
-import { required } from "./formRules.js";
+import { required } from "../../lib/formRules.js";
 
 /** 0.25 and "25" describe the same share. Two decimals are shown. */
 const toPercentText = (fraction) => String(Math.round(fraction * 10000) / 100);

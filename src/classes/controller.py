@@ -11,7 +11,6 @@ from .courses import get_courses
 from .deleted_classes import delete_class, get_contents, get_deleted_classes, restore_class
 from .school_years import current_year, get_school_years
 from ..utils.access import for_deleted_classes, for_teachers, get_current_user_id
-from ..utils.categories import merge_categories, save_categories
 from ..utils.errors import ApiError
 from ..utils.grading_scale import preview_scale, save_scale
 from ..utils.targets import set_class_target, set_outcome_target
@@ -132,22 +131,6 @@ def preview_grading_scale(class_id):
 def change_grading_scale(class_id):
     data = request.get_json()
     return jsonify({"changed": save_scale(class_id, data.get("minimums"), data.get("token"))})
-
-
-# ---- Categories. See utils/categories.py
-
-@classes_bp.route("/api/classes/<int:class_id>/categories", methods=["PUT"])
-@for_teachers
-def change_categories(class_id):
-    model.change_categories(class_id, save_categories, request.get_json())
-    return jsonify({"message": "Categories saved"})
-
-
-@classes_bp.route("/api/classes/<int:class_id>/categories/merge", methods=["POST"])
-@for_teachers
-def merge_class_categories(class_id):
-    model.change_categories(class_id, merge_categories, request.get_json())
-    return jsonify({"message": "Categories merged"})
 
 
 # ---- Learning outcomes, and the outcomes that they support
