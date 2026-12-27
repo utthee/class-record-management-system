@@ -5,14 +5,12 @@ check_access.
 from flask import jsonify, request
 
 from . import classes_bp
-from . import model, outcomes
+from . import model
 from .class_fields import read_semester
 from .courses import get_courses
 from .deleted_classes import delete_class, get_contents, get_deleted_classes, restore_class
 from .school_years import current_year, get_school_years
 from ..utils.access import for_deleted_classes, for_teachers, get_current_user_id
-from ..utils.errors import ApiError
-from ..utils.targets import set_class_target, set_outcome_target
 from ..utils.validation import read_text
 
 
@@ -112,40 +110,8 @@ def class_contents(class_id):
     return jsonify(get_contents(class_id))
 
 
-@classes_bp.route("/api/classes/<int:class_id>/target", methods=["PUT"])
-@for_teachers
-def change_class_target(class_id):
-    set_class_target(class_id, request.get_json().get("target"))
-    return jsonify({"message": "Target saved"})
-
-
-# ---- Learning outcomes, and the outcomes that they support
-
 @classes_bp.route("/api/classes/<int:class_id>/learning_outcomes/<int:learning_outcome_id>", methods=["DELETE"])
 @for_teachers
 def remove_learning_outcome(class_id, learning_outcome_id):
     model.delete_learning_outcome(class_id, learning_outcome_id)
     return jsonify({"message": "Learning outcome deleted"})
-
-
-@classes_bp.route("/api/classes/<int:class_id>/learning_outcomes/<int:learning_outcome_id>/target", methods=["PUT"])
-@for_teachers
-def change_outcome_target(class_id, learning_outcome_id):
-    data = request.get_json()
-    if "target" not in data:
-        raise ApiError("The target is missing from the request.")
-    set_outcome_target(class_id, learning_outcome_id, data["target"])
-    return jsonify({"message": "Target saved"})
-
-
-@classes_bp.route("/api/classes/<int:class_id>/outcomes", methods=["GET"])
-@for_teachers
-def class_outcomes(class_id):
-    return jsonify(outcomes.get_class_outcomes(class_id))
-
-
-@classes_bp.route("/api/classes/<int:class_id>/learning_outcomes/<int:learning_outcome_id>/links/<int:outcome_id>", methods=["PUT"])
-@for_teachers
-def link_outcome(class_id, learning_outcome_id, outcome_id):
-    outcomes.set_link(class_id, learning_outcome_id, outcome_id, request.get_json().get("is_linked"))
-    return jsonify({"message": "Link saved"})

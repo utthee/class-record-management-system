@@ -2,7 +2,7 @@
 import pytest
 
 from src.database import execute_query
-from tests.conftest import ANA, CS101, CS102, assessment, class_form, enroll, one, rows, save_score, url
+from tests.conftest import ANA, CS102, assessment, class_form, enroll, one, rows, save_score, url
 
 MERGE = "/api/admin/courses/merge"
 IDS = {"duplicate_id": 2, "correct_id": 1}

@@ -12,7 +12,7 @@ from ..grades.class_grades import fetch_dicts, find_high_scores
 from ..grades.model import read_outcome_results
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
-from ..utils.program_outcomes import (
+from ..outcomes.program_outcome_rules import (
     CODE_LENGTH, GE, SMALLEST_GROUP, TARGET, ClassResults, describe, next_outcome_code, student_result, summarize, summarize_for_admins, visible_groups,
 )
 from ..utils.validation import read_text
@@ -321,7 +321,7 @@ def order_outcomes(program_id: int | None, ids):
 def get_results(program_id: int | None, academic_year: str | None, semester: int | None, only_program_id: int | None = None) -> dict:
     """
     Totals for the POs of one program or for GE: over all classes, and per class. Has no names or IDs
-    of students, and hides groups that are too small, see src/utils/program_outcomes.py.
+    of students, and hides groups that are too small, see outcomes/program_outcome_rules.py.
 
     Only the students of a program count for its POs. All students count for GE, and only_program_id
     shows the GE results of the students of one program.

@@ -2,7 +2,7 @@
 import pytest
 
 from src.database import execute_query
-from src.utils.program_outcomes import visible_groups
+from src.outcomes.program_outcome_rules import visible_groups
 from tests.conftest import ANA, BEN, BSCS, CS101, CS102, assessment, class_form, enroll, one, rows, url
 from tests.test_program_outcomes import class_results, fill_class
 

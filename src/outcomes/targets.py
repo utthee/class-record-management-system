@@ -7,8 +7,8 @@ change a score, percentage or final grade, and program outcomes have their own t
 """
 from ..database import db_cursor
 from ..grades.class_grades import fetch_dicts, lock_class
-from .errors import ApiError
-from .validation import read_target
+from ..utils.errors import ApiError
+from ..utils.validation import read_target
 
 
 def read_targets(cursor, class_id: int) -> dict:

@@ -3,9 +3,9 @@ import { api } from "../../api/client";
 import { TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import { classApi } from "../../lib/classes";
-import { targetError } from "../../lib/outcomes";
 import { listOutcomes } from "../../lib/programOutcomes";
 import { useForm } from "../../lib/useForm";
+import { targetError } from "./learningOutcomes";
 
 const number = { inputMode: "numeric", suffix: "%", maxLength: 3, autoComplete: "off" };
 

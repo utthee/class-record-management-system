@@ -4,9 +4,9 @@ from psycopg2.errors import UniqueViolation
 
 from ..database import FetchMode, db_cursor, execute_query
 from ..grades.class_grades import fetch_dicts, lock_class
+from ..outcomes.program_outcome_rules import clean_program
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
-from ..utils.program_outcomes import clean_program
 
 STUDENT_FIELDS = {
     "student_number": "Student ID",

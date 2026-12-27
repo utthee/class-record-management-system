@@ -17,6 +17,7 @@ import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import WeightNotice from "../assessments/WeightNotice";
 import { useClass } from "../classes/useClass";
+import LearningOutcomesView from "../outcomes/LearningOutcomesView";
 import ProgramOutcomesView from "../outcomes/ProgramOutcomesView";
 import EmailDialog from "./EmailDialog";
 import { loadReport } from "./gradeReport";
@@ -24,7 +25,6 @@ import GradeTable from "./GradeTable";
 import { gradeWarnings } from "./gradeWarnings";
 import HighScoreNotice from "./HighScoreNotice";
 import LeaveGuard from "./LeaveGuard";
-import OutcomesView from "./OutcomesView";
 import PrintDialog from "./PrintDialog";
 import PrintReport from "./PrintReport";
 import ReviewZerosDialog from "./ReviewZerosDialog";
@@ -198,7 +198,7 @@ function Gradebook({ section, details, assessments, categories, students, book, 
           </button>
         ))}
       </div>
-      {view === "outcomes" && <OutcomesView section={section} nameOf={nameOf} onCorrect={correct} onTargetsChanged={reloadDetails} />}
+      {view === "outcomes" && <LearningOutcomesView section={section} nameOf={nameOf} onCorrect={correct} onTargetsChanged={reloadDetails} />}
       {view === "programs" && <ProgramOutcomesView section={section} nameOf={nameOf} onCorrect={correct} />}
       <div className={cn(view !== "scores" && "hidden")}>
         <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">

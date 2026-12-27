@@ -1,5 +1,5 @@
-import { showPercent } from "../../lib/outcomes";
 import CodeChip from "./CodeChip";
+import { showPercent } from "./learningOutcomes";
 
 /**
  * One outcome: who reached the target, and the average as a separate number. `attainment` and

@@ -10,7 +10,7 @@ import { TextField } from "../../components/ui/Field";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import OutcomeFields from "../../components/ui/OutcomeFields";
 import { ErrorState, Skeleton } from "../../components/ui/States";
-import { outcomeActions } from "../../lib/outcomeFields";
+import { outcomeActions } from "../../lib/outcomeActions";
 import { cleanProgram, findProgram, programFieldOf, programUrl, validateProgram } from "../../lib/programs";
 import { useApi } from "../../lib/useApi";
 import { FieldError, useForm } from "../../lib/useForm";

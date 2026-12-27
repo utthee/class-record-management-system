@@ -1,9 +1,9 @@
 from decimal import Decimal
 
 from ..database import db_cursor
+from ..outcomes.targets import read_targets
 from ..students.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
-from ..utils.targets import read_targets
 from ..utils.validation import read_score
 from .class_grades import describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
 from .grade_rules import average_result

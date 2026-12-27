@@ -14,9 +14,9 @@ from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label, with_seme
 from ..classes.courses import NAME_LENGTH, read_course_code
 from ..database import db_cursor
 from ..grades.class_grades import fetch_dicts
+from ..outcomes.program_outcome_rules import GE
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
-from ..utils.program_outcomes import GE
 from ..utils.validation import read_text
 from .model import lock_admins
 

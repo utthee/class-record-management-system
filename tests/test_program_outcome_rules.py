@@ -3,7 +3,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from src.utils.program_outcomes import (
+from src.outcomes.program_outcome_rules import (
     SMALLEST_GROUP, ClassResults, Summary, clean_program, next_outcome_code, student_result, summarize, summarize_for_admins,
 )
 

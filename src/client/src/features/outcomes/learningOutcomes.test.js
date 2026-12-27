@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { showPercent, studentResult, summarizeOutcomes, targetError } from "./outcomes.js";
+import { showPercent, studentResult, summarizeOutcomes, targetError } from "./learningOutcomes.js";
 
 const student = (results, student_number = "1") => ({
   student_number,

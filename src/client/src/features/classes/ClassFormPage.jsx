@@ -13,7 +13,7 @@ import OutcomeFields from "../../components/ui/OutcomeFields";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { classApi, classUrl, currentTerm, readId, SEMESTERS } from "../../lib/classes";
 import { courseBody, courseErrors } from "../../lib/courses";
-import { outcomeActions } from "../../lib/outcomeFields";
+import { outcomeActions } from "../../lib/outcomeActions";
 import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
 import YearNotice from "../admin/YearNotice";

@@ -17,6 +17,7 @@ def start_server() -> Flask:
 
     from .assessments.controller import assessments_bp
     from .classes.controller import classes_bp
+    from .outcomes.controller import outcomes_bp
     from .students.controller import students_bp
     from .auth.controller import auth_bp
     from .grades.controller import grades_bp
@@ -24,6 +25,7 @@ def start_server() -> Flask:
 
     server.register_blueprint(assessments_bp)
     server.register_blueprint(classes_bp)
+    server.register_blueprint(outcomes_bp)
     server.register_blueprint(students_bp)
     server.register_blueprint(auth_bp)
     server.register_blueprint(grades_bp)

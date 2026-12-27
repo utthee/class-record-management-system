@@ -11,7 +11,7 @@ from ..database import db_cursor
 from ..grades.class_grades import fetch_dicts, find_high_scores, lock_class
 from ..grades.model import read_outcome_results
 from ..utils.errors import ApiError
-from ..utils.program_outcomes import GE, TARGET, describe, student_result, summarize
+from .program_outcome_rules import GE, TARGET, describe, student_result, summarize
 
 # The active outcomes of a class. The parameters are the class, twice
 RELEVANT_OUTCOMES = """

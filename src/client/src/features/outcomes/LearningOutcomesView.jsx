@@ -3,14 +3,14 @@ import { api } from "../../api/client";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
-import { showPercent, studentResult, summarizeOutcomes } from "../../lib/outcomes";
 import { count, linkedPrograms } from "../../lib/programOutcomes";
 import { sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
-import OutcomeResult from "../outcomes/OutcomeResult";
-import OutcomeTarget, { ClassTarget } from "../outcomes/OutcomeTarget";
-import { useTargetDialogs } from "../outcomes/useTargetDialogs";
-import HighScoreNotice from "./HighScoreNotice";
+import HighScoreNotice from "../grades/HighScoreNotice";
+import { showPercent, studentResult, summarizeOutcomes } from "./learningOutcomes";
+import OutcomeResult from "./OutcomeResult";
+import OutcomeTarget, { ClassTarget } from "./OutcomeTarget";
+import { useTargetDialogs } from "./useTargetDialogs";
 
 /** A label under a result, so the meaning never depends on color alone. */
 function Flag({ icon: Icon, className, children }) {
@@ -58,7 +58,7 @@ function StudentTable({ students, outcomes, highScores }) {
 }
 
 /** Results per learning outcome, from the scores saved on the server. */
-export default function OutcomesView({ section, nameOf, onCorrect, onTargetsChanged }) {
+export default function LearningOutcomesView({ section, nameOf, onCorrect, onTargetsChanged }) {
   const { data, error, isLoading, reload } = useApi(classUrl(section, "outcomes"), async () => {
     const [results, { programs }] = await Promise.all([api.get(classApi(section, "outcome_results")), api.get(classApi(section, "outcomes"))]);
     return { ...results, data: sortStudents(results.data), programs };
