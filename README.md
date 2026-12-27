@@ -27,6 +27,8 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 * **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
 * **General education.** GE courses have their own outcomes, for the students of every program.
 * **Courses.** Each course has a department, its programs, and learning outcomes that new classes start with.
+* **Catalog of the school.** Import the colleges, programs, courses and outcomes that MSU-IIT publishes, with a preview, and
+  approve them per college or program.
 * **Admin area.** Approve teachers, manage courses, programs, departments, students, school years and the school grading
   scale, and read the change log.
 
@@ -49,7 +51,9 @@ People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone ne
 | Add and remove school years | No | Yes |
 | Change the school default scale, and turn custom scales on or off | No | Yes |
 | Correct courses, link them to programs, and set their default LOs | No | Yes |
+| Merge a duplicate course into the correct one | No | Yes |
 | Manage colleges and departments | No | Yes |
+| Import the catalog of the school, and approve what was imported | No | Yes |
 | Manage programs, their POs and the GE outcomes, and see totals per program | No | Yes |
 | Read the change log | No | Yes |
 | Open the classes, scores or grades of another teacher | No | No, only totals per program |
@@ -234,6 +238,22 @@ attention" in Admin, Courses. Colleges and departments are in Admin, Settings.
 **School years.** An admin adds the next one in Admin, Settings. The app fills it in and reminds admins when the current
 one is missing. A year that any class uses, even a deleted one, can't be removed.
 
+### Import the catalog of the school
+
+The folder `catalog` has what the public pages of MSU-IIT say about its colleges, departments, undergraduate programs,
+courses, curricula and program outcomes. It was collected on 27 December 2026. Every row has a link to its official page.
+
+1. In Admin, Programs, click "Import catalog" and choose all CSV files of the folder `catalog` together.
+2. Some programs have no code or no curriculum year on an open page. Type them, or leave them empty to skip them.
+3. Look at the preview. Something that is saved already only changes if you check its box.
+4. Click "Import". Everything is marked "Needs review".
+5. Check it in Admin, Programs, "Review", and click "Approve all" for each program or college.
+
+Nothing is imported by itself, and importing the same files again changes nothing. Students, scores and grades are never
+touched. `conflicts.csv` lists where official pages disagree, and `missing.csv` what was not found. To add more, write new
+rows in the files. Units, terms and tracks are only in the files. A course that is there twice can be merged: open the wrong
+one in Admin, Courses, and choose "Merge into another course".
+
 ### If something goes wrong
 
 | Problem | Fix |
@@ -338,7 +358,7 @@ psql -h localhost -U postgres -d mcs -f database/checks/status.sql
 Run the files in `database/migrations` that are missing, one by one and in order, for example:
 
 ```bash
-psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/028_remove_replaced_tables.sql
+psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/029_catalog.sql
 ```
 
 Files 017 to 019 make the database refuse impossible data. If yours already has some, that file stops and changes nothing.
