@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import Logo from "../../components/ui/Logo";
+import SchoolLogo from "../../components/ui/SchoolLogo";
 import Weave from "../../components/ui/Weave";
+import { FULL_NAME, pageTitle, STUDENT_NOTE, TAGLINE } from "../../lib/app.js";
 import { APP_COVER } from "../../lib/covers";
 
 const CONNECTION_ERROR = {
@@ -19,7 +21,7 @@ export default function LoginPage() {
   const [isSignedIn, setIsSignedIn] = useState(false);
 
   useEffect(() => {
-    document.title = "Sign in | Class Record System";
+    document.title = pageTitle("Sign in");
     // Already signed in: skip this page
     api.get("/api/auth/verify").then(() => setIsSignedIn(true), () => {});
   }, []);
@@ -100,9 +102,12 @@ export default function LoginPage() {
       </div>
       <main className="flex flex-col px-6 pt-10 pb-12 sm:items-center lg:justify-center lg:p-16">
         <div className="w-full max-w-md">
-          <Logo size={64} />
-          <h1 className="mt-6 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">Class Record System</h1>
-          <p className="mt-3 text-lg text-ink-soft">Record scores, follow learning outcomes, and send grades to your students.</p>
+          <div className="flex items-center gap-5">
+            <Logo size={64} />
+            <SchoolLogo className="h-16" />
+          </div>
+          <h1 className="mt-6 text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">{FULL_NAME}</h1>
+          <p className="mt-3 text-lg text-ink-soft">{TAGLINE}</p>
 
           <div role="alert" className="mt-8 empty:hidden">
             {error && (
@@ -118,6 +123,7 @@ export default function LoginPage() {
             <div id="googleSignInDiv" className="min-h-11" />
             <p className="mt-4 text-ink-soft">Use your MSU-IIT account. New teachers need approval.</p>
             <p role="status" className="mt-2 min-h-6 font-semibold">{isSigningIn ? "Signing in…" : ""}</p>
+            <p className="mt-8 text-sm text-ink-soft">{STUDENT_NOTE}</p>
           </div>
         </div>
       </main>
