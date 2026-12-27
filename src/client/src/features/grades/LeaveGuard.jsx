@@ -4,8 +4,8 @@ import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import UnsavedList from "./UnsavedList";
 
-/** Warns before leaving while a score is being typed, waiting, failed or invalid. */
-export default function LeaveGuard({ book, nameOf }) {
+/** Warns before leaving while a score or an attendance mark is being typed, waiting, failed or invalid. */
+export default function LeaveGuard({ book, nameOf, what = "scores" }) {
   const summary = useSyncExternalStore(book.subscribe, book.getSummary);
   const hasProblems = summary.failed > 0 || summary.invalid > 0;
   const isUnsafe = () => {
@@ -35,8 +35,8 @@ export default function LeaveGuard({ book, nameOf }) {
     <Dialog
       open={isBlocked && !isSafe}
       onClose={() => blocker.reset()}
-      title={hasProblems ? "Leave without saving?" : "Saving your scores…"}
-      description={hasProblems ? "These scores will be lost if you leave now." : "This page will close when they are saved."}
+      title={hasProblems ? "Leave without saving?" : `Saving your ${what}…`}
+      description={hasProblems ? "What is not saved will be lost if you leave now." : "This page will close when they are saved."}
       footer={
         <>
           <Button onClick={() => blocker.proceed()}>Leave anyway</Button>

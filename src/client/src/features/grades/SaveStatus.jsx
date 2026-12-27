@@ -1,20 +1,21 @@
 import { CloudCheck, CloudOff, LoaderCircle, PencilLine } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { cn } from "../../lib/cn";
+import { count } from "../../lib/count";
 
-const scores = (count) => `${count} ${count === 1 ? "score" : "scores"}`;
-
-function describe({ saving, failed, invalid, typing }) {
+function describe({ saving, failed, invalid, typing }, noun, isShort) {
+  const scores = (number) => (isShort ? number : count(number, noun));
   if (failed) return { icon: CloudOff, text: `${scores(failed)} not saved`, style: "bg-bad-tint text-bad" };
-  if (saving) return { icon: LoaderCircle, text: `Saving ${scores(saving)}…`, style: "bg-ground text-ink", spins: true };
+  if (saving) return { icon: LoaderCircle, text: isShort ? "Saving…" : `Saving ${scores(saving)}…`, style: "bg-ground text-ink", spins: true };
   if (invalid) return { icon: CloudOff, text: `${scores(invalid)} to fix`, style: "bg-bad-tint text-bad" };
   if (typing) return { icon: PencilLine, text: "Typing…", style: "bg-ground text-ink" };
-  return { icon: CloudCheck, text: "All scores saved", style: "bg-good-tint text-good" };
+  return { icon: CloudCheck, text: isShort ? "Saved" : `All ${noun}s saved`, style: "bg-good-tint text-good" };
 }
 
-export default function SaveStatus({ book, onReview }) {
+/** `noun` is what is saved: a score or a mark. isShort leaves it out, where there is little room. */
+export default function SaveStatus({ book, onReview, noun = "score", isShort = false }) {
   const summary = useSyncExternalStore(book.subscribe, book.getSummary);
-  const { icon: Icon, text, style, spins } = describe(summary);
+  const { icon: Icon, text, style, spins } = describe(summary, noun, isShort);
   const canRetry = summary.failed > 0;
   const action = "min-h-11 rounded-full px-3 font-bold underline underline-offset-4 hover:bg-white/60";
 

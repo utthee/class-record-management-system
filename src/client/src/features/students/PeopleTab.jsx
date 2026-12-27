@@ -106,7 +106,7 @@ export default function PeopleTab() {
       {dialog?.name === "remove" && (
         <ConfirmDialog
           title={`Remove ${dialog.student.first_name} ${dialog.student.last_name}?`}
-          description="Their scores in this class will be deleted. This can't be undone. Other classes are not affected."
+          description="Their scores and attendance in this class will be deleted. This can't be undone. Other classes are not affected."
           confirmLabel="Remove student"
           workingLabel="Removing…"
           onConfirm={async () => {

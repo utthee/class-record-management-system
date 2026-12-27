@@ -40,15 +40,15 @@ export default function DeleteClassDialog({ item, onDeleted, onClose }) {
       onClose={onClose}
     >
       {data ? (
-        <dl className="grid grid-cols-3 gap-3 text-center">
-          {[["student", data.student_count], ["assessment", data.assessment_count], ["score", data.score_count]].map(([name, number]) => (
+        <dl className="grid grid-cols-2 gap-3 text-center">
+          {[["student", data.student_count], ["assessment", data.assessment_count], ["score", data.score_count], ["class day", data.session_count]].map(([name, number]) => (
             <div key={name} className="flex flex-col-reverse rounded-2xl bg-ground px-2 py-3">
-              <dt className="text-sm text-ink-soft">{count(number, name).split(" ")[1]}</dt>
+              <dt className="text-sm text-ink-soft">{count(number, name).slice(String(number).length + 1)}</dt>
               <dd className="tabular text-2xl font-bold">{number}</dd>
             </div>
           ))}
         </dl>
-      ) : error ? <p className="text-bad">{error.message}</p> : <Skeleton className="h-19" label="Counting what the class has" />}
+      ) : error ? <p className="text-bad">{error.message}</p> : <Skeleton className="h-41" label="Counting what the class has" />}
       <TextField label={`Type ${code} to confirm`} autoComplete="off" autoCapitalize="off" spellCheck={false} {...form.field("typed")} />
     </FormDialog>
   );

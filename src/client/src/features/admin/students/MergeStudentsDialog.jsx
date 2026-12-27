@@ -51,14 +51,14 @@ function ConfirmStep({ plan, onMerged, onBack, onClose }) {
           <li key={[item.academic_year, item.semester, item.section_code, item.course_code].join("/")} className="py-2">
             <p><strong className="font-semibold">{item.course_code} {item.section_code}</strong>, {termLabel(item)}{item.is_deleted && " (deleted class)"}</p>
             {item.is_conflict
-              ? <p className="font-semibold text-bad">Both have scores here.</p>
-              : <p className="text-ink-soft">{count(item.duplicate_scores, "score")}{item.has_correct && ". The correct student is in this class too"}</p>}
+              ? <p className="font-semibold text-bad">Both have scores or attendance here.</p>
+              : <p className="text-ink-soft">{count(item.duplicate_scores, "score")}{item.duplicate_marks > 0 && ` and ${count(item.duplicate_marks, "attendance mark")}`}{item.has_correct && ". The correct student is in this class too"}</p>}
           </li>
         ))}
       </ul>
       <p className="mt-4 text-ink-soft">
         {has_conflict
-          ? "Nothing was changed. Ask the teacher of that class which scores are right, and to remove the other student from the class. Then try again."
+          ? "Nothing was changed. Ask the teacher of that class which ones are right, and to remove the other student from the class. Then try again."
           : "Then the duplicate is removed. The details of the correct student do not change. This can't be undone."}
       </p>
       <div className="mt-4 empty:hidden"><FormError message={error} /></div>

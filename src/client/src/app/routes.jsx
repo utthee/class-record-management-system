@@ -17,6 +17,8 @@ import StudentsTab from "../features/admin/students/StudentsTab";
 import TeachersTab from "../features/admin/teachers/TeachersTab";
 import CategoriesPage from "../features/assessments/CategoriesPage";
 import ClassworkTab from "../features/assessments/ClassworkTab";
+import AttendanceSettingsPage from "../features/attendance/AttendanceSettingsPage";
+import AttendanceTab from "../features/attendance/AttendanceTab";
 import LoginPage from "../features/auth/LoginPage";
 import ClassFormPage from "../features/classes/ClassFormPage";
 import ClassLayout from "../features/classes/ClassLayout";
@@ -69,6 +71,7 @@ export const router = createBrowserRouter([
       { path: "classes/new", element: <ClassFormPage /> },
       { path: "classes/:classId/edit", element: <ClassFormPage /> },
       { path: "classes/:classId/import", element: <ClassStudentImportPage /> },
+      { path: "classes/:classId/attendance/settings", element: <AttendanceSettingsPage /> },
       { path: "classes/:classId/categories", element: <CategoriesPage /> },
       { path: "classes/:classId/scale", element: <ClassScalePage /> },
       {
@@ -79,6 +82,7 @@ export const router = createBrowserRouter([
           { path: "overview", element: <OverviewTab /> },
           { path: "classwork", element: <ClassworkTab /> },
           { path: "people", element: <PeopleTab /> },
+          { path: "attendance", element: <AttendanceTab /> },
           { path: "grades", element: <GradesTab /> },
           { path: "outcomes", element: <OutcomesTab /> },
         ],

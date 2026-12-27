@@ -10,7 +10,7 @@ import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
 import RestoreClassDialog from "./RestoreClassDialog";
 
-/** Copies a class into another section or term. Students and scores are not copied. */
+/** Copies a class into another section or term. Students, scores and attendance are not copied. */
 export default function DuplicateClassDialog({ item, onClose }) {
   const navigate = useNavigate();
   const { classes } = useSession();
@@ -47,7 +47,7 @@ export default function DuplicateClassDialog({ item, onClose }) {
   return (
     <FormDialog
       title={`Duplicate ${item.course_code} ${item.section_code}`}
-      description="Copies the course, the grading scale, the grade categories, and its learning outcomes with their links to program outcomes. Students and scores are not copied."
+      description="Copies the course, the grading scale, the grade categories, the attendance settings, and its learning outcomes with their links to program outcomes. Students, scores and attendance are not copied."
       form={form}
       submitLabel="Duplicate class"
       sendingLabel="Duplicating…"
