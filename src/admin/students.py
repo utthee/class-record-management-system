@@ -244,8 +244,9 @@ def merge_students(data) -> dict:
                 cursor.execute(f"DELETE FROM enrolls WHERE {IN_SECTION} AND student_id = %s", (*section, empty))
                 if empty == duplicate:
                     continue
-            cursor.execute(f"UPDATE takes SET student_id = %s WHERE {IN_SECTION} AND student_id = %s", (correct, *section, duplicate))
-            cursor.execute(f"UPDATE enrolls SET student_id = %s WHERE {IN_SECTION} AND student_id = %s", (correct, *section, duplicate))
+            # The scores follow their enrollment, except in a database where migration 017 still has to be run
+            for table in ("enrolls", "takes"):
+                cursor.execute(f"UPDATE {table} SET student_id = %s WHERE {IN_SECTION} AND student_id = %s", (correct, *section, duplicate))
 
         # The details of the duplicate stay in the log
         cursor.execute("DELETE FROM students WHERE student_id = %s RETURNING *", (duplicate,))
