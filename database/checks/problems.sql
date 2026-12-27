@@ -1,5 +1,5 @@
 -- Lists saved data that breaks a rule of migrations 017 to 019. Changes nothing, and works before
--- and after them. No rows means that everything is fine.
+-- and after them. It reads the tables from before 021, so it is not needed on a newer database. No rows means that everything is fine.
 
 SELECT * FROM (
     SELECT '017' AS migration, 'A score of a student who is not in the class' AS problem,
