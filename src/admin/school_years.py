@@ -14,11 +14,8 @@ YEARS_AHEAD = 5  # a typo such as 2207-2208 must not become the year that every 
 def get_years() -> dict:
     """Every school year with its number of classes, and the one to add next."""
     years = execute_query(
-        "SELECT o.academic_year, "
-        "count(*) FILTER (WHERE s.deleted_at IS NULL AND s.section_code IS NOT NULL) AS class_count, "
-        "count(*) FILTER (WHERE s.deleted_at IS NOT NULL) AS deleted_count "
-        "FROM (SELECT DISTINCT academic_year FROM offering_schedule) o LEFT JOIN section s USING (academic_year) "
-        "GROUP BY o.academic_year ORDER BY o.academic_year DESC",
+        "SELECT t.academic_year, count(cl.id) FILTER (WHERE cl.deleted_at IS NULL) AS class_count, count(cl.deleted_at) AS deleted_count "
+        "FROM terms t LEFT JOIN classes cl ON cl.term_id = t.id GROUP BY t.academic_year ORDER BY t.academic_year DESC",
         fetch=FetchMode.ALL, as_dict=True
     )
     current = current_year()
@@ -45,7 +42,7 @@ def add_year(academic_year):
             lock_admins(cursor)
             if academic_year in get_school_years():
                 raise exists
-            cursor.executemany("INSERT INTO offering_schedule (academic_year, semester) VALUES (%s, %s)", [(academic_year, term) for term in (1, 2, 3)])
+            cursor.executemany("INSERT INTO terms (academic_year, semester) VALUES (%s, %s)", [(academic_year, term) for term in (1, 2, 3)])
             add_to_log(cursor, "add_school_year", academic_year, {"year_status": ["not open", "open"]})
     except UniqueViolation:  # added in another way at the same moment
         raise exists
@@ -57,13 +54,13 @@ def remove_year(academic_year):
     try:
         with db_cursor(as_dict=True) as cursor:
             lock_admins(cursor)
-            cursor.execute("SELECT count(*) AS used, count(deleted_at) AS deleted FROM section WHERE academic_year = %s", (academic_year,))
+            cursor.execute("SELECT count(*) AS used, count(deleted_at) AS deleted FROM classes JOIN terms t ON t.id = term_id WHERE academic_year = %s", (academic_year,))
             found = cursor.fetchone()
             if found["used"]:
                 deleted = f", including {found['deleted']} deleted" if found["deleted"] else ""
                 classes = "1 class" if found["used"] == 1 else f"{found['used']} classes"
                 raise ApiError(f"{academic_year} is used by {classes}{deleted}, so it can't be removed.", 409)
-            cursor.execute("DELETE FROM offering_schedule WHERE academic_year = %s", (academic_year,))
+            cursor.execute("DELETE FROM terms WHERE academic_year = %s", (academic_year,))
             if cursor.rowcount == 0:
                 raise ApiError("This school year was not found.", 404)
             add_to_log(cursor, "remove_school_year", academic_year, {"year_status": ["open", "not open"]})

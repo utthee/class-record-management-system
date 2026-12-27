@@ -9,11 +9,11 @@ import click
 from config import DATABASE
 from ..database import db_cursor
 from ..utils.maintainer import by_option, maintainer_command
-from .model import add_user, is_school_email, update_user
+from .model import USERS, add_user, is_school_email, update_user
 
 
 def _find_users(cursor, emails) -> dict[str, dict]:
-    cursor.execute("SELECT * FROM users WHERE lower(email) = ANY(%s) ORDER BY id FOR UPDATE", (list(emails),))
+    cursor.execute(f"{USERS} WHERE lower(email) = ANY(%s) ORDER BY id FOR UPDATE", (list(emails),))
     return {user["email"].lower(): user for user in cursor.fetchall()}
 
 
@@ -30,7 +30,7 @@ def import_teachers(changed_by):
         users = _find_users(cursor, emails)
         approve = [email for email in emails if email not in users or users[email]["status"] == "waiting"]
         cursor.execute(
-            "SELECT email, (SELECT count(*) FROM section WHERE user_id = users.id AND deleted_at IS NULL) AS classes "
+            "SELECT email, (SELECT count(*) FROM classes WHERE teacher_id = users.id AND deleted_at IS NULL) AS classes "
             "FROM users WHERE status = 'waiting' AND NOT lower(email) = ANY(%s) ORDER BY email",
             (emails,)
         )

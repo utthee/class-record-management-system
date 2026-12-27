@@ -2,7 +2,7 @@
 from ..database import db_cursor
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
-from ..utils.general import SEMESTER_NAMES
+from ..utils.general import CLASS_FIELDS, CLASSES, with_semester_name
 from ..utils.grading_scale import as_numbers, as_text, find_status, read_scale, read_settings
 from .model import lock_admins
 
@@ -12,16 +12,16 @@ def get_grading_scale() -> dict:
     with db_cursor(as_dict=True) as cursor:
         settings = read_settings(cursor)
         cursor.execute(
-            "SELECT section_code, subject_code, academic_year, semester, subject_name, grading_scale, has_custom_scale, "
-            "COALESCE(u.name, u.email) AS teacher FROM section JOIN users u ON u.id = user_id "
-            "WHERE deleted_at IS NULL AND grading_scale <> %s "
-            "ORDER BY academic_year DESC, semester DESC, subject_code, section_code",
+            f"SELECT {CLASS_FIELDS}, cl.grading_scale, cl.has_custom_scale, "
+            f"COALESCE(u.name, u.email) AS teacher FROM {CLASSES} JOIN users u ON u.id = cl.teacher_id "
+            "WHERE cl.deleted_at IS NULL AND cl.grading_scale <> %s "
+            "ORDER BY t.academic_year DESC, t.semester DESC, c.code, cl.section_code",
             (settings["grading_scale"],)
         )
         classes = [
             {
-                **{field: row[field] for field in ("section_code", "subject_code", "academic_year", "subject_name", "teacher")},
-                "semester": SEMESTER_NAMES[str(row["semester"])],
+                **{field: row[field] for field in ("id", "section_code", "course_code", "academic_year", "course_name", "teacher")},
+                "semester": with_semester_name(row)["semester"],
                 "minimums": as_numbers(row["grading_scale"]),
                 "status": find_status(row["grading_scale"], row["has_custom_scale"], settings["grading_scale"]),
             }
@@ -48,7 +48,7 @@ def change_default_scale(values, saved_values):
             raise ApiError("Another administrator changed the school default just now. Refresh the page and look again.", 409)
         if new == old:
             return
-        cursor.execute("UPDATE school_setting SET grading_scale = %s", (new,))
+        cursor.execute("UPDATE school_settings SET grading_scale = %s", (new,))
         add_to_log(cursor, "change_default_scale", "for new classes", {"grading_scale": [as_text(old), as_text(new)]})
 
 
@@ -62,6 +62,6 @@ def allow_custom_scales(can_customize):
         old = read_settings(cursor, "FOR UPDATE")["can_customize_scale"]
         if old == can_customize:
             return
-        cursor.execute("UPDATE school_setting SET can_customize_scale = %s", (can_customize,))
+        cursor.execute("UPDATE school_settings SET can_customize_scale = %s", (can_customize,))
         names = {True: "on", False: "off"}
         add_to_log(cursor, "allow_custom_scales", "by teachers", {"can_customize_scale": [names[old], names[can_customize]]})

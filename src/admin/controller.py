@@ -1,9 +1,10 @@
 from flask import jsonify, request
 
 from . import admin_bp
-from . import model, programs, school_years, settings
+from . import courses, departments, model, programs, school_years, settings
 from . import students as student_list
 from ..utils.access import for_admins
+from ..utils.general import read_semester
 
 
 @admin_bp.route("/api/admin/users", methods=["GET"])
@@ -16,7 +17,7 @@ def users():
 @for_admins
 def add_teacher():
     data = request.get_json()
-    user = model.add_teacher(data.get("email"), data.get("faculty_id"), data.get("department"))
+    user = model.add_teacher(data.get("email"), data.get("faculty_id"), data.get("department_id"))
     return jsonify({"user": user}), 201
 
 
@@ -36,7 +37,7 @@ def change_role(user_id):
 @for_admins
 def change_details(user_id):
     data = request.get_json()
-    return jsonify({"user": model.change_details(user_id, data.get("faculty_id"), data.get("department"))})
+    return jsonify({"user": model.change_details(user_id, data.get("faculty_id"), data.get("department_id"))})
 
 
 @admin_bp.route("/api/admin/students", methods=["GET"])
@@ -45,11 +46,11 @@ def shared_students():
     return jsonify(model.get_shared_students(request.args.get("search", "")))
 
 
-@admin_bp.route("/api/admin/students", methods=["PUT"])
+@admin_bp.route("/api/admin/students/<int:student_id>", methods=["PUT"])
 @for_admins
-def correct_student():
+def correct_student(student_id):
     data = request.get_json()
-    model.correct_shared_student(data.get("originalId"), data, data.get("confirm_email"))
+    model.correct_shared_student(student_id, data, data.get("confirm_email"))
     return jsonify({"success": True})
 
 
@@ -59,7 +60,7 @@ def change_log():
     return jsonify(model.get_log(request.args.get("before", type=int)))
 
 
-# ---- Programs and their outcomes. The code is in the body, because it may contain a slash.
+# ---- Programs, general education (GE) and their outcomes. Without a program_id, an outcome is one of GE
 
 @admin_bp.route("/api/admin/programs", methods=["GET"])
 @for_admins
@@ -71,67 +72,206 @@ def get_programs():
 @for_admins
 def add_program():
     data = request.get_json()
-    programs.add_program(data.get("code"), data.get("name"), data.get("outcomes"))
-    return jsonify({"success": True}), 201
+    return jsonify({"id": programs.add_program(data.get("code"), data.get("name"), data.get("outcomes"))}), 201
 
 
-@admin_bp.route("/api/admin/programs", methods=["PUT"])
+@admin_bp.route("/api/admin/programs/<int:program_id>/setup", methods=["POST"])
 @for_admins
-def rename_program():
+def set_up_program(program_id):
     data = request.get_json()
-    programs.rename_program(data.get("code"), data.get("name"))
-    return jsonify({"success": True})
+    programs.set_up_program(program_id, data.get("name"), data.get("outcomes"))
+    return jsonify({"id": program_id})
 
 
-@admin_bp.route("/api/admin/programs", methods=["DELETE"])
+@admin_bp.route("/api/admin/programs/<int:program_id>", methods=["PUT"])
 @for_admins
-def delete_program():
-    programs.delete_program(request.get_json().get("code"))
+def rename_program(program_id):
+    programs.rename_program(program_id, request.get_json().get("name"))
     return jsonify({"success": True})
 
 
-@admin_bp.route("/api/admin/program_outcomes", methods=["POST"])
+@admin_bp.route("/api/admin/programs/<int:program_id>", methods=["DELETE"])
+@for_admins
+def delete_program(program_id):
+    programs.delete_program(program_id)
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/general_education", methods=["GET"])
+@for_admins
+def general_education():
+    return jsonify(programs.get_general_education())
+
+
+@admin_bp.route("/api/admin/outcomes", methods=["POST"])
 @for_admins
 def add_outcome():
     data = request.get_json()
-    code = programs.add_outcome(data.get("program_code"), data)
-    return jsonify({"success": True, "code": code}), 201
+    return jsonify({"code": programs.add_outcome(programs.read_group(data.get("program_id")), data)}), 201
 
 
-@admin_bp.route("/api/admin/program_outcomes/order", methods=["PUT"])
+@admin_bp.route("/api/admin/outcomes/order", methods=["PUT"])
 @for_admins
 def order_outcomes():
     data = request.get_json()
-    programs.order_outcomes(data.get("program_code"), data.get("ids"))
+    programs.order_outcomes(programs.read_group(data.get("program_id")), data.get("ids"))
     return jsonify({"success": True})
 
 
-@admin_bp.route("/api/admin/program_outcomes/<int:outcome_id>", methods=["PUT"])
+@admin_bp.route("/api/admin/outcomes/<int:outcome_id>", methods=["PUT"])
 @for_admins
 def edit_outcome(outcome_id):
     programs.edit_outcome(outcome_id, request.get_json())
     return jsonify({"success": True})
 
 
-@admin_bp.route("/api/admin/program_outcomes/<int:outcome_id>/status", methods=["PUT"])
+@admin_bp.route("/api/admin/outcomes/<int:outcome_id>/status", methods=["PUT"])
 @for_admins
 def set_outcome_active(outcome_id):
     programs.set_outcome_active(outcome_id, request.get_json().get("is_active"))
     return jsonify({"success": True})
 
 
-@admin_bp.route("/api/admin/program_outcomes/<int:outcome_id>", methods=["DELETE"])
+@admin_bp.route("/api/admin/outcomes/<int:outcome_id>", methods=["DELETE"])
 @for_admins
 def delete_outcome(outcome_id):
     programs.delete_outcome(outcome_id)
     return jsonify({"success": True})
 
 
-@admin_bp.route("/api/admin/program_results", methods=["GET"])
+def _read_term() -> tuple:
+    year, semester = request.args.get("academic_year"), request.args.get("semester")
+    return (year, read_semester(semester)) if year else (None, None)
+
+
+@admin_bp.route("/api/admin/programs/<int:program_id>/results", methods=["GET"])
 @for_admins
-def program_results():
-    args = request.args
-    return jsonify(programs.get_program_results(args.get("program"), args.get("academic_year"), args.get("semester")))
+def program_results(program_id):
+    return jsonify(programs.get_results(program_id, *_read_term()))
+
+
+@admin_bp.route("/api/admin/general_education/results", methods=["GET"])
+@for_admins
+def general_education_results():
+    return jsonify(programs.get_results(None, *_read_term(), only_program_id=request.args.get("program_id", type=int)))
+
+
+# ---- Courses
+
+@admin_bp.route("/api/admin/courses", methods=["GET"])
+@for_admins
+def get_courses():
+    return jsonify(courses.get_courses(request.args.get("search", ""), request.args.get("attention") == "true"))
+
+
+@admin_bp.route("/api/admin/courses", methods=["POST"])
+@for_admins
+def add_course():
+    return jsonify({"id": courses.save_course(None, request.get_json())}), 201
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>", methods=["GET"])
+@for_admins
+def get_course(course_id):
+    return jsonify(courses.get_course(course_id))
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>", methods=["PUT"])
+@for_admins
+def edit_course(course_id):
+    return jsonify({"id": courses.save_course(course_id, request.get_json())})
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>", methods=["DELETE"])
+@for_admins
+def delete_course(course_id):
+    courses.delete_course(course_id)
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>/class_names", methods=["PUT"])
+@for_admins
+def use_course_name(course_id):
+    courses.use_course_name(course_id, request.get_json().get("class_ids"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>/learning_outcomes", methods=["PUT"])
+@for_admins
+def save_default_outcomes(course_id):
+    data = request.get_json()
+    courses.save_default_outcomes(course_id, data.get("learning_outcomes"), data.get("saved_outcomes"))
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>/programs", methods=["POST"])
+@for_admins
+def link_course(course_id):
+    return jsonify({"id": courses.add_program_link(course_id, request.get_json())}), 201
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>/programs/<int:link_id>", methods=["PUT"])
+@for_admins
+def edit_course_link(course_id, link_id):
+    courses.edit_program_link(course_id, link_id, request.get_json())
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/courses/<int:course_id>/programs/<int:link_id>", methods=["DELETE"])
+@for_admins
+def unlink_course(course_id, link_id):
+    courses.remove_program_link(course_id, link_id)
+    return jsonify({"success": True})
+
+
+# ---- Colleges and departments
+
+@admin_bp.route("/api/admin/departments", methods=["GET"])
+@for_admins
+def get_departments():
+    return jsonify(departments.get_departments())
+
+
+@admin_bp.route("/api/admin/departments", methods=["POST"])
+@for_admins
+def add_department():
+    data = request.get_json()
+    return jsonify({"id": departments.save_department(None, data.get("name"), data.get("college_id"))}), 201
+
+
+@admin_bp.route("/api/admin/departments/<int:department_id>", methods=["PUT"])
+@for_admins
+def edit_department(department_id):
+    data = request.get_json()
+    return jsonify({"id": departments.save_department(department_id, data.get("name"), data.get("college_id"))})
+
+
+@admin_bp.route("/api/admin/departments/<int:department_id>", methods=["DELETE"])
+@for_admins
+def delete_department(department_id):
+    departments.delete_department(department_id)
+    return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/colleges", methods=["POST"])
+@for_admins
+def add_college():
+    data = request.get_json()
+    return jsonify({"id": departments.save_college(None, data.get("code"), data.get("name"))}), 201
+
+
+@admin_bp.route("/api/admin/colleges/<int:college_id>", methods=["PUT"])
+@for_admins
+def edit_college(college_id):
+    data = request.get_json()
+    return jsonify({"id": departments.save_college(college_id, data.get("code"), data.get("name"))})
+
+
+@admin_bp.route("/api/admin/colleges/<int:college_id>", methods=["DELETE"])
+@for_admins
+def delete_college(college_id):
+    departments.delete_college(college_id)
+    return jsonify({"success": True})
 
 
 # ---- Students that teachers added, the official list, and duplicates
@@ -142,10 +282,10 @@ def get_review_list():
     return jsonify(student_list.get_review_list())
 
 
-@admin_bp.route("/api/admin/students/review", methods=["PUT"])
+@admin_bp.route("/api/admin/students/<int:student_id>/review", methods=["PUT"])
 @for_admins
-def finish_review():
-    student_list.finish_review(request.get_json())
+def finish_review(student_id):
+    student_list.finish_review(student_id, request.get_json())
     return jsonify({"success": True})
 
 

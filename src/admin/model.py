@@ -4,11 +4,14 @@ from psycopg2.errors import UniqueViolation
 
 from config import SCHOOL_EMAIL_DOMAIN
 from ..database import FetchMode, db_cursor, execute_query
-from ..student.model import STUDENT_FIELDS, ENROLLED_SECTIONS, clean_details, correct_details
+from ..student.model import STUDENTS, clean_details, correct_details, lock_student
 from ..utils.change_log import add_to_log, find_changes
+from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError
 
 USER_FIELDS = ("role", "status", "faculty_id", "department")
+# department is the name, for the change log and the browser. The table has its ID
+USERS = "SELECT u.*, (SELECT name FROM departments d WHERE d.id = u.department_id) AS department FROM users u"
 LOG_PAGE = 50
 STUDENT_LIMIT = 50
 
@@ -33,7 +36,7 @@ def add_user(cursor, email: str) -> dict:
     """Add a teacher who has not signed in yet. They wait until they are updated."""
     if not is_school_email(email):
         raise ApiError(f"Enter an email that ends in @{SCHOOL_EMAIL_DOMAIN}.")
-    cursor.execute("INSERT INTO users (email) VALUES (lower(%s)) RETURNING *", (email.strip(),))
+    cursor.execute("INSERT INTO users (email) VALUES (lower(%s)) RETURNING *, NULL AS department", (email.strip(),))
     return cursor.fetchone()
 
 
@@ -44,12 +47,12 @@ def update_user(cursor, user: dict, action: str, new: dict, changed_by: str | No
         return user
     updated = {**user, **new}
     cursor.execute(
-        "UPDATE users SET role = %s, status = %s, faculty_id = %s, department = %s WHERE id = %s",
-        (*(updated[field] for field in USER_FIELDS), user["id"])
+        "UPDATE users SET role = %s, status = %s, faculty_id = %s, department_id = %s WHERE id = %s",
+        (updated["role"], updated["status"], updated["faculty_id"], updated["department_id"], user["id"])
     )
     if user["status"] in ("declined", "inactive") and updated["status"] == "active":
         # Logins from before the account was closed must not work again
-        cursor.execute("DELETE FROM login_session WHERE user_id = %s", (user["id"],))
+        cursor.execute("DELETE FROM login_sessions WHERE user_id = %s", (user["id"],))
     add_to_log(cursor, action, user["email"], changes, changed_by)
     return updated
 
@@ -80,14 +83,14 @@ def lock_admins(cursor) -> list[int]:
     other at the same moment. The signed-in admin is checked again after the wait.
     """
     cursor.execute("SELECT id FROM users WHERE role = 'admin' AND status = 'active' ORDER BY id FOR UPDATE")
-    admins = [row["id"] for row in cursor.fetchall()]
+    admins = [row["id"] if isinstance(row, dict) else row[0] for row in cursor.fetchall()]
     if g.user["id"] not in admins:
         raise ApiError("Only administrators can do this.", 403, code="not_admin")
     return admins
 
 
 def _lock_user(cursor, user_id: int) -> dict:
-    cursor.execute("SELECT * FROM users WHERE id = %s FOR UPDATE", (user_id,))
+    cursor.execute(f"{USERS} WHERE id = %s FOR UPDATE", (user_id,))
     user = cursor.fetchone()
     if user is None:
         raise ApiError("This person was not found.", 404)
@@ -95,7 +98,7 @@ def _lock_user(cursor, user_id: int) -> dict:
 
 
 def _public(user: dict) -> dict:
-    return {field: user[field] for field in ("id", "email", "name", "role", "status", "faculty_id", "department")}
+    return {field: user[field] for field in ("id", "email", "name", "role", "status", "faculty_id", "department_id", "department")}
 
 
 def _keep_an_admin(admins: list[int], user: dict):
@@ -103,33 +106,36 @@ def _keep_an_admin(admins: list[int], user: dict):
         raise ApiError("This is the last active admin. Make someone else an admin first.", 409)
 
 
-def _read_details(faculty_id, department) -> dict:
-    details = {}
-    for field, label, value, limit in (("faculty_id", "Faculty ID", faculty_id, 10), ("department", "Department", department, 100)):
-        value = "" if value is None else value
-        if not isinstance(value, str) or len(value.strip()) > limit:
-            raise ApiError(f"{label} can't be longer than {limit} characters.")
-        details[field] = value.strip() or None
-    return details
+def _read_details(cursor, faculty_id, department_id) -> dict:
+    faculty_id = "" if faculty_id is None else faculty_id
+    if not isinstance(faculty_id, str) or len(faculty_id.strip()) > 10:
+        raise ApiError("Faculty ID can't be longer than 10 characters.")
+    department = None
+    if department_id is not None:
+        found = fetch_dicts(cursor, "SELECT name FROM departments WHERE id = %s FOR SHARE", (department_id if type(department_id) is int else 0,))
+        if not found:
+            raise ApiError("This department was not found.", 404)
+        department = found[0]["name"]
+    return {"faculty_id": faculty_id.strip() or None, "department_id": department_id, "department": department}
 
 
 def get_users() -> list[dict]:
     """Everyone who asked for access or was added. Has no class or score details."""
     return execute_query(
-        "SELECT id, email, name, role, status, faculty_id, department, "
-        "(SELECT count(*) FROM section WHERE section.user_id = users.id AND deleted_at IS NULL) AS class_count "
-        "FROM users ORDER BY lower(COALESCE(name, email)), id",
+        "SELECT u.id, email, u.name, role, status, faculty_id, department_id, d.name AS department, "
+        "(SELECT count(*) FROM classes WHERE teacher_id = u.id AND deleted_at IS NULL) AS class_count "
+        "FROM users u LEFT JOIN departments d ON d.id = u.department_id ORDER BY lower(COALESCE(u.name, email)), u.id",
         fetch=FetchMode.ALL,
         as_dict=True
     )
 
 
-def add_teacher(email, faculty_id, department) -> dict:
+def add_teacher(email, faculty_id, department_id) -> dict:
     """Approve someone before their first login."""
-    details = _read_details(faculty_id, department)
     try:
         with db_cursor(as_dict=True) as cursor:
             lock_admins(cursor)
+            details = _read_details(cursor, faculty_id, department_id)
             user = add_user(cursor, email)
             return _public(update_user(cursor, user, "add_teacher", {"status": "active", **details}))
     except UniqueViolation as e:
@@ -167,21 +173,21 @@ def change_role(user_id: int, role) -> dict:
         return _public(update_user(cursor, user, "change_role", {"role": role}))
 
 
-def change_details(user_id: int, faculty_id, department) -> dict:
-    details = _read_details(faculty_id, department)
+def change_details(user_id: int, faculty_id, department_id) -> dict:
     try:
         with db_cursor(as_dict=True) as cursor:
             lock_admins(cursor)
+            details = _read_details(cursor, faculty_id, department_id)
             return _public(update_user(cursor, _lock_user(cursor, user_id), "change_details", details))
     except UniqueViolation:
         raise ApiError("Another teacher already has this Faculty ID.", 409)
 
 
 # Students in classes of two or more teachers, with the names of those teachers
-_SHARED = f"""
+_SHARED = """
     SELECT e.student_id, array_agg(DISTINCT COALESCE(u.name, u.email)) AS teachers
-    FROM {ENROLLED_SECTIONS} JOIN users u ON u.id = s.user_id
-    GROUP BY e.student_id HAVING count(DISTINCT s.user_id) > 1
+    FROM enrollments e JOIN classes cl ON cl.id = e.class_id JOIN users u ON u.id = cl.teacher_id
+    GROUP BY e.student_id HAVING count(DISTINCT cl.teacher_id) > 1
 """
 
 
@@ -189,9 +195,10 @@ def get_shared_students(search: str) -> dict:
     """Only details and teachers. Classes and scores are left out on purpose."""
     words = [word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") for word in search.split()]
     students = execute_query(
-        f"SELECT {', '.join(f'st.{field}' for field in STUDENT_FIELDS)}, st.email_changed_at, shared.teachers FROM students st JOIN ({_SHARED}) AS shared USING (student_id) "
-        "WHERE concat_ws(' ', student_id, first_name, last_name, email) ILIKE ALL(%s) "
-        "ORDER BY last_name, first_name, student_id LIMIT %s",
+        "SELECT st.id, st.student_number, st.first_name, st.last_name, st.year_level, p.code AS program_code, st.email, st.email_changed_at, shared.teachers "
+        f"FROM {STUDENTS} JOIN ({_SHARED}) AS shared ON shared.student_id = st.id "
+        "WHERE concat_ws(' ', st.student_number, st.first_name, st.last_name, st.email) ILIKE ALL(%s) "
+        "ORDER BY st.last_name, st.first_name, st.student_number LIMIT %s",
         params=([f"%{word}%" for word in words] or ["%"], STUDENT_LIMIT + 1),
         fetch=FetchMode.ALL,
         as_dict=True
@@ -199,16 +206,17 @@ def get_shared_students(search: str) -> dict:
     return {"students": students[:STUDENT_LIMIT], "has_more": len(students) > STUDENT_LIMIT}
 
 
-def correct_shared_student(student_id, data: dict, confirm_email):
+def correct_shared_student(student_id: int, data: dict, confirm_email):
     details = clean_details(data)
     with db_cursor(as_dict=True) as cursor:
         lock_admins(cursor)
-        cursor.execute("SELECT * FROM students WHERE student_id = %s FOR UPDATE", (student_id,))
-        student = cursor.fetchone()
+        student = lock_student(cursor, student_id)
         if student is None:
             raise ApiError("This student was not found.", 404)
-        cursor.execute(f"SELECT 1 FROM ({_SHARED}) AS shared WHERE student_id = %s", (student_id,))
-        if cursor.fetchone() is None and not student["needs_review"]:
+        cursor.execute(
+            "SELECT count(DISTINCT cl.teacher_id) AS teachers FROM enrollments e JOIN classes cl ON cl.id = e.class_id WHERE e.student_id = %s", (student_id,)
+        )
+        if cursor.fetchone()["teachers"] < 2 and not student["needs_review"]:
             raise ApiError("Only students who need a review, or are in the classes of two or more teachers, can be corrected here.", 403)
 
         # Grades are emailed to this address, so the admin must have seen both
