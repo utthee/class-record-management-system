@@ -1,6 +1,10 @@
-# Class Record System
+# Talaan for MSU-IIT
 
-A web app where teachers at MSU-IIT keep their class records, from scores and attendance to final grades and learning outcomes.
+**Class records for MSU-IIT teachers**
+
+A web app where teachers keep scores, attendance, final grades and learning outcomes in one place.
+
+<sub>A student project for MSU-IIT teachers.</sub>
 
 ![Home page with six classes, each with its own color and number of students](docs/screenshots/home.png)
 
@@ -167,6 +171,10 @@ Open `.env` and fill in these values. Never commit this file.
 | `CLIENT_ID` | The client ID from step 5 |
 | `RESEND_API_KEY` and `RESEND_FROM_EMAIL` | Only needed to send emails, from [resend.com](https://resend.com/) |
 
+`SHOW_SCHOOL_LOGO` shows the logo of the school in the app, print, Excel and emails. The logo is not in this repository: put it
+in the project folder as `msu-iit-logo.png`, then set this to `true` and restart the app. Without the file, everything works the
+same.
+
 Leave the others as they are. While `EMAIL_TEST_MODE` is `true`, no student receives an email.
 
 ### 7. Make yourself the first admin
@@ -226,6 +234,7 @@ A feature has the same name in Flask and in the screens:
 | Assessments and categories | `assessments/` | `assessments/` |
 | Students in classes | `students/` | `students/` |
 | Attendance | `attendance/` | `attendance/` |
+| Logo of the school | `school_logo/` | `lib/schoolLogo.js` and `components/ui/SchoolLogo.jsx`, because every feature can use it |
 | Scores, grades, grading scales, emails, print and Excel | `grades/` | `grades/` |
 | Learning outcomes, program outcomes and targets | `outcomes/` | `outcomes/` |
 | Admin area | `admin/`, one file per topic | `admin/`, one folder per topic |
