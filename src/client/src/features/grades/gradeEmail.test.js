@@ -44,3 +44,12 @@ test("marks a grade with missing scores as incomplete", () => {
   assert.ok(none.html.includes("INC") && !none.html.includes("null"));
   assert.match(none.text, /Final grade: INC \(incomplete\)\. Nothing is scored yet\n/);
 });
+
+test("shows the attendance rate if attendance counts", () => {
+  const categories = [...DETAILS.categories, { id: 3, name: "Attendance", weight: 0.1, counting: "points", is_attendance: true }];
+  for (const [attendance, text] of [[{ percentage: "87.50", is_marked: true }, "87.50%"], [{ percentage: null, is_marked: true }, "Excused"], [{ percentage: null, is_marked: false }, "Not marked"]]) {
+    const { html } = gradeEmail({ ...DETAILS, categories, student: { ...DETAILS.student, attendance } });
+    assert.ok(html.includes("Attendance rate") && html.includes(text), text);
+  }
+  assert.ok(!email.html.includes("Attendance"));
+});
