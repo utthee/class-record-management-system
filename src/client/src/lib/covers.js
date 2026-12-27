@@ -1,5 +1,5 @@
 /**
- * Every subject has a color and a woven band, picked from its subject code, so a
+ * Every course has a color and a woven band, picked from its course code, so a
  * class looks the same everywhere. White text is readable on every base color.
  */
 const PALETTE = [
@@ -20,7 +20,7 @@ export function hash(text) {
 }
 
 /**
- * Add a cover to each class. Colors only repeat once a teacher has more subjects
+ * Add a cover to each class. Colors only repeat once a teacher has more courses
  * than there are colors. Older classes pick first, so theirs never change.
  */
 export function withCovers(classes) {

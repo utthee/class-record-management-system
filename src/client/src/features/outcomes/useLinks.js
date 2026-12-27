@@ -8,7 +8,7 @@ import { withLink } from "../../lib/programOutcomes";
  * The links of a class, saved with every tick. Quick changes of one box are sent one
  * after another, so the last one always wins. A box goes back if it could not be saved.
  */
-export function useLinks(section, data) {
+export function useLinks(classInfo, data) {
   const [programs, setPrograms] = useState(data.programs);
   const [saving, setSaving] = useState(0);
   const [hasSaved, setHasSaved] = useState(false);
@@ -35,7 +35,7 @@ export function useLinks(section, data) {
     try {
       while (boxes.current.get(key) !== saved) {
         const wanted = boxes.current.get(key);
-        await api.put(classApi(section, `learning_outcomes/${learningOutcome.id}/links/${outcome.id}`), { is_linked: wanted });
+        await api.put(classApi(classInfo, `learning_outcomes/${learningOutcome.id}/links/${outcome.id}`), { is_linked: wanted });
         saved = wanted;
       }
       setHasSaved(true);
@@ -45,7 +45,7 @@ export function useLinks(section, data) {
     }
     boxes.current.delete(key);
     setSaving((count) => count - 1);
-  }, [section]);
+  }, [classInfo]);
 
   return { programs, setLink, status: saving > 0 ? "Saving…" : hasSaved ? "All changes saved" : "" };
 }

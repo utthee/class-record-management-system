@@ -57,7 +57,7 @@ function Row({ item, index, size, used, errors, isBlocked, onChange, onMove, onR
   );
 }
 
-function CategoriesForm({ section, categories, assessments }) {
+function CategoriesForm({ classInfo, categories, assessments }) {
   const navigate = useNavigate();
   const [blockedKey, setBlockedKey] = useState(null);
   const [status, setStatus] = useState("");
@@ -66,11 +66,11 @@ function CategoriesForm({ section, categories, assessments }) {
   const focusNext = useRef(null); // what to focus after the list has changed
 
   const changes = useGradeChanges({
-    request: (body) => api.put(classApi(section, "categories"), body),
+    request: (body) => api.put(classApi(classInfo, "categories"), body),
     onSaved: () => {
       toast.success("Categories saved");
       guard.allow();
-      navigate(classUrl(section, "classwork"), { replace: true });
+      navigate(classUrl(classInfo, "classwork"), { replace: true });
     },
   });
   const highest = highestTotal(totalWeight(categories));
@@ -127,7 +127,7 @@ function CategoriesForm({ section, categories, assessments }) {
 
   return (
     <>
-      <FormBody form={form} submitLabel="Save categories" sendingLabel="Checking…" cancelTo={classUrl(section, "classwork")}>
+      <FormBody form={form} submitLabel="Save categories" sendingLabel="Checking…" cancelTo={classUrl(classInfo, "classwork")}>
         <FormSection title="Categories" text="The weights should add up to 100%. If a change gives anyone another grade, you see the old and new grades first.">
           <ol className="divide-y divide-line">
             {list.map((item, index) => (
@@ -172,18 +172,18 @@ function CategoriesForm({ section, categories, assessments }) {
 export default function CategoriesPage() {
   const id = readId(useParams().classId);
   const { data, error, isLoading, reload } = useApi(`class/${id}/categories`, async () => {
-    const [section, work] = await Promise.all([api.get(classApi({ id })), api.get(classApi({ id }, "assessments"))]);
-    return { section, ...work };
+    const [classInfo, work] = await Promise.all([api.get(classApi({ id })), api.get(classApi({ id }, "assessments"))]);
+    return { classInfo, ...work };
   });
   useEffect(() => {
     document.title = "Grade categories | Class Record System";
   }, []);
 
   return (
-    <FormPage title="Grade categories" subtitle={data && `${data.section.course_code}, section ${data.section.section_code}`}>
+    <FormPage title="Grade categories" subtitle={data && `${data.classInfo.course_code}, section ${data.classInfo.section_code}`}>
       {isLoading && <div className="mt-10 space-y-4"><Skeleton count={4} className="h-16" /></div>}
       {error && <ErrorState message={error.message} onRetry={reload} />}
-      {data && !isLoading && <CategoriesForm key={id} section={data.section} categories={data.categories} assessments={data.assessments} />}
+      {data && !isLoading && <CategoriesForm key={id} classInfo={data.classInfo} categories={data.categories} assessments={data.assessments} />}
     </FormPage>
   );
 }

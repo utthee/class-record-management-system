@@ -4,13 +4,13 @@ import { countingName, percent, totalWeight } from "../../lib/assessments";
 import { classUrl } from "../../lib/classes";
 
 /** The grade categories in the class Overview. */
-export default function CategorySection({ section, categories }) {
+export default function CategorySection({ classInfo, categories }) {
   const navigate = useNavigate();
   return (
     <section>
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2 className="text-xl font-bold">Grade categories</h2>
-        <Button className="text-sm" aria-label="Change grade categories" onClick={() => navigate(classUrl(section, "categories"))}>Change</Button>
+        <Button className="text-sm" aria-label="Change grade categories" onClick={() => navigate(classUrl(classInfo, "categories"))}>Change</Button>
       </div>
       <dl className="mt-3 divide-y divide-line border-y border-line">
         {categories.map(({ id, name, weight, counting }) => (

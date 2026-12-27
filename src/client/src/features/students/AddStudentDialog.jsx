@@ -34,14 +34,14 @@ function IdStep({ lookUp, onClose }) {
   );
 }
 
-function FoundStep({ section, student, isEnrolled, onSaved, onBack, onClose }) {
+function FoundStep({ classInfo, student, isEnrolled, onSaved, onBack, onClose }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const add = async () => {
     setIsSaving(true);
     setError("");
     try {
-      await api.post(classApi(section, "students"), { student_number: student.student_number });
+      await api.post(classApi(classInfo, "students"), { student_number: student.student_number });
       toast.success(`${nameOf(student)} added`);
       onSaved();
     } catch (e) {
@@ -96,7 +96,7 @@ function SimilarStudents({ students, isDifferent, onChange, onUse }) {
   );
 }
 
-function NewStep({ section, studentId, lookUp, onSaved, onClose }) {
+function NewStep({ classInfo, studentId, lookUp, onSaved, onClose }) {
   const programs = usePrograms();
   const [similar, setSimilar] = useState([]);
   const [isDifferent, setIsDifferent] = useState(false);
@@ -113,7 +113,7 @@ function NewStep({ section, studentId, lookUp, onSaved, onClose }) {
       const student = cleanStudent(values);
       if (similar.length > 0 && !isDifferent) throw new Error("Choose the existing student, or confirm that this is a different person.");
       try {
-        await api.post(classApi(section, "students/new"), { student, not_duplicates: isDifferent ? [studentId] : [] });
+        await api.post(classApi(classInfo, "students/new"), { student, not_duplicates: isDifferent ? [studentId] : [] });
       } catch (error) {
         if (error.code === "possible_duplicate") {
           setIsDifferent(false);
@@ -145,13 +145,13 @@ function NewStep({ section, studentId, lookUp, onSaved, onClose }) {
 }
 
 /** Finds a student by ID first. Only someone who is not in the system yet needs more details. */
-export default function AddStudentDialog({ section, onSaved, onClose }) {
+export default function AddStudentDialog({ classInfo, onSaved, onClose }) {
   const [step, setStep] = useState({ name: "id" });
   const lookUp = async (studentId) => {
-    const { status, student } = await api.get(classApi(section, "students/lookup"), { student_number: studentId });
+    const { status, student } = await api.get(classApi(classInfo, "students/lookup"), { student_number: studentId });
     setStep(status === "new" ? { name: "new", studentId } : { name: "found", student, isEnrolled: status === "enrolled" });
   };
-  const props = { section, lookUp, onSaved, onClose };
+  const props = { classInfo, lookUp, onSaved, onClose };
   if (step.name === "found") return <FoundStep key={step.student.student_number} {...props} {...step} onBack={() => setStep({ name: "id" })} />;
   if (step.name === "new") return <NewStep {...props} studentId={step.studentId} />;
   return <IdStep {...props} />;

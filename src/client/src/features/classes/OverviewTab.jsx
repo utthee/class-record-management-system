@@ -32,30 +32,30 @@ function BarList({ title, rows }) {
 }
 
 export default function OverviewTab() {
-  const { section, details, reloadDetails } = useClass();
+  const { classInfo, details, reloadDetails } = useClass();
   const classTarget = details.outcome_target;
   const outcomes = details.learning_outcomes.map(({ id, description, target }, index) => (
     { id, code: index + 1, description, target: target ?? classTarget, is_own: target !== null }
   ));
-  const targets = useTargetDialogs({ section, classTarget, outcomes, onSaved: reloadDetails });
-  const { data, error, isLoading, reload } = useApi(classUrl(section, "overview"), () =>
-    api.get(classApi(section, "assessments")),
+  const targets = useTargetDialogs({ classInfo, classTarget, outcomes, onSaved: reloadDetails });
+  const { data, error, isLoading, reload } = useApi(classUrl(classInfo, "overview"), () =>
+    api.get(classApi(classInfo, "assessments")),
   );
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
 
   const facts = [
     ["Course", details.course_name],
-    ["Course code", section.course_code],
-    ["Section", section.section_code],
-    ["Term", termLabel(section)],
+    ["Course code", classInfo.course_code],
+    ["Section", classInfo.section_code],
+    ["Term", termLabel(classInfo)],
   ];
 
   return (
     <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-5 py-8 sm:px-10 sm:py-10 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section>
         <h2 className="text-xl font-bold">Learning outcomes</h2>
-        {details.learning_outcomes.length === 0 && <div className="mt-4"><SetupNotice item={section} /></div>}
+        {details.learning_outcomes.length === 0 && <div className="mt-4"><SetupNotice item={classInfo} /></div>}
         <ul className="mt-2 divide-y divide-line">
           {outcomes.map((outcome) => (
             <li key={outcome.code} className="flex gap-4 py-4">
@@ -83,8 +83,8 @@ export default function OverviewTab() {
             ))}
           </dl>
         </section>
-        <ScaleSection section={section} scale={details.grading_scale} />
-        {data && <CategorySection section={section} categories={data.categories} />}
+        <ScaleSection classInfo={classInfo} scale={details.grading_scale} />
+        {data && <CategorySection classInfo={classInfo} categories={data.categories} />}
         {isLoading ? (
           <Skeleton count={2} className="h-44" label="Loading assessments" />
         ) : (

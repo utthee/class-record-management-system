@@ -14,9 +14,9 @@ import ProgramPicker from "./ProgramPicker";
 import { useLinks } from "./useLinks";
 import { useProgramOutcomes } from "./useProgramOutcomes";
 
-function Links({ section, data }) {
+function Links({ classInfo, data }) {
   const [chosen, setChosen] = useState(groupKey(data.programs[0]));
-  const { programs, setLink, status } = useLinks(section, data);
+  const { programs, setLink, status } = useLinks(classInfo, data);
   const program = programs.find((item) => groupKey(item) === chosen);
   const unlinked = unlinkedOutcomes({ ...data, programs });
   const grid = { learningOutcomes: data.learning_outcomes, outcomes: program.outcomes, setLink };
@@ -51,8 +51,8 @@ function Links({ section, data }) {
 }
 
 export default function OutcomesTab() {
-  const { section } = useClass();
-  const { data, error, isLoading, reload } = useProgramOutcomes(section);
+  const { classInfo } = useClass();
+  const { data, error, isLoading, reload } = useProgramOutcomes(classInfo);
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="p-6 sm:p-10"><Skeleton className="h-96" label="Loading outcomes" /></div>;
@@ -62,11 +62,11 @@ export default function OutcomesTab() {
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-10 sm:py-10">
       <h2 className="text-2xl font-bold">Link to program outcomes</h2>
       <p className="mt-1 max-w-prose text-ink-soft">Tick the program outcomes that each learning outcome supports. Every tick is saved right away. Grades do not change.</p>
-      {!hasOutcomes && <div className="mt-6"><SetupNotice item={section} /></div>}
+      {!hasOutcomes && <div className="mt-6"><SetupNotice item={classInfo} /></div>}
       {hasOutcomes && data.programs.length === 0 && (
         <EmptyState icon={Target} title={data.needs_setup ? "This course needs setup" : "No program outcomes yet"} text={data.needs_setup ? NEEDS_SETUP : "An admin adds the outcomes. Then you can link them here."} as="h3" />
       )}
-      {hasOutcomes && data.programs.length > 0 && <Links key={classUrl(section)} section={section} data={data} />}
+      {hasOutcomes && data.programs.length > 0 && <Links key={classUrl(classInfo)} classInfo={classInfo} data={data} />}
     </div>
   );
 }

@@ -59,13 +59,13 @@ function StudentTable({ students, outcomes, highScores }) {
 }
 
 /** Results per learning outcome, from the scores saved on the server. */
-export default function LearningOutcomesView({ section, nameOf, onCorrect, onTargetsChanged }) {
-  const { data, error, isLoading, reload } = useApi(classUrl(section, "outcomes"), async () => {
-    const [results, { programs }] = await Promise.all([api.get(classApi(section, "outcome_results")), api.get(classApi(section, "outcomes"))]);
+export default function LearningOutcomesView({ classInfo, nameOf, onCorrect, onTargetsChanged }) {
+  const { data, error, isLoading, reload } = useApi(classUrl(classInfo, "outcomes"), async () => {
+    const [results, { programs }] = await Promise.all([api.get(classApi(classInfo, "outcome_results")), api.get(classApi(classInfo, "outcomes"))]);
     return { ...results, data: sortStudents(results.data), programs };
   });
   const targets = useTargetDialogs({
-    section,
+    classInfo,
     classTarget: data?.class_target,
     outcomes: data?.learning_outcomes ?? [],
     onSaved: () => {

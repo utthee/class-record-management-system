@@ -24,7 +24,7 @@ def test_login_signed_with_another_key_is_rejected(anonymous):
     assert anonymous.get("/api/classes").status_code == 401
 
 
-def test_teachers_only_list_their_own_sections(teacher, other_teacher):
+def test_teachers_only_list_their_own_classes(teacher, other_teacher):
     assert len(teacher.get("/api/classes").json["classes"]) == 2
     assert other_teacher.get("/api/classes").json["classes"] == []
 

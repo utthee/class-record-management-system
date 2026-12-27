@@ -15,17 +15,17 @@ def log():
     return rows("SELECT changed_by, action, target, changes FROM change_log ORDER BY id")
 
 
-def details(client, section=CS101):
-    return client.get(url(section)).json["grading_scale"]
+def details(client, class_id=CS101):
+    return client.get(url(class_id)).json["grading_scale"]
 
 
-def preview(client, minimums=CUSTOM, section=CS101):
-    return client.post(url(section, "grading_scale/preview"), json={"minimums": minimums})
+def preview(client, minimums=CUSTOM, class_id=CS101):
+    return client.post(url(class_id, "grading_scale/preview"), json={"minimums": minimums})
 
 
-def save(client, minimums=CUSTOM, section=CS101, token=None):
-    token = token or preview(client, minimums, section).json.get("token")
-    return client.put(url(section, "grading_scale"), json={"minimums": minimums, "token": token})
+def save(client, minimums=CUSTOM, class_id=CS101, token=None):
+    token = token or preview(client, minimums, class_id).json.get("token")
+    return client.put(url(class_id, "grading_scale"), json={"minimums": minimums, "token": token})
 
 
 def switch(client, can_customize):
@@ -37,8 +37,8 @@ def set_default(client, minimums, saved=None):
     return client.put("/api/admin/grading_scale", json={"minimums": minimums, "saved_minimums": saved})
 
 
-def read_class(client, section=CS101):
-    return client.get(url(section, "grades")).json
+def read_class(client, class_id=CS101):
+    return client.get(url(class_id, "grades")).json
 
 
 @pytest.fixture
@@ -174,7 +174,7 @@ def test_nothing_is_saved_if_one_part_fails(teacher, graded, monkeypatch):
 
 def test_a_new_default_is_only_for_new_classes(admin, teacher, graded):
     before = read_class(teacher)["class_records"]
-    save(teacher, section=CS102)
+    save(teacher, class_id=CS102)
     assert set_default(admin, CUSTOM[:8] + [51]).status_code == 200
     assert read_class(teacher)["class_records"] == before
     assert (details(teacher)["minimums"], details(teacher)["status"]) == (SCALE, "earlier")
@@ -221,9 +221,9 @@ def test_the_switch_never_changes_a_scale_or_grade(admin, teacher, graded):
 
 def test_an_admin_who_teaches_has_the_same_rule(app, admin):
     own = admin.post("/api/classes", json=class_form(section_code="A1")).json["id"]
-    assert save(admin, section=own).status_code == 200
+    assert save(admin, class_id=own).status_code == 200
     switch(admin, False)
-    assert save(admin, SCALE, section=own, token="x").status_code == 403
+    assert save(admin, SCALE, class_id=own, token="x").status_code == 403
 
 
 def test_deleted_classes_are_not_listed_and_keep_their_scale(admin, teacher):

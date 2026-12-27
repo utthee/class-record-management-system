@@ -8,10 +8,10 @@ import { FieldError, required, useForm } from "../../lib/useForm";
 import { useGradeChanges } from "./useGradeChanges";
 
 /** Puts other categories into `category`. Their weights are added together. */
-export default function MergeCategoriesDialog({ section, category, categories, onSaved, onClose }) {
+export default function MergeCategoriesDialog({ classInfo, category, categories, onSaved, onClose }) {
   const others = categories.filter((other) => other !== category);
   const changes = useGradeChanges({
-    request: (body) => api.post(classApi(section, "categories/merge"), body),
+    request: (body) => api.post(classApi(classInfo, "categories/merge"), body),
     onSaved: () => {
       toast.success("Categories merged");
       onSaved();

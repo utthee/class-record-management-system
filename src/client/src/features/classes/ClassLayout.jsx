@@ -26,7 +26,7 @@ export default function ClassLayout() {
   // Scores need the room, so the banner is smaller there
   const isGrades = pathname.endsWith("/grades");
   const listed = classes.data?.find((item) => item.id === id);
-  const section = details ?? listed;
+  const classInfo = details ?? listed;
 
   useEffect(() => {
     if (details) document.title = `${details.course_name} | Class Record System`;
@@ -44,9 +44,9 @@ export default function ClassLayout() {
           <div className={cn("absolute inset-x-0 top-0 sm:inset-y-0 sm:left-auto sm:h-auto sm:w-72 lg:w-96", isGrades ? "h-3" : "h-14")}>
             <Weave cover={cover} />
           </div>
-          {section && <Menu
+          {classInfo && <Menu
             trigger={<IconButton icon={EllipsisVertical} label="Class options" className={cn("absolute z-10 bg-sheet text-ink sm:top-4 sm:right-4", isGrades ? "top-5 right-3" : "top-1.5 right-1.5")} />}
-            items={itemsFor(section)}
+            items={itemsFor(classInfo)}
           />}
           <div className={cn("relative px-5 pb-5 sm:max-w-[calc(100%-18rem)] sm:px-8 lg:max-w-[calc(100%-24rem)]", isGrades ? "pt-7 pr-16 sm:py-6" : "pt-20 sm:py-8")}>
             {isLoading ? (
@@ -54,9 +54,9 @@ export default function ClassLayout() {
             ) : (
               <h1 className={cn("leading-tight font-bold tracking-tight text-balance", isGrades ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl")}>{details.course_name}</h1>
             )}
-            <p className={cn(isGrades ? "mt-1" : "mt-2 text-lg")}>{section ? `${section.course_code}, section ${section.section_code}` : "\u00a0"}</p>
+            <p className={cn(isGrades ? "mt-1" : "mt-2 text-lg")}>{classInfo ? `${classInfo.course_code}, section ${classInfo.section_code}` : "\u00a0"}</p>
             <p className={cn("mt-1 flex-wrap items-center gap-x-5", isGrades ? "hidden sm:flex" : "flex")}>
-              {section && termLabel(section)}
+              {classInfo && termLabel(classInfo)}
               {listed && (
                 <span className="flex items-center gap-2">
                   <UsersRound size={18} aria-hidden="true" />
@@ -88,7 +88,7 @@ export default function ClassLayout() {
         </ul>
       </nav>
 
-      {isLoading ? <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div> : <Outlet context={{ section, details, reloadDetails: reload }} />}
+      {isLoading ? <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div> : <Outlet context={{ classInfo, details, reloadDetails: reload }} />}
       {dialog}
     </div>
   );

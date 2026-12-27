@@ -7,8 +7,8 @@ const DETAILS = {
   student: { first_name: "Ana <b>", last_name: "Cruz", email: "ana@example.com", percentage: "80.90", final_grade: "1.75", "Rizal'S Quiz": 43, is_incomplete: false },
   assessments: [{ title: "Rizal'S Quiz", date_given: "2026-10-01", category_id: 1, is_counted: true, share: 0.0712, max_score: 50 }],
   categories: [{ id: 1, name: "Quizzes & drills", weight: 0.25, counting: "points" }, { id: 2, name: "Final exam", weight: 0.75, counting: "points" }],
-  section: { course_code: "CS101", section_code: "CS3", academic_year: "2026-2027", semester: "1st Semester" },
-  subjectName: "Programming & Design",
+  classInfo: { course_code: "CS101", section_code: "CS3", academic_year: "2026-2027", semester: "1st Semester" },
+  courseName: "Programming & Design",
   minimums: [97.5, 92, 86, 80, 74, 68, 62, 56, 50],
   teacher: "Sample Teacher",
 };

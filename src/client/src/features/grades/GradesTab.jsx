@@ -35,10 +35,10 @@ import { useGridSelection } from "./useGridSelection";
 
 const DONE = { paste: "Pasted", clear: "Cleared", fill: "Filled" };
 
-async function loadGrades(section) {
+async function loadGrades(classInfo) {
   const [record, { assessments, categories }] = await Promise.all([
-    api.get(classApi(section, "grades")),
-    api.get(classApi(section, "assessments")),
+    api.get(classApi(classInfo, "grades")),
+    api.get(classApi(classInfo, "assessments")),
   ]);
   if (!record.assessments || !record.class_records) return { assessments, categories, students: [], book: null };
   const enrollments = new Map(record.class_records.map((row) => [row.student_number, row.enrollment_id]));
@@ -50,7 +50,7 @@ async function loadGrades(section) {
       rows: record.class_records,
       assessments: record.assessments,
       save: ({ studentId, title, ...score }) =>
-        api.put(classApi(section, "scores"), { enrollment_id: enrollments.get(studentId), assessment_id: record.assessments[title].id, ...score }),
+        api.put(classApi(classInfo, "scores"), { enrollment_id: enrollments.get(studentId), assessment_id: record.assessments[title].id, ...score }),
     }),
   };
 }
@@ -61,7 +61,7 @@ const VIEWS = [
   { id: "programs", label: "Program outcomes", short: "PO results" },
 ];
 
-function Gradebook({ section, details, assessments, categories, students, book, reload, reloadDetails }) {
+function Gradebook({ classInfo, details, assessments, categories, students, book, reload, reloadDetails }) {
   const { user, classes } = useSession();
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
@@ -165,7 +165,7 @@ function Gradebook({ section, details, assessments, categories, students, book, 
   const openReport = async () => {
     setPrintWarnings(null);
     try {
-      setReport(await loadReport(section));
+      setReport(await loadReport(classInfo));
     } catch (error) {
       toast.error(error.message);
     }
@@ -198,8 +198,8 @@ function Gradebook({ section, details, assessments, categories, students, book, 
           </button>
         ))}
       </div>
-      {view === "outcomes" && <LearningOutcomesView section={section} nameOf={nameOf} onCorrect={correct} onTargetsChanged={reloadDetails} />}
-      {view === "programs" && <ProgramOutcomesView section={section} nameOf={nameOf} onCorrect={correct} />}
+      {view === "outcomes" && <LearningOutcomesView classInfo={classInfo} nameOf={nameOf} onCorrect={correct} onTargetsChanged={reloadDetails} />}
+      {view === "programs" && <ProgramOutcomesView classInfo={classInfo} nameOf={nameOf} onCorrect={correct} />}
       <div className={cn(view !== "scores" && "hidden")}>
         <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
           <div className="flex w-full items-center gap-1 sm:w-64">
@@ -227,7 +227,7 @@ function Gradebook({ section, details, assessments, categories, students, book, 
           </div>
         </div>
 
-        <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice section={section} categories={categories} /></div>
+        <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice classInfo={classInfo} categories={categories} /></div>
         {highCount > 0 && <div className="px-4 pt-4 sm:px-0"><HighScoreNotice scores={book.getHighScores()} nameOf={nameOf} onCorrect={correct} /></div>}
         {oldZeroCount > 0 && (
           <div className="px-4 pt-4 sm:px-0">
@@ -288,10 +288,10 @@ function Gradebook({ section, details, assessments, categories, students, book, 
       >
         <UnsavedList items={book.getUnsaved()} nameOf={nameOf} />
       </Dialog>
-      {recipients && <EmailDialog section={section} details={details} students={recipients} warnings={warningsFor(recipients)} onClose={closeEmail} />}
+      {recipients && <EmailDialog classInfo={classInfo} details={details} students={recipients} warnings={warningsFor(recipients)} onClose={closeEmail} />}
       {zerosToReview && (
         <ReviewZerosDialog
-          section={section}
+          classInfo={classInfo}
           items={zerosToReview}
           nameOf={nameOf}
           onClose={(hasChanged) => {
@@ -301,15 +301,15 @@ function Gradebook({ section, details, assessments, categories, students, book, 
         />
       )}
       {printWarnings && <PrintDialog warnings={printWarnings} onPrint={openReport} onClose={() => setPrintWarnings(null)} />}
-      {report && <PrintReport section={section} subjectName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} teacher={user.name} onDone={finishPrint} />}
-      <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
+      {report && <PrintReport classInfo={classInfo} courseName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} teacher={user.name} onDone={finishPrint} />}
+      <LeaveGuard key={classUrl(classInfo)} book={book} nameOf={nameOf} />
     </div>
   );
 }
 
 export default function GradesTab() {
-  const { section, details, reloadDetails } = useClass();
-  const { data, error, isLoading, reload } = useApi(classUrl(section), () => loadGrades(section));
+  const { classInfo, details, reloadDetails } = useClass();
+  const { data, error, isLoading, reload } = useApi(classUrl(classInfo), () => loadGrades(classInfo));
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="space-y-3 p-6"><Skeleton className="h-11 max-w-md" label="Loading grades" /><Skeleton className="h-96" /></div>;
@@ -321,12 +321,12 @@ export default function GradesTab() {
         title={needsWork ? "Add classwork first" : "Add students first"}
         text={needsWork ? "Each exam, quiz, or activity becomes a column here." : "Each student becomes a row here."}
         action={
-          <Link to={classUrl(section, needsWork ? "classwork" : "people")} className="inline-flex min-h-11 items-center rounded-full bg-maroon px-5 font-semibold text-white hover:bg-maroon-deep">
+          <Link to={classUrl(classInfo, needsWork ? "classwork" : "people")} className="inline-flex min-h-11 items-center rounded-full bg-maroon px-5 font-semibold text-white hover:bg-maroon-deep">
             {needsWork ? "Go to Classwork" : "Go to People"}
           </Link>
         }
       />
     );
   }
-  return <Gradebook key={classUrl(section)} section={section} details={details} {...data} reload={reload} reloadDetails={reloadDetails} />;
+  return <Gradebook key={classUrl(classInfo)} classInfo={classInfo} details={details} {...data} reload={reload} reloadDetails={reloadDetails} />;
 }

@@ -14,10 +14,10 @@ const today = () => {
 };
 
 /** `item` is the assessment being edited, or null for a new one. A new one starts in categoryId, if there is one. */
-export default function AssessmentDialog({ section, item, categoryId = null, assessments, categories, learningOutcomes, onSaved, onClose }) {
+export default function AssessmentDialog({ classInfo, item, categoryId = null, assessments, categories, learningOutcomes, onSaved, onClose }) {
   const others = assessments.filter((other) => other !== item);
   const changes = useGradeChanges({
-    request: (body) => (item ? api.put(classApi(section, `assessments/${item.id}`), body) : api.post(classApi(section, "assessments"), body)),
+    request: (body) => (item ? api.put(classApi(classInfo, `assessments/${item.id}`), body) : api.post(classApi(classInfo, "assessments"), body)),
     onSaved: () => {
       toast.success(item ? "Assessment saved" : "Assessment added");
       onSaved();

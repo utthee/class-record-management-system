@@ -10,13 +10,13 @@ import { targetError } from "./learningOutcomes";
 const number = { inputMode: "numeric", suffix: "%", maxLength: 3, autoComplete: "off" };
 
 /** The target of the class. `outcomes` is every LO: { code, is_own }. */
-export function ClassTargetDialog({ section, target, outcomes, onSaved, onClose }) {
+export function ClassTargetDialog({ classInfo, target, outcomes, onSaved, onClose }) {
   const own = outcomes.filter(({ is_own }) => is_own).map(({ code }) => code);
   const form = useForm({
     initial: { target: String(target) },
     validate: (values) => ({ target: targetError(values.target) }),
     send: async (values) => {
-      await api.put(classApi(section, "target"), { target: Number(values.target) });
+      await api.put(classApi(classInfo, "target"), { target: Number(values.target) });
       toast.success("Class target saved");
       onSaved();
     },
@@ -36,12 +36,12 @@ export function ClassTargetDialog({ section, target, outcomes, onSaved, onClose 
 }
 
 /** The target of one LO: its own, or the one of the class. */
-export function OutcomeTargetDialog({ section, outcome, classTarget, onSaved, onClose }) {
+export function OutcomeTargetDialog({ classInfo, outcome, classTarget, onSaved, onClose }) {
   const form = useForm({
     initial: { isOwn: outcome.is_own, target: String(outcome.target) },
     validate: (values) => ({ target: values.isOwn ? targetError(values.target) : undefined }),
     send: async ({ isOwn, target }) => {
-      await api.put(classApi(section, `learning_outcomes/${outcome.id}/target`), { target: isOwn ? Number(target) : null });
+      await api.put(classApi(classInfo, `learning_outcomes/${outcome.id}/target`), { target: isOwn ? Number(target) : null });
       toast.success(isOwn ? `LO${outcome.code} has its own target` : `LO${outcome.code} uses the class target`);
       onSaved();
     },

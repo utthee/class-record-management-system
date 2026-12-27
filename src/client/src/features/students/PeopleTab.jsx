@@ -22,13 +22,13 @@ import { EditStudentDialog, LockedStudentDialog } from "./StudentDialogs";
 const heading = "border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)";
 
 export default function PeopleTab() {
-  const { section } = useClass();
+  const { classInfo } = useClass();
   const { user, classes } = useSession();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState(null); // { name, student }
   const [search, setSearch] = useState("");
-  const { data, error, isLoading, reload } = useApi(classUrl(section, "people"), async () => {
-    const { students } = await api.get(classApi(section, "students"));
+  const { data, error, isLoading, reload } = useApi(classUrl(classInfo, "people"), async () => {
+    const { students } = await api.get(classApi(classInfo, "students"));
     return sortStudents(students);
   });
 
@@ -60,7 +60,7 @@ export default function PeopleTab() {
           <div className="mt-5 flex flex-col gap-3 md:flex-row">
             {data.length > 0 && <SearchField label="Search students" value={search} onChange={setSearch} className="md:w-80" />}
             <div className="flex gap-3 md:ml-auto">
-              <Button icon={FileUp} onClick={() => navigate(classUrl(section, "import"))} className="flex-1">Import CSV</Button>
+              <Button icon={FileUp} onClick={() => navigate(classUrl(classInfo, "import"))} className="flex-1">Import CSV</Button>
               <Button variant="primary" icon={UserPlus} onClick={() => setDialog({ name: "enroll" })} className="flex-1">Add student</Button>
             </div>
           </div>
@@ -100,7 +100,7 @@ export default function PeopleTab() {
         </ul>
       </section>
 
-      {dialog?.name === "enroll" && <AddStudentDialog section={section} onSaved={finish} onClose={close} />}
+      {dialog?.name === "enroll" && <AddStudentDialog classInfo={classInfo} onSaved={finish} onClose={close} />}
       {dialog?.name === "edit" && <EditStudentDialog student={dialog.student} onSaved={finish} onClose={close} />}
       {dialog?.name === "locked" && <LockedStudentDialog student={dialog.student} onClose={close} />}
       {dialog?.name === "remove" && (
@@ -110,7 +110,7 @@ export default function PeopleTab() {
           confirmLabel="Remove student"
           workingLabel="Removing…"
           onConfirm={async () => {
-            await api.delete(classApi(section, `enrollments/${dialog.student.enrollment_id}`));
+            await api.delete(classApi(classInfo, `enrollments/${dialog.student.enrollment_id}`));
             toast.success("Student removed");
             finish();
           }}

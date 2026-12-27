@@ -17,7 +17,7 @@ function performance(percentage) {
  * The email for one student. `student` has names, email, percentage, final_grade, is_incomplete
  * and a score per assessment title. The percentage and score can be null. Email apps need inline styles and tables.
  */
-export function gradeEmail({ student, assessments, categories, minimums, section, subjectName, teacher }) {
+export function gradeEmail({ student, assessments, categories, minimums, classInfo, courseName, teacher }) {
   const e = escapeHtml;
   const name = `${student.first_name} ${student.last_name}`;
   const hasGrade = student.percentage !== null;
@@ -44,14 +44,14 @@ export function gradeEmail({ student, assessments, categories, minimums, section
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your grades in ${e(section.course_code)}</title>
+  <title>Your grades in ${e(classInfo.course_code)}</title>
 </head>
 <body style="margin:0;padding:24px 12px;background-color:#f4f3f5;color:#241f26;font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;">
   <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;">
     <tr>
       <td style="padding:28px 32px;background-color:#a51d22;border-radius:16px 16px 0 0;color:#ffffff;">
-        <h1 style="margin:0;font-size:26px;line-height:1.25;">${e(subjectName)}</h1>
-        <p style="margin:6px 0 0;">${e(section.course_code)}, section ${e(section.section_code)}<br>${e(section.semester)}, A.Y. ${e(section.academic_year)}</p>
+        <h1 style="margin:0;font-size:26px;line-height:1.25;">${e(courseName)}</h1>
+        <p style="margin:6px 0 0;">${e(classInfo.course_code)}, section ${e(classInfo.section_code)}<br>${e(classInfo.semester)}, A.Y. ${e(classInfo.academic_year)}</p>
       </td>
     </tr>
     <tr>
@@ -83,7 +83,7 @@ ${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px
 
   return {
     to: student.email,
-    subject: `Grades for ${section.course_code} - ${section.section_code}`,
+    subject: `Grades for ${classInfo.course_code} - ${classInfo.section_code}`,
     html,
     text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (${FINAL_GRADE}: ${student.final_grade})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}\nGrading scale: ${scaleInWords(minimums)}`,
   };

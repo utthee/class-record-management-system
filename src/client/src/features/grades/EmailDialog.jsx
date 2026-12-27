@@ -18,7 +18,7 @@ const BATCH_SIZE = 50; // the most Flask accepts at once
  * Confirms, then sends. `students` are the rows from the grades table. onClose gets
  * true if a notice was dismissed, so those rows can be loaded again.
  */
-export default function EmailDialog({ section, details, students, warnings, onClose }) {
+export default function EmailDialog({ classInfo, details, students, warnings, onClose }) {
   const { user } = useSession();
   const [sentIds, setSentIds] = useState([]);
   const [dismissedIds, setDismissedIds] = useState([]);
@@ -37,12 +37,12 @@ export default function EmailDialog({ section, details, students, warnings, onCl
     setIsSending(true);
     setError("");
     try {
-      const report = await loadReport(section);
+      const report = await loadReport(classInfo);
       const emails = report.students
         .filter(({ student_number }) => waiting.some((student) => student.student_number === student_number))
         .map((student) => ({
           id: student.student_number,
-          ...gradeEmail({ student, assessments: report.assessments, categories: report.categories, minimums: report.minimums, section, subjectName: details.course_name, teacher: user.name }),
+          ...gradeEmail({ student, assessments: report.assessments, categories: report.categories, minimums: report.minimums, classInfo, courseName: details.course_name, teacher: user.name }),
         }));
 
       let message = "";

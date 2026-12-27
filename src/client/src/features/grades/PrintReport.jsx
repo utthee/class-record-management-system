@@ -15,7 +15,7 @@ function remarksFor({ final_grade, is_incomplete }) {
  * The Report of Grades. It is only on the page while printing: it opens the
  * print window, then calls onDone. The rest of the app is hidden on paper.
  */
-export default function PrintReport({ section, subjectName, students, minimums, categories, teacher, onDone }) {
+export default function PrintReport({ classInfo, courseName, students, minimums, categories, teacher, onDone }) {
   useEffect(() => {
     document.documentElement.dataset.printing = "";
     window.addEventListener("afterprint", onDone);
@@ -44,8 +44,8 @@ export default function PrintReport({ section, subjectName, students, minimums, 
           )}
           <div className="mb-3 flex justify-between gap-6">
             <p>
-              <strong>{section.course_code} {section.section_code}, {subjectName}</strong><br />
-              SY {section.academic_year}, {section.semester}
+              <strong>{classInfo.course_code} {classInfo.section_code}, {courseName}</strong><br />
+              SY {classInfo.academic_year}, {classInfo.semester}
             </p>
             <p className="whitespace-nowrap">Page {index + 1} of {pages.length}</p>
           </div>

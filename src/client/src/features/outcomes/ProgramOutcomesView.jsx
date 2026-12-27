@@ -15,9 +15,9 @@ const sourceFor = ({ is_ge }) => ({ linked, result }) => {
 };
 
 /** Results of the class per PO, from the learning outcomes that are linked to it. */
-export default function ProgramOutcomesView({ section, nameOf, onCorrect }) {
+export default function ProgramOutcomesView({ classInfo, nameOf, onCorrect }) {
   const [chosen, setChosen] = useState(null);
-  const { data, error, isLoading, reload } = useProgramOutcomes(section);
+  const { data, error, isLoading, reload } = useProgramOutcomes(classInfo);
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="px-4 pt-6 sm:px-0"><Skeleton className="h-96" label="Loading results" /></div>;

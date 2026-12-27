@@ -97,13 +97,13 @@ function Category({ group, size, isSearching, codesOf, onAdd, onMerge, onEditCat
 
 export default function ClassworkTab() {
   const navigate = useNavigate();
-  const { section } = useClass();
+  const { classInfo } = useClass();
   const [editing, setEditing] = useState(null); // { item } for an assessment, or { categoryId } for a new one
   const [merging, setMerging] = useState(null); // a category
   const [deleting, setDeleting] = useState(null);
   const [search, setSearch] = useState("");
-  const { data, error, isLoading, reload } = useApi(classUrl(section, "classwork"), () =>
-    api.get(classApi(section, "assessments")),
+  const { data, error, isLoading, reload } = useApi(classUrl(classInfo, "classwork"), () =>
+    api.get(classApi(classInfo, "assessments")),
   );
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
@@ -119,7 +119,7 @@ export default function ClassworkTab() {
     <>
       {editing && (
         <AssessmentDialog
-          section={section}
+          classInfo={classInfo}
           item={editing.item ?? null}
           categoryId={editing.categoryId}
           assessments={data.assessments}
@@ -129,7 +129,7 @@ export default function ClassworkTab() {
           onClose={() => setEditing(null)}
         />
       )}
-      {merging && <MergeCategoriesDialog section={section} category={merging} categories={data.categories} onSaved={finish} onClose={() => setMerging(null)} />}
+      {merging && <MergeCategoriesDialog classInfo={classInfo} category={merging} categories={data.categories} onSaved={finish} onClose={() => setMerging(null)} />}
       {deleting && (
         <ConfirmDialog
           title={`Delete ${deleting.title}?`}
@@ -137,7 +137,7 @@ export default function ClassworkTab() {
           confirmLabel="Delete assessment"
           workingLabel="Deleting…"
           onConfirm={async () => {
-            await api.delete(classApi(section, `assessments/${deleting.id}`));
+            await api.delete(classApi(classInfo, `assessments/${deleting.id}`));
             toast.success("Assessment deleted");
             finish();
           }}
@@ -147,7 +147,7 @@ export default function ClassworkTab() {
     </>
   );
 
-  const editCategories = () => navigate(classUrl(section, "categories"));
+  const editCategories = () => navigate(classUrl(classInfo, "categories"));
   if (data.assessments.length === 0) {
     return (
       <>
@@ -181,7 +181,7 @@ export default function ClassworkTab() {
           <Button variant="primary" icon={Plus} onClick={() => setEditing({})}>Add assessment</Button>
         </div>
       </div>
-      <div className="mt-5 empty:hidden"><WeightNotice section={section} categories={data.categories} hasButton={false} /></div>
+      <div className="mt-5 empty:hidden"><WeightNotice classInfo={classInfo} categories={data.categories} hasButton={false} /></div>
 
       {groups.length === 0 && <EmptyState icon={SearchX} title="No matches" text={`Nothing in this class matches “${search}”.`} />}
       {groups.map((group) => (

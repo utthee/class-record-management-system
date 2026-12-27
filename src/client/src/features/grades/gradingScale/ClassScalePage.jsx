@@ -18,13 +18,13 @@ import ScaleDialog from "./ScaleDialog";
 import ScaleFields from "./ScaleFields";
 import ScaleTable, { ScaleLabel } from "./ScaleTable";
 
-function ScaleForm({ section, scale }) {
+function ScaleForm({ classInfo, scale }) {
   const navigate = useNavigate();
   const { classes } = useSession();
   const [plan, setPlan] = useState(null); // what would change, with the scale it is for
   const [isResetting, setIsResetting] = useState(false);
 
-  const review = async (minimums) => setPlan({ ...(await api.post(classApi(section, "grading_scale/preview"), { minimums })), minimums });
+  const review = async (minimums) => setPlan({ ...(await api.post(classApi(classInfo, "grading_scale/preview"), { minimums })), minimums });
   const form = useForm({
     initial: toValues(scale.minimums),
     validate: scaleErrors,
@@ -49,7 +49,7 @@ function ScaleForm({ section, scale }) {
   };
   const save = async () => {
     try {
-      const { changed } = await api.put(classApi(section, "grading_scale"), { minimums: plan.minimums, token: plan.token });
+      const { changed } = await api.put(classApi(classInfo, "grading_scale"), { minimums: plan.minimums, token: plan.token });
       toast.success(changed === 0 ? "Grading scale saved" : `Grading scale saved. ${changed} ${changed === 1 ? "grade" : "grades"} changed`);
     } catch (error) {
       // A score was changed in the meantime, so show how it is now
@@ -58,12 +58,12 @@ function ScaleForm({ section, scale }) {
     }
     guard.allow();
     classes.reload();
-    navigate(classUrl(section, "overview"), { replace: true });
+    navigate(classUrl(classInfo, "overview"), { replace: true });
   };
 
   return (
     <>
-      <FormBody form={form} submitLabel="Review changes" sendingLabel="Checking…" cancelTo={classUrl(section, "overview")}>
+      <FormBody form={form} submitLabel="Review changes" sendingLabel="Checking…" cancelTo={classUrl(classInfo, "overview")}>
         <FormSection title="Percentages" text={`The lowest percentage for each ${finalGrade}. Up to two decimals.`}>
           <ScaleFields form={form} />
         </FormSection>
@@ -83,17 +83,17 @@ function ScaleForm({ section, scale }) {
 /** A teacher changes the grading scale of one class. */
 export default function ClassScalePage() {
   const id = readId(useParams().classId);
-  const { data: section, error, isLoading, reload } = useApi(`class/${id}/scale`, () => api.get(classApi({ id })));
-  const data = section?.grading_scale;
+  const { data: classInfo, error, isLoading, reload } = useApi(`class/${id}/scale`, () => api.get(classApi({ id })));
+  const data = classInfo?.grading_scale;
   useEffect(() => {
     document.title = "Grading scale | Class Record System";
   }, []);
 
   return (
-    <FormPage title="Grading scale" subtitle={section && `${section.course_code}, section ${section.section_code}`}>
+    <FormPage title="Grading scale" subtitle={classInfo && `${classInfo.course_code}, section ${classInfo.section_code}`}>
       {isLoading && <div className="mt-10 space-y-4"><Skeleton count={4} className="h-16" /></div>}
       {error && <ErrorState message={error.message} onRetry={reload} />}
-      {data?.can_change && <ScaleForm key={id} section={section} scale={data} />}
+      {data?.can_change && <ScaleForm key={id} classInfo={classInfo} scale={data} />}
       {data && !data.can_change && (
         <div className="mt-8 space-y-6 pb-10">
           <Notice title="You can't change this scale right now.">Custom grading scales are turned off by an administrator. This class keeps the scale it has.</Notice>

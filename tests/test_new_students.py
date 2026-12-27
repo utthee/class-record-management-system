@@ -28,20 +28,20 @@ def log():
     return rows("SELECT changed_by, action, target, changes FROM change_log ORDER BY id")
 
 
-def look_up(client, student_number, section=CS101):
-    return client.get(url(section, "students/lookup"), query_string={"student_number": student_number})
+def look_up(client, student_number, class_id=CS101):
+    return client.get(url(class_id, "students/lookup"), query_string={"student_number": student_number})
 
 
-def create(client, student=NINA, section=CS101, **more):
-    return client.post(url(section, "students/new"), json={"student": student, **more})
+def create(client, student=NINA, class_id=CS101, **more):
+    return client.post(url(class_id, "students/new"), json={"student": student, **more})
 
 
 def preview(client, *students):
     return client.post(url(CS101, "students/import/preview"), json={"rows": list(students)}).json["results"]
 
 
-def import_all(client, *students, section=CS101, **more):
-    return client.post(url(section, "students/import"), json={"rows": list(students), **more})
+def import_all(client, *students, class_id=CS101, **more):
+    return client.post(url(class_id, "students/import"), json={"rows": list(students), **more})
 
 
 def enrolled(class_id=CS101):
@@ -173,7 +173,7 @@ def test_two_files_with_the_same_students_in_another_order(app, teacher):
     for number in range(5):
         people = [{**NINA, "student_number": f"209{number}-30{i:02}", "first_name": f"N{number} {i}", "email": f"n{number}.{i}@g.msuiit.edu.ph"} for i in range(20)]
         answers = at_the_same_time(
-            app, (TEACHER, lambda c: import_all(c, *people)), (OTHER_TEACHER, lambda c: import_all(c, *reversed(people), section=MINE))
+            app, (TEACHER, lambda c: import_all(c, *people)), (OTHER_TEACHER, lambda c: import_all(c, *reversed(people), class_id=MINE))
         )
         assert answers[0] == (200, None) and answers[1] in ((200, None), (409, "just_added"), (409, None)), answers
         assert one("SELECT count(*) FROM students WHERE student_number LIKE %s", (f"209{number}-30%",)) == (20,)

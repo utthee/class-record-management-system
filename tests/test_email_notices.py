@@ -27,8 +27,8 @@ def change_email(admin, new):
     assert admin.put(f"/api/admin/students/{ANA}", json=body).status_code == 200
 
 
-def sees_notice(client, section):
-    student, = client.get(url(section, "students")).json["students"]
+def sees_notice(client, class_id):
+    student, = client.get(url(class_id, "students")).json["students"]
     return student["email_changed_at"] is not None
 
 

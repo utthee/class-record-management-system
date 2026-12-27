@@ -12,7 +12,7 @@ const keyOf = ({ studentId, title }) => `${studentId}\n${title}`;
  * Old zeros may be missing scores, because the app used to save both as 0. The
  * teacher decides for each one. `items` is a list of { studentId, title, enrollment_id, assessment_id }.
  */
-export default function ReviewZerosDialog({ section, items, nameOf, onClose }) {
+export default function ReviewZerosDialog({ classInfo, items, nameOf, onClose }) {
   const [waiting, setWaiting] = useState(items);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ export default function ReviewZerosDialog({ section, items, nameOf, onClose }) {
     setIsSaving(true);
     setError("");
     try {
-      await api.post(classApi(section, "scores/review"), {
+      await api.post(classApi(classInfo, "scores/review"), {
         answer: choice,
         items: chosen.map(({ enrollment_id, assessment_id }) => ({ enrollment_id, assessment_id })),
       });

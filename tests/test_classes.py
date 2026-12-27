@@ -55,7 +55,7 @@ def test_saving_an_unknown_assessment_is_an_error(teacher):
     assert teacher.put(url(CS101, "scores"), json={"enrollment_id": "1", "score": 1}).status_code == 400
 
 
-def test_same_section_code_in_two_subjects(teacher):
+def test_same_section_code_in_two_courses(teacher):
     response = teacher.post(url(CS102, "students"), json={"student_number": "2099-0001"})
     assert response.status_code == 200
     assert response.json["first_name"] == "Ana"
