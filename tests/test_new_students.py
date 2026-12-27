@@ -5,7 +5,7 @@ from threading import Barrier
 import pytest
 
 from src.database import execute_query
-from src.student.new_students import is_similar_id
+from src.students.new_students import is_similar_id
 from src.utils.sessions import start_session
 from tests.conftest import ANA, BEN, CS101, CS102, OTHER_TEACHER, TEACHER, assessment, enroll, one, rows, save_score, score_ids, url
 
@@ -118,7 +118,7 @@ def test_nothing_is_saved_if_one_part_fails(teacher, monkeypatch):
     def broken(*args):
         raise RuntimeError
 
-    monkeypatch.setattr("src.student.new_students.add_to_log", broken)
+    monkeypatch.setattr("src.students.new_students.add_to_log", broken)
     assert create(teacher).status_code == 500
     assert one("SELECT count(*) FROM students") == (2,) and enrolled() == ["2099-0001"]
 

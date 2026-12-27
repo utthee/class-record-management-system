@@ -9,7 +9,7 @@ import FormDialog from "../../components/ui/FormDialog";
 import { SCHOOL_DOMAIN, isSchoolEmail } from "../../lib/schoolEmail";
 import { cleanStudent, studentErrors, studentValues } from "../../lib/students";
 import { useForm } from "../../lib/useForm";
-import StudentFields from "../classroom/StudentFields";
+import StudentFields from "../students/StudentFields";
 
 function ConfirmEmail({ from, to, isSaving, error, onConfirm, onBack }) {
   return (

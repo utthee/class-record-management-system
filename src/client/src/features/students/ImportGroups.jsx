@@ -1,6 +1,6 @@
 import { ArrowRight, ChevronRight, Pencil, SkipForward, Undo2 } from "lucide-react";
 import Button from "../../components/ui/Button";
-import { FIELD_NAMES, rowName } from "../../lib/studentImport";
+import { FIELD_NAMES, rowName } from "./studentImport";
 
 const SHOWN = 50;
 

@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from ..database import db_cursor
-from ..student.model import EMAIL_NOTICE
+from ..students.model import EMAIL_NOTICE
 from ..utils.class_grades import describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
 from ..utils.errors import ApiError
 from ..utils.grades import average_result

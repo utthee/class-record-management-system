@@ -8,11 +8,11 @@ import { FormPage, FormSection } from "../../components/ui/FormPage";
 import { Skeleton } from "../../components/ui/States";
 import { readStudents } from "../../lib/csv";
 import { count } from "../../lib/programOutcomes";
-import { countProblems, groupRows, withResults } from "../../lib/studentImport";
 import { useForm } from "../../lib/useForm";
 import { FilePicker, TemplateButton } from "./FilePicker";
 import ImportGroup from "./ImportGroups";
 import NewStudentFields from "./NewStudentFields";
+import { countProblems, groupRows, withResults } from "./studentImport";
 import { usePrograms } from "./usePrograms";
 
 /** Changes one row of the file. It is checked by Flask again afterwards. */

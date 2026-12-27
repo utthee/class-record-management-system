@@ -173,7 +173,7 @@ def test_class_list_has_student_counts(teacher, monkeypatch):
 
 
 def test_a_rule_only_the_database_noticed_is_a_clear_error(teacher, monkeypatch):
-    monkeypatch.setattr("src.student.model.clean_details", lambda details: {**details, "program_code": None})
+    monkeypatch.setattr("src.students.model.clean_details", lambda details: {**details, "program_code": None})
     details = {"student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "email": "ana@example.com", "year_level": 0}
     response = teacher.put(f"/api/students/{ANA}", json=details)
     assert response.status_code == 400 and "not possible" in response.json["message"]

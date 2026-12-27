@@ -9,7 +9,7 @@ import { gradeEmail } from "../../lib/gradeEmail";
 import { loadReport } from "../../lib/gradeReport";
 import { countOf } from "../../lib/gradeWarnings";
 import { finalGrade } from "../../lib/labels";
-import EmailNotice from "../classroom/EmailNotice";
+import EmailNotice from "../students/EmailNotice";
 import WarningList from "./WarningList";
 
 const BATCH_SIZE = 50; // the most Flask accepts at once

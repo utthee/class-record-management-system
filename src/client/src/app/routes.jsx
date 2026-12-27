@@ -21,14 +21,14 @@ import ClassFormPage from "../features/classes/ClassFormPage";
 import ClassLayout from "../features/classes/ClassLayout";
 import DeletedClassesPage from "../features/classes/DeletedClassesPage";
 import OverviewTab from "../features/classes/OverviewTab";
-import PeopleTab from "../features/classroom/PeopleTab";
 import GradesTab from "../features/grades/GradesTab";
 import HomePage from "../features/home/HomePage";
 import LoginPage from "../features/login/LoginPage";
 import OutcomesTab from "../features/outcomes/OutcomesTab";
 import ProfilePage from "../features/profile/ProfilePage";
 import ClassScalePage from "../features/scale/ClassScalePage";
-import ClassImportPage from "../features/students/ClassImportPage";
+import ClassStudentImportPage from "../features/students/ClassStudentImportPage";
+import PeopleTab from "../features/students/PeopleTab";
 import App from "./App";
 import { CrashPage, NotFoundPage } from "./ErrorPages";
 import OldClassLink from "./OldClassLink";
@@ -68,7 +68,7 @@ export const router = createBrowserRouter([
       { path: "classes/deleted", element: <DeletedClassesPage /> },
       { path: "classes/new", element: <ClassFormPage /> },
       { path: "classes/:classId/edit", element: <ClassFormPage /> },
-      { path: "classes/:classId/import", element: <ClassImportPage /> },
+      { path: "classes/:classId/import", element: <ClassStudentImportPage /> },
       { path: "classes/:classId/categories", element: <CategoriesPage /> },
       { path: "classes/:classId/scale", element: <ClassScalePage /> },
       {

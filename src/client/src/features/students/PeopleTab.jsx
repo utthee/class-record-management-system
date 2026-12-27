@@ -15,7 +15,7 @@ import { classApi, classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import { useClass } from "../classes/useClass";
-import AddStudentDialog from "../students/AddStudentDialog";
+import AddStudentDialog from "./AddStudentDialog";
 import EmailNotice from "./EmailNotice";
 import { EditStudentDialog, LockedStudentDialog } from "./StudentDialogs";
 

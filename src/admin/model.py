@@ -4,7 +4,7 @@ from psycopg2.errors import UniqueViolation
 
 from config import SCHOOL_EMAIL_DOMAIN
 from ..database import FetchMode, db_cursor, execute_query
-from ..student.model import STUDENTS, clean_details, correct_details, lock_student
+from ..students.model import STUDENTS, clean_details, correct_details, lock_student
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError

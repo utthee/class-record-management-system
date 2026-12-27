@@ -20,7 +20,7 @@ const GROUPS = [
 const total = (groups) => (groups.new?.length ?? 0) + (groups.existing?.length ?? 0);
 
 /** A teacher adds many students to one class. */
-export default function ClassImportPage() {
+export default function ClassStudentImportPage() {
   const id = readId(useParams().classId);
   const { classes } = useSession();
   const { data: section, error, reload } = useApi(`class/${id}/import`, () => api.get(classApi({ id })));

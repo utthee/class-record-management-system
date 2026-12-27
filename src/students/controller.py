@@ -1,6 +1,6 @@
 from flask import jsonify, request
 
-from . import std_bp
+from . import students_bp
 from . import model
 from .new_students import CLASS_ROWS, check_rows, get_program_list, look_up, read_row, read_rows, save_students
 from ..database import db_cursor
@@ -8,13 +8,13 @@ from ..utils.access import for_teachers, get_current_user_id
 from ..utils.errors import ApiError
 
 
-@std_bp.route("/api/classes/<int:class_id>/students", methods=["GET"])
+@students_bp.route("/api/classes/<int:class_id>/students", methods=["GET"])
 @for_teachers
 def students(class_id):
     return jsonify({"students": model.get_class_students(get_current_user_id(), class_id)})
 
 
-@std_bp.route("/api/classes/<int:class_id>/students", methods=["POST"])
+@students_bp.route("/api/classes/<int:class_id>/students", methods=["POST"])
 @for_teachers
 def add_student(class_id):
     """Add a student who is in the system already."""
@@ -24,7 +24,7 @@ def add_student(class_id):
     return jsonify(model.enroll_student(class_id, student_number.strip()))
 
 
-@std_bp.route("/api/classes/<int:class_id>/enrollments/<int:enrollment_id>", methods=["DELETE"])
+@students_bp.route("/api/classes/<int:class_id>/enrollments/<int:enrollment_id>", methods=["DELETE"])
 @for_teachers
 def remove_student(class_id, enrollment_id):
     model.remove_from_class(class_id, enrollment_id)
@@ -33,14 +33,14 @@ def remove_student(class_id, enrollment_id):
 
 # ---- A student. These check that the student is in a class of this teacher
 
-@std_bp.route("/api/students/<int:student_id>", methods=["PUT"])
+@students_bp.route("/api/students/<int:student_id>", methods=["PUT"])
 @for_teachers
 def edit_student(student_id):
     model.edit_student(get_current_user_id(), student_id, request.get_json())
     return jsonify({"success": True})
 
 
-@std_bp.route("/api/students/<int:student_id>/email_notice", methods=["DELETE"])
+@students_bp.route("/api/students/<int:student_id>/email_notice", methods=["DELETE"])
 @for_teachers
 def dismiss_email_notice(student_id):
     model.dismiss_email_notice(get_current_user_id(), student_id, request.get_json().get("email"))
@@ -49,20 +49,20 @@ def dismiss_email_notice(student_id):
 
 # ---- Students who may not be in the system yet, see new_students.py
 
-@std_bp.route("/api/programs", methods=["GET"])
+@students_bp.route("/api/programs", methods=["GET"])
 @for_teachers
 def programs():
     return jsonify({"programs": get_program_list()})
 
 
-@std_bp.route("/api/classes/<int:class_id>/students/lookup", methods=["GET"])
+@students_bp.route("/api/classes/<int:class_id>/students/lookup", methods=["GET"])
 @for_teachers
 def look_up_student(class_id):
     with db_cursor() as cursor:
         return jsonify(look_up(cursor, class_id, request.args.get("student_number")))
 
 
-@std_bp.route("/api/classes/<int:class_id>/students/new", methods=["POST"])
+@students_bp.route("/api/classes/<int:class_id>/students/new", methods=["POST"])
 @for_teachers
 def create_student(class_id):
     data = request.get_json()
@@ -72,7 +72,7 @@ def create_student(class_id):
     return jsonify({"success": True}), 201
 
 
-@std_bp.route("/api/classes/<int:class_id>/students/import/preview", methods=["POST"])
+@students_bp.route("/api/classes/<int:class_id>/students/import/preview", methods=["POST"])
 @for_teachers
 def preview_import(class_id):
     rows = read_rows(request.get_json().get("rows"), CLASS_ROWS)
@@ -80,7 +80,7 @@ def preview_import(class_id):
         return jsonify({"results": check_rows(cursor, class_id, rows)})
 
 
-@std_bp.route("/api/classes/<int:class_id>/students/import", methods=["POST"])
+@students_bp.route("/api/classes/<int:class_id>/students/import", methods=["POST"])
 @for_teachers
 def import_students(class_id):
     data = request.get_json()
