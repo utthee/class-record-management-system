@@ -53,7 +53,7 @@ export default function MarkingList({ book, session, students, limit, onNote }) 
   };
 
   return (
-    <ul ref={listRef} aria-label="Students" onKeyDown={onKeyDown} onFocus={onFocus} className="max-w-[52rem] divide-y divide-line [&>li]:scroll-mt-52 [&>li]:scroll-mb-6">
+    <ul ref={listRef} aria-label="Students" onKeyDown={onKeyDown} onFocus={onFocus} className="divide-y divide-line [&>li]:scroll-mt-52 [&>li]:scroll-mb-6">
       {students.map((student, index) => (
         <StudentMark
           key={student.enrollment_id}

@@ -9,7 +9,7 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import TabPage from "../../components/ui/TabPage";
+import TabPage, { Centered } from "../../components/ui/TabPage";
 import TypeIcon from "../../components/ui/TypeIcon";
 import { countingName, examsIn, forAssessments, groupByCategory, percent, shareText } from "../../lib/assessments";
 import { longDate } from "../../lib/dates";
@@ -180,7 +180,7 @@ export default function ClassworkTab() {
     .map(({ category, items }) => ({ category, items: items.filter((item) => matches(item, category, search)) }))
     .filter(({ items }) => !isSearching || items.length > 0);
   return (
-    <TabPage>
+    <TabPage isWide>
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
         <SearchField label="Search classwork" value={search} onChange={setSearch} className="sm:w-80" />
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -188,23 +188,25 @@ export default function ClassworkTab() {
           <Button variant="primary" icon={Plus} onClick={() => setEditing({})}>Add assessment</Button>
         </div>
       </div>
-      <div className="mt-5 empty:hidden"><WeightNotice classInfo={classInfo} categories={data.categories} hasButton={false} /></div>
+      <Centered>
+        <div className="mt-5 empty:hidden"><WeightNotice classInfo={classInfo} categories={data.categories} hasButton={false} /></div>
 
-      {groups.length === 0 && <EmptyState icon={SearchX} title="No matches" text={`Nothing in this class matches “${search}”.`} />}
-      {groups.map((group) => (
-        <Category
-          key={group.category.id}
-          group={group}
-          size={forAssessments(data.categories).length}
-          isSearching={isSearching}
-          codesOf={codesOf}
-          onAdd={({ id }) => setEditing({ categoryId: id })}
-          onMerge={setMerging}
-          onEditCategories={editCategories}
-          onEdit={(item) => setEditing({ item })}
-          onDelete={setDeleting}
-        />
-      ))}
+        {groups.length === 0 && <EmptyState icon={SearchX} title="No matches" text={`Nothing in this class matches “${search}”.`} />}
+        {groups.map((group) => (
+          <Category
+            key={group.category.id}
+            group={group}
+            size={forAssessments(data.categories).length}
+            isSearching={isSearching}
+            codesOf={codesOf}
+            onAdd={({ id }) => setEditing({ categoryId: id })}
+            onMerge={setMerging}
+            onEditCategories={editCategories}
+            onEdit={(item) => setEditing({ item })}
+            onDelete={setDeleting}
+          />
+        ))}
+      </Centered>
       {dialogs}
     </TabPage>
   );

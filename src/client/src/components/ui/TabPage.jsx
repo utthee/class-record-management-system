@@ -1,18 +1,23 @@
 import { cn } from "../../lib/cn";
 
 /**
- * Everything below the tabs of a class or of Admin, also while it loads. Every tab uses this, so the left edge
- * and the top are in the same place everywhere. Tables that need the room are `isWide`. The rest stops at a width
- * that is easy to read, and also starts at the left.
+ * Everything below the tabs of a class or of Admin, also while it loads. Every tab uses this, so the edges and
+ * the top are in the same place everywhere. The content is Centered. With `isWide` it gets all the room: for
+ * tables, and for a tab with its own top row, which stays at the edges while the list below it is Centered.
  *
  * What has to reach the sides of the page can use -mx-(--edge). tests/test_page_layout.py compares the positions.
  */
 export default function TabPage({ isWide = false, children }) {
   return (
     <div className="px-(--edge) py-6 [--edge:1.25rem] sm:py-8 sm:[--edge:2.5rem] lg:[--edge:3rem]">
-      {isWide ? children : <div className="max-w-6xl">{children}</div>}
+      {isWide ? children : <Centered>{children}</Centered>}
     </div>
   );
+}
+
+/** Stops at a width that is easy to read, with the same space on both sides. */
+export function Centered({ children }) {
+  return <div className="mx-auto max-w-6xl">{children}</div>;
 }
 
 /** The views of one tab, such as Scores and Learning outcomes. `short` is for phones. */
