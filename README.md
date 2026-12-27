@@ -328,9 +328,10 @@ lists what to fix, and the other files can still be run:
 psql -h localhost -U postgres -d mcs -f database/checks/problems.sql
 ```
 
-Then build the screens again, see step 3. Each one can be undone with the file of the same name in
-`database/rollbacks`. A database made from `schema.sql` already has all of them. After a new
-migration, change `schema.sql` too. `tests/test_schema.py` checks that both give exactly the same tables.
+Then build the screens again, see step 3. Each one after 001 can be undone with the file of the same name in
+`database/rollbacks`, the newest first. A database made from `schema.sql` already has all of them.
+
+After you write a new migration, change `schema.sql` too. `tests/test_schema.py` checks that both give exactly the same tables.
 
 ### Where the rules are
 
@@ -377,4 +378,4 @@ Made by Group 9 for CSC181:
 Design and diagrams:
 
 * Initial Design Link - [Figma](https://www.figma.com/design/WDhl0eEPd8RUWWzEwg2LP1/WEBAPP?node-id=0-1&t=dEA2kCbQilpG3vVg-1)
-* ERD Links - [Lucidchart](https://lucid.app/lucidchart/72331971-adcc-440c-83fa-7f3552e6fd61/edit?viewport_loc=985%2C892%2C2558%2C1226%2C0_0&invitationId=inv_16319316-f61b-4081-aa98-3f6e5a192d19), [Mermaid](https://www.mermaidchart.com/d/b8d652ff-2b7f-4553-89fb-6793d4b8f612)
+* ERD Links, from the start of the project. The current tables are in `database/schema.sql` - [Lucidchart](https://lucid.app/lucidchart/72331971-adcc-440c-83fa-7f3552e6fd61/edit?viewport_loc=985%2C892%2C2558%2C1226%2C0_0&invitationId=inv_16319316-f61b-4081-aa98-3f6e5a192d19), [Mermaid](https://www.mermaidchart.com/d/b8d652ff-2b7f-4553-89fb-6793d4b8f612)
