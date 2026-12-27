@@ -26,3 +26,5 @@ RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL")
 # While this is on, every email goes to Resend's test inbox instead of the student.
 EMAIL_TEST_MODE = _get_bool("EMAIL_TEST_MODE", "true")
+# Shows msu-iit-logo.png from this folder in the app, print, Excel and emails. See src/school_logo/logo.py
+SHOW_SCHOOL_LOGO = _get_bool("SHOW_SCHOOL_LOGO", "false")

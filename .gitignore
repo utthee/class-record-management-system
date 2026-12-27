@@ -43,3 +43,6 @@ src/.venv/
 
 # --- Database exports (the tracked schema is in database/) ---
 /schema.sql
+
+# --- The logo of the school is not in Git ---
+/msu-iit-logo.png
