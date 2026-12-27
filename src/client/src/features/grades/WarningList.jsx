@@ -1,4 +1,4 @@
-/** Sentences from gradeWarnings, shown before grades are printed or emailed. */
+/** Sentences from gradeWarnings, shown before grades are printed, exported or emailed. */
 export default function WarningList({ warnings }) {
   if (warnings.length === 0) return null;
   return (

@@ -37,6 +37,15 @@ test("throws the message from Flask", async () => {
   await assert.rejects(api.get("/api/students"), { name: "ApiError", message: "Section not found.", status: 404 });
 });
 
+test("gets a file with its name, or the message from Flask", async () => {
+  globalThis.fetch = async () => new Response("PK", { headers: { "Content-Disposition": "attachment; filename=CSC181_CS3_2026-2027_1st-Semester.xlsx" } });
+  const { name, blob } = await api.file("/api/classes/1/export");
+  assert.equal(name, "CSC181_CS3_2026-2027_1st-Semester.xlsx");
+  assert.equal(await blob.text(), "PK");
+  mockFetch(409, { success: false, error: "This class has no grades to export yet." });
+  await assert.rejects(api.file("/api/classes/1/export"), { message: "This class has no grades to export yet.", status: 409 });
+});
+
 test("treats success: false as a failure", async () => {
   mockFetch(200, { success: false, error: "Not enrolled" });
   await assert.rejects(api.post("/api/classes/1/enrollments/1", {}), { message: "Not enrolled", status: 200 });

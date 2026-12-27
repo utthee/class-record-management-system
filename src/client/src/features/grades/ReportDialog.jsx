@@ -2,17 +2,23 @@ import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import WarningList from "./WarningList";
 
-/** Only shown when there is something to know before printing. */
-export default function PrintDialog({ warnings, onPrint, onClose }) {
+const TEXTS = {
+  print: { title: "Print this report?", confirm: "Print anyway" },
+  export: { title: "Export this class?", confirm: "Export anyway" },
+};
+
+/** Only shown when there is something to know before printing or exporting. */
+export default function ReportDialog({ action, warnings, onConfirm, onClose }) {
+  const { title, confirm } = TEXTS[action];
   return (
     <Dialog
       open
       onClose={onClose}
-      title="Print this report?"
+      title={title}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={onPrint}>Print anyway</Button>
+          <Button variant="primary" onClick={onConfirm}>{confirm}</Button>
         </>
       }
     >

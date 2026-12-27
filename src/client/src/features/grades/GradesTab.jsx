@@ -1,4 +1,4 @@
-import { CircleQuestionMark, EllipsisVertical, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
+import { CircleQuestionMark, EllipsisVertical, FileSpreadsheet, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -20,13 +20,14 @@ import { useClass } from "../classes/useClass";
 import LearningOutcomesView from "../outcomes/LearningOutcomesView";
 import ProgramOutcomesView from "../outcomes/ProgramOutcomesView";
 import EmailDialog from "./EmailDialog";
+import { exportClass } from "./exportClass";
 import { loadReport } from "./gradeReport";
 import GradeTable from "./GradeTable";
 import { gradeWarnings } from "./gradeWarnings";
 import HighScoreNotice from "./HighScoreNotice";
 import LeaveGuard from "./LeaveGuard";
-import PrintDialog from "./PrintDialog";
 import PrintReport from "./PrintReport";
+import ReportDialog from "./ReportDialog";
 import ReviewZerosDialog from "./ReviewZerosDialog";
 import SaveStatus from "./SaveStatus";
 import { ScoreBook } from "./scoreBook";
@@ -66,7 +67,8 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
   const [report, setReport] = useState(null);
-  const [printWarnings, setPrintWarnings] = useState(null);
+  const [question, setQuestion] = useState(null); // { action: "print" or "export", warnings }
+  const [isExporting, setIsExporting] = useState(false);
   const [zerosToReview, setZerosToReview] = useState(null);
   const oldZeroCount = useSyncExternalStore(book.subscribe, () => book.getOldZeros().length);
   const highCount = useSyncExternalStore(book.subscribe, () => book.getHighScores().length);
@@ -141,7 +143,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
   };
   const correct = ({ student_number, title }) => editScore(student_number, title);
 
-  /** Printing and emailing need every score to be saved first. */
+  /** Printing, exporting and emailing need every score to be saved first. */
   const whenSaved = (label, action) => () => {
     if (book.getUnsaved().length > 0) setBlockedAction(label);
     else action();
@@ -163,18 +165,32 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
   }))));
 
   const openReport = async () => {
-    setPrintWarnings(null);
+    setQuestion(null);
     try {
       setReport(await loadReport(classInfo));
     } catch (error) {
       toast.error(error.message);
     }
   };
-  const print = whenSaved("print", () => {
+  const downloadExcel = async () => {
+    setQuestion(null);
+    setIsExporting(true);
+    try {
+      toast.success(`Exported ${await exportClass(classInfo)}`);
+    } catch (error) {
+      toast.error(error.message);
+    }
+    setIsExporting(false);
+  };
+  const REPORTS = { print: openReport, export: downloadExcel };
+  /** Asks first if there is something to know about these grades. */
+  const start = (action) => whenSaved(action, () => {
     const warnings = warningsFor(students);
-    if (warnings.length > 0) setPrintWarnings(warnings);
-    else openReport();
+    if (warnings.length > 0) setQuestion({ action, warnings });
+    else REPORTS[action]();
   });
+  const print = start("print");
+  const exportExcel = () => !isExporting && start("export")();
   const finishPrint = useCallback(() => setReport(null), []);
   const emailTo = (list) => whenSaved("email grades", () => setRecipients(list))();
   const emailAll = () => emailTo(students);
@@ -209,6 +225,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
                 trigger={<IconButton icon={EllipsisVertical} label="Grade options" className="-mr-2" />}
                 items={[
                   { label: "Print", icon: Printer, onSelect: print },
+                  { label: "Export to Excel", icon: FileSpreadsheet, onSelect: exportExcel },
                   { label: "Email grades", icon: Mail, onSelect: emailAll },
                 ]}
               />
@@ -223,6 +240,8 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
           <SaveStatus book={book} onReview={showFirstInvalid} />
           <div className="hidden gap-3 sm:flex lg:ml-auto">
             <Button icon={Printer} onClick={print}>Print</Button>
+            {/* It stays focusable while it works, so the keyboard does not lose its place */}
+            <Button icon={FileSpreadsheet} onClick={exportExcel} aria-disabled={isExporting}>{isExporting ? "Exporting…" : "Export to Excel"}</Button>
             <Button icon={Mail} onClick={emailAll}>Email grades</Button>
           </div>
         </div>
@@ -300,7 +319,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
           }}
         />
       )}
-      {printWarnings && <PrintDialog warnings={printWarnings} onPrint={openReport} onClose={() => setPrintWarnings(null)} />}
+      {question && <ReportDialog {...question} onConfirm={REPORTS[question.action]} onClose={() => setQuestion(null)} />}
       {report && <PrintReport classInfo={classInfo} courseName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(classInfo)} book={book} nameOf={nameOf} />
     </div>

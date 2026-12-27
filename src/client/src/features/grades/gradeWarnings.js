@@ -2,7 +2,7 @@ import { totalWeight } from "../../lib/assessments.js";
 
 export const countOf = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
-/** What to confirm before printing or emailing. Returns a list of sentences. */
+/** What to confirm before printing, exporting or emailing. Returns a list of sentences. */
 export function gradeWarnings({ categories, incomplete, oldZeros, highScores = 0 }) {
   const total = totalWeight(categories);
   const warnings = [];
