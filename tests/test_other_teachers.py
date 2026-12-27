@@ -52,6 +52,7 @@ CLASS_ROUTES = [
     ("DELETE", f"{CLASS}/enrollments/<int:enrollment_id>", None),
     ("GET", f"{CLASS}/grades", None),
     ("GET", f"{CLASS}/outcome_results", None),
+    ("GET", f"{CLASS}/export", None),
     ("PUT", f"{CLASS}/scores", {"enrollment_id": "{enrollment_id}", "assessment_id": "{assessment_id}", "score": 1}),
     ("POST", f"{CLASS}/scores/review", {"answer": "missing", "items": [{"enrollment_id": "{enrollment_id}", "assessment_id": "{assessment_id}"}]}),
     ("GET", f"{CLASS}/assessments", None),

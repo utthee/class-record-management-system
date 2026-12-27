@@ -1,0 +1,375 @@
+"""
+How the Excel file of a class looks. It only writes what class_export.py read, and calculates nothing.
+
+Every name comes from a person, so it is always written as text. Excel would run a text that starts with
+=, +, - or @ as a formula, also when someone edits the cell later. The quote prefix keeps that from
+happening, and is not a part of the text.
+"""
+from datetime import datetime
+from io import BytesIO
+from math import ceil
+
+import xlsxwriter
+
+from .grade_rules import EQUALLY
+
+MAROON, TINT, GRAY, LINE, WARN, WARN_TINT, SOFT = "#7D1419", "#FBECED", "#F4F3F5", "#C9C4CB", "#8A4B00", "#FDF1DC", "#625B65"
+PERCENT = '0.00"%"'  # the number is the percentage itself, as in the app
+PAGE_WIDTH = 1040  # what fits on landscape A4 at 100%, in pixels
+SMALLEST_PRINT = 0.6
+LINE_HEIGHT = 15.75
+NOT_ENOUGH = "Not enough data"
+
+
+class Sheet:
+    """A sheet with a print setup, that never writes text as a formula."""
+
+    def __init__(self, book, name: str, footer: str):
+        self.book, self.widths = book, []
+        self.sheet = book.file.add_worksheet(name)
+        self.sheet.set_landscape()
+        self.sheet.set_paper(9)  # A4
+        self.sheet.set_margins(left=0.4, right=0.4, top=0.5, bottom=0.6)
+        self.sheet.set_footer(f"&L&8{footer.replace('&', '&&')[:200]}&R&8Page &P of &N")
+        self.sheet.hide_gridlines(2)
+
+    def text(self, row, col, value, **style):
+        value = str(value or "")
+        if value.startswith(("=", "+", "-", "@", "\t", "\r")):
+            style["quote_prefix"] = True
+        self.sheet.write_string(row, col, value, self.book.style(**style))
+
+    def number(self, row, col, value, **style):
+        """An empty cell for None, never a 0."""
+        if value is None:
+            self.sheet.write_blank(row, col, None, self.book.style(**style))
+        else:
+            self.sheet.write_number(row, col, float(value), self.book.style(**style))
+
+    def merged(self, first_row, first_col, last_row, last_col, value, **style):
+        if (first_row, first_col) != (last_row, last_col):
+            self.sheet.merge_range(first_row, first_col, last_row, last_col, "", self.book.style(**style))
+        self.text(first_row, first_col, value, **style)
+
+    def set_widths(self, widths: list[int]):
+        self.widths = widths
+        for col, width in enumerate(widths):
+            self.sheet.set_column(col, col, width)
+
+    def fit_height(self, row, *cells):
+        """Make a row high enough for its longest text. cells are (text, width of the column)."""
+        lines = max(count_lines(text, width) for text, width in cells)
+        self.sheet.set_row(row, LINE_HEIGHT * lines + 1.5)
+
+    def fit_page(self, repeated_columns: int = 0):
+        """One page wide if it stays readable, or as many as it needs."""
+        width = sum(7 * value + 5 for value in self.widths)
+        if width * SMALLEST_PRINT <= PAGE_WIDTH:
+            self.sheet.fit_to_pages(1, 0)
+        else:
+            self.sheet.set_print_scale(round(SMALLEST_PRINT * 100))
+            if repeated_columns:
+                self.sheet.repeat_columns(0, repeated_columns - 1)
+
+
+class Book:
+    def __init__(self, title: str, author: str):
+        self.output, self.styles = BytesIO(), {}
+        self.file = xlsxwriter.Workbook(self.output, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False, "strings_to_numbers": False})
+        self.file.set_properties({"title": title, "author": author})
+
+    def style(self, **changes):
+        key = tuple(sorted(changes.items()))
+        if key not in self.styles:
+            self.styles[key] = self.file.add_format({"font_name": "Calibri", "font_size": 11, "valign": "vcenter", **changes})
+        return self.styles[key]
+
+    def finish(self) -> bytes:
+        self.file.close()
+        return self.output.getvalue()
+
+
+def count_lines(text: str, width: float) -> int:
+    """How many lines a text needs in a column. Words move to the next line, and very long ones are cut."""
+    lines, used, width = 1, 0, max(1, int(width) - 1)
+    for word in str(text or "").split():
+        size = len(word)
+        if used and used + 1 + size > width:
+            lines, used = lines + 1, 0
+        used += size + (1 if used else 0)
+        if used > width:
+            lines, used = lines + ceil(used / width) - 1, used % width or width
+    return lines
+
+
+CELL = {"border": 1, "border_color": LINE}
+WRAPPED = {**CELL, "text_wrap": True}
+HEAD = {**WRAPPED, "bold": True, "bg_color": GRAY}
+CENTERED = {**HEAD, "align": "center"}
+SECTION = {"bold": True, "font_size": 13, "font_color": MAROON}
+
+
+def build_workbook(data: dict) -> bytes:
+    info = data["class"]
+    name = f"{info['course_code']} {info['section_code']}"
+    term = f"{info['semester']}, A.Y. {info['academic_year'].replace('-', '–')}"
+    book = Book(f"{name}, {term}", info["teacher"])
+    footer = f"{name}, {term}"
+    _write_record(Sheet(book, "Class record", footer), data, name, term)
+    _write_summary(Sheet(book, "Summary", footer), data, name, term)
+    if data["learning_outcomes"]:
+        _write_outcomes(Sheet(book, "Outcomes", footer), data)
+    return book.finish()
+
+
+def full_name(student: dict) -> str:
+    return f"{student['last_name']}, {student['first_name']}"
+
+
+def status_of(grade) -> str:
+    """The same words as the printed Report of Grades."""
+    if grade.is_incomplete or grade.final_grade is None:
+        return "Incomplete"
+    return "Passing" if grade.final_grade <= 3 else "Failed"
+
+
+def weight_format(weight) -> str:
+    """25%, 12.5% or 8.33%. The number in the cell is always exact."""
+    hundredths = round(float(weight) * 10000, 6)
+    return "0%" if hundredths % 100 == 0 else "0.0%" if hundredths % 10 == 0 else "0.00%"
+
+
+# ---- Sheet 1
+
+CATEGORY, TITLE, HIGHEST, WEIGHT, FIRST = 3, 4, 5, 6, 7  # rows
+
+
+def _write_record(page: Sheet, data: dict, name: str, term: str):
+    info, students = data["class"], data["students"]
+    groups = [category for category in data["categories"] if category["assessments"]]
+    items = [item for category in groups for item in category["assessments"]]
+    # A long title gets a wider column, and a long category at least three lines
+    item_widths = {item["id"]: min(26, max(11, len(item["title"]) // 4 + 3, *(len(word) + 2 for word in item["title"].split()))) for item in items}
+    for category in groups:
+        needed = (len(category["name"]) + 8) / 3 + 3
+        ids = [item["id"] for item in category["assessments"]]
+        while sum(item_widths[key] for key in ids) < needed:
+            for key in ids:
+                item_widths[key] += 1
+    names = [full_name(student) for student in students]
+    number_width = max(15, *(len(student["student_number"]) + 2 for student in students))
+    name_width = min(34, max(22, *(len(text) + 2 for text in names)))
+    program_width = max(10, *(len(student["program"] or "") + 2 for student in students))
+    page.set_widths([number_width, name_width, program_width, *item_widths.values(), 12, 11, 13])
+
+    page.text(0, 0, f"{name}: {info['course_name']}", bold=True, font_size=16, font_color=MAROON)
+    page.sheet.set_row(0, 24)
+    page.text(1, 0, f"{term}. Teacher: {info['teacher']}. {len(students)} {'student' if len(students) == 1 else 'students'}.")
+    page.text(2, 0, f"Exported on {datetime.now():%B} {datetime.now().day}, {datetime.now().year}. A blank score is not scored yet, and is left out of the grade.", font_color=SOFT)
+
+    end = 3 + len(items)
+    head = {**CENTERED, "bg_color": MAROON, "font_color": "#FFFFFF"}
+    page.merged(CATEGORY, 0, CATEGORY, 2, "Category", **{**head, "align": "left"})
+    for col, text in enumerate(("Student number", "Name", "Program")):
+        page.text(TITLE, col, text, **HEAD)
+    page.merged(HIGHEST, 0, HIGHEST, 2, "Highest possible score", **{**HEAD, "bold": False})
+    page.merged(WEIGHT, 0, WEIGHT, 2, "Weight in the final grade", **{**HEAD, "bold": False})
+    page.merged(CATEGORY, end, CATEGORY, end + 2, "Result", **head)
+    for col, text in enumerate(("Percentage", "Final grade", "Status")):
+        page.merged(TITLE, end + col, WEIGHT, end + col, text, **CENTERED)
+
+    col, category_cells = 3, []
+    for category in groups:
+        size = len(category["assessments"])
+        label = f"{category['name']} ({float(category['weight']) * 100:.4g}%)"
+        # A wide one can go over two pages, so its name starts at the left
+        page.merged(CATEGORY, col, CATEGORY, col + size - 1, label, **{**head, "align": "left" if size > 6 else "center"})
+        category_cells.append((label, sum(item_widths[item["id"]] for item in category["assessments"])))
+        for item in category["assessments"]:
+            page.text(TITLE, col, item["title"], **CENTERED)
+            page.number(HIGHEST, col, item["max_score"], **{**CENTERED, "bold": False})
+            if item["is_counted"]:
+                page.number(WEIGHT, col, item["share"], num_format=weight_format(item["share"]), **{**CENTERED, "bold": False})
+            else:
+                page.text(WEIGHT, col, "Not counted", **{**CENTERED, "font_color": WARN, "bg_color": WARN_TINT})
+            col += 1
+    page.fit_height(CATEGORY, *category_cells)
+    page.fit_height(TITLE, *((item["title"], item_widths[item["id"]]) for item in items))
+
+    for row, (student, text) in enumerate(zip(students, names), FIRST):
+        result, grade = student["result"], student["result"].grade
+        page.text(row, 0, student["student_number"], **CELL)
+        page.text(row, 1, text, **WRAPPED)
+        page.text(row, 2, student["program"], **CELL)
+        for col, item in enumerate(items, 3):
+            style = {**CELL, "align": "right"}
+            if (student["student_number"], item["title"]) in data["high_scores"]:
+                style |= {"bg_color": WARN_TINT, "font_color": WARN, "bold": True}
+            elif not item["is_counted"]:
+                style |= {"font_color": SOFT, "italic": True}
+            page.number(row, col, result.scores.get(item["title"]), **style)
+        page.number(row, end, grade.percentage, num_format=PERCENT, **CELL)
+        page.number(row, end + 1, grade.final_grade, num_format="0.00", bold=True, align="center", **CELL)
+        status = status_of(grade)
+        page.text(row, end + 2, status, align="center", **CELL, **({"font_color": WARN, "bg_color": WARN_TINT, "bold": True} if status == "Incomplete" else {}))
+        page.fit_height(row, (text, name_width))
+
+    page.sheet.freeze_panes(FIRST, 2)
+    page.sheet.repeat_rows(CATEGORY, WEIGHT)
+    page.fit_page(repeated_columns=2)
+
+
+# ---- Sheet 2
+
+def _write_summary(page: Sheet, data: dict, name: str, term: str):
+    info, students, categories = data["class"], data["students"], data["categories"]
+    page.set_widths([36, 22, 26, 14])
+    page.text(0, 0, "Summary", bold=True, font_size=16, font_color=MAROON)
+    page.sheet.set_row(0, 24)
+    row = 1
+    for label, value in (
+        ("Course", f"{info['course_code']}: {info['course_name']}"), ("Section", info["section_code"]), ("Term", term), ("Teacher", info["teacher"]),
+    ):
+        page.text(row, 0, label, bold=True)
+        page.text(row, 1, value)
+        row += 1
+    page.text(row, 0, "Students", bold=True)
+    page.number(row, 1, len(students), align="left")
+    row += 1
+
+    notes = _find_notes(data)
+    if notes:
+        page.text(row + 1, 0, "Check this first", **{**SECTION, "font_color": WARN})
+        row += 2
+        for note in notes:
+            page.merged(row, 0, row, 3, note, text_wrap=True, bg_color=WARN_TINT, font_color=WARN)
+            page.fit_height(row, (note, sum(page.widths)))
+            row += 1
+
+    page.text(row + 1, 0, "Grade categories", **SECTION)
+    row += 2
+    _write_heading(page, row, ("Category", ""), ("Weight", "right"), ("How assessments count", "center"), ("Assessments", "right"))
+    for category in categories:
+        row += 1
+        page.text(row, 0, category["name"], **WRAPPED)
+        page.number(row, 1, category["weight"], num_format=weight_format(category["weight"]), **CELL)
+        page.text(row, 2, "Equally" if category["counting"] == EQUALLY else "By points", align="center", **CELL)
+        page.number(row, 3, len(category["assessments"]), **CELL)
+        page.fit_height(row, (category["name"], page.widths[0]))
+    total = sum(category["weight"] for category in categories)
+    row += 1
+    page.text(row, 0, "Total", **HEAD)
+    page.number(row, 1, total, num_format=weight_format(total), **HEAD)
+    page.text(row, 2, "", **HEAD)
+    page.number(row, 3, sum(len(category["assessments"]) for category in categories), **HEAD)
+
+    page.text(row + 2, 0, "Grading scale and final grades", **SECTION)
+    row += 3
+    _write_heading(page, row, ("Final grade", ""), ("Percentage", ""), ("Students with this grade", "right"))
+    for item in data["scale"]:
+        row += 1
+        page.number(row, 0, item["final_grade"], num_format="0.00", align="left", bold=True, **CELL)
+        page.text(row, 1, item["range"], **CELL)
+        page.number(row, 2, item["students"], **CELL)
+    for label, number, style in (
+        ("No grade yet", sum(student["result"].grade.final_grade is None for student in students), CELL), ("Total", len(students), HEAD),
+    ):
+        row += 1
+        page.text(row, 0, label, **style)
+        page.text(row, 1, "", **style)
+        page.number(row, 2, number, **style)
+    incomplete = sum(student["result"].grade.is_incomplete for student in students)
+    row += 1
+    page.text(row, 0, "Marked Incomplete", **CELL)
+    page.text(row, 1, "Also counted above", font_color=SOFT, **CELL)
+    page.number(row, 2, incomplete, **CELL)
+    page.fit_page()
+
+
+def _write_heading(page: Sheet, row: int, *headings):
+    """headings are (text, align), and the numbers below are on the right."""
+    for col, (text, align) in enumerate(headings):
+        page.text(row, col, text, align=align or "left", **HEAD)
+    page.fit_height(row, *((text, width) for (text, _), width in zip(headings, page.widths)))
+
+
+def _find_notes(data: dict) -> list[str]:
+    """The same warnings that the app shows before the export, for whoever opens the file later."""
+    notes = []
+    total = round(sum(category["weight"] for category in data["categories"]) * 100, 2)
+    if total != 100:
+        notes.append(f"Weights add up to {float(total):g}%, not 100%, so the percentages are too {'low' if total < 100 else 'high'}.")
+    if data["high_scores"]:
+        notes.append(f"Scores above the highest possible score: {len(data['high_scores'])}. They are marked in the class record, and grades that use them may be wrong.")
+    zeros = sum(len(student["result"].needs_review) for student in data["students"])
+    if zeros:
+        notes.append(f"Old zeros that are not reviewed yet: {zeros}. They may be missing scores, and count as 0 until the teacher decides.")
+    return notes
+
+
+# ---- Sheet 3
+
+REACHED = (("Reached the target", "right"), ("Students who reached it", "right"))
+
+
+def _write_outcomes(page: Sheet, data: dict):
+    outcomes, students = data["learning_outcomes"], data["students"]
+    page.set_widths([17, 46, 18, 14, 16, 14, 14, *[12] * max(0, len(outcomes) - 5)])
+    page.text(0, 0, "Learning outcomes", bold=True, font_size=16, font_color=MAROON)
+    page.sheet.set_row(0, 24)
+    row = 1
+    _write_heading(page, row, ("Outcome", ""), ("Description", ""), ("Target", "right"), ("Class average", "right"), *REACHED, ("Students in the class", "right"))
+    for outcome in outcomes:
+        row += 1
+        page.text(row, 0, f"LO{outcome['code']}", bold=True, **CELL)
+        page.text(row, 1, outcome["description"], **WRAPPED)
+        page.number(row, 2, outcome["target"], num_format='0"%"', **CELL)
+        _write_result(page, row, outcome, len(students))
+        page.fit_height(row, (outcome["description"], page.widths[1]))
+
+    found = data["class_outcomes"]
+    if found["programs"]:
+        page.text(row + 2, 0, "Program outcomes", **SECTION)
+        page.text(row + 3, 0, f"The target is {found['target']}% in every class. A result is the average of the linked learning outcomes.", font_color=SOFT)
+        row += 3
+    for program in found["programs"]:
+        row += 2
+        page.text(row, 0, ": ".join(part for part in (program["code"], program["name"]) if part), bold=True)
+        row += 1
+        _write_heading(page, row, ("Outcome", ""), ("Description", ""), ("From", ""), ("Average", "right"), *REACHED, ("Students with a result", "right"))
+        for outcome in program["outcomes"]:
+            row += 1
+            linked = ", ".join(f"LO{number}" for number in outcome["linked"]) or "Not linked"
+            page.text(row, 0, outcome["code"], **{**WRAPPED, "bold": True})
+            page.text(row, 1, outcome["description"], **WRAPPED)
+            page.text(row, 2, linked, **WRAPPED)
+            result = outcome["result"] or {"average": None}
+            _write_result(page, row, result, result.get("students"))
+            page.fit_height(row, (outcome["description"], page.widths[1]), (linked, page.widths[2]))
+
+    page.text(row + 2, 0, "Learning outcomes per student", **SECTION)
+    page.text(row + 3, 0, "A blank result means that no work for the outcome is scored yet.", font_color=SOFT)
+    row += 4
+    _write_heading(page, row, ("Student number", ""), ("Name", ""), *((f"LO{outcome['code']}", "right") for outcome in outcomes))
+    # On paper, this list starts on its own page, and its headings are on every page after it
+    page.sheet.set_h_pagebreaks([row - 2])
+    page.sheet.repeat_rows(row)
+    for student in students:
+        row += 1
+        page.text(row, 0, student["student_number"], **CELL)
+        page.text(row, 1, full_name(student), **WRAPPED)
+        for col, outcome in enumerate(outcomes, 2):
+            page.number(row, col, student["outcomes"].get(outcome["code"]), num_format=PERCENT, **CELL)
+        page.fit_height(row, (full_name(student), page.widths[1]))
+    page.sheet.freeze_panes(1, 2)
+    page.fit_page(repeated_columns=2)
+
+
+def _write_result(page: Sheet, row: int, result: dict, students):
+    if result["average"] is None:
+        page.merged(row, 3, row, 6, NOT_ENOUGH, font_color=SOFT, **CELL)
+        return
+    page.number(row, 3, result["average"], num_format=PERCENT, **CELL)
+    page.number(row, 4, result["attainment"], num_format=PERCENT, **CELL)
+    page.number(row, 5, result["reached"], **CELL)
+    page.number(row, 6, students, **CELL)

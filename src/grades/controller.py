@@ -1,9 +1,12 @@
-from flask import jsonify, request
+from io import BytesIO
+
+from flask import jsonify, request, send_file
 
 from config import EMAIL_TEST_MODE
 from src import email_service
 from . import grades_bp
 from . import model
+from .class_export import export_class
 from .grading_scale import preview_scale, save_scale
 from ..students.model import get_taught_emails
 from ..utils.access import for_teachers, get_current_user_id
@@ -34,6 +37,15 @@ def review_old_zeros(class_id):
 @for_teachers
 def outcome_results(class_id):
     return jsonify(model.get_outcome_results(class_id))
+
+
+@grades_bp.route("/api/classes/<int:class_id>/export", methods=["GET"])
+@for_teachers
+def export(class_id):
+    name, content = export_class(class_id)
+    response = send_file(BytesIO(content), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", as_attachment=True, download_name=name)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # ---- The grading scale of a class
