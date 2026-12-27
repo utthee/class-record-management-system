@@ -23,7 +23,8 @@ if not DATABASE.endswith("_test"):
     sys.exit("The name of the database must end in _test, because everything in it is deleted.")
 # Before the app reads its settings from .env. Only the server and password of the database come from there
 os.environ.update(DATABASE=DATABASE, SECRET_KEY="only-for-screenshots-0123456789-0123456789", CLIENT_ID="screenshots",
-                  RESEND_API_KEY="blocked", RESEND_FROM_EMAIL="nobody@example.com", EMAIL_TEST_MODE="true")
+                  RESEND_API_KEY="blocked", RESEND_FROM_EMAIL="nobody@example.com", EMAIL_TEST_MODE="true",
+                  SHOW_SCHOOL_LOGO="false")  # the logo of the school is not in Git, and not in the README
 sys.path.insert(0, str(PROJECT))
 
 TEACHER = ("Elena Marquez", "elena.marquez@example.com")
