@@ -4,7 +4,7 @@ one moment, and comes from the same functions as the pages of the app, so the nu
 """
 import re
 import unicodedata
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from ..classes.class_fields import SEMESTERS
 from ..database import db_cursor
@@ -15,7 +15,7 @@ from .class_grades import fetch_dicts, find_high_scores, get_class_info, read_ca
 from .class_workbook import build_workbook
 from .grade_rules import FAILING_GRADE, PASSING_GRADES, find_shares
 from .grading_scale import plain
-from .model import read_outcome_results
+from .model import add_class_results, read_outcome_results
 
 
 def export_class(class_id: int) -> tuple[str, bytes]:
@@ -69,7 +69,7 @@ def read_class(class_id: int) -> dict:
         "students": students,
         "high_scores": high_scores,
         "scale": _count_grades(details["grading_scale"], students),
-        "learning_outcomes": [_sum_up(outcome, students) for outcome in learning_outcomes],
+        "learning_outcomes": add_class_results(learning_outcomes, list(lo_results.values())),
         "class_outcomes": class_outcomes,
     }
 
@@ -81,24 +81,11 @@ def _by_name(student: dict) -> tuple:
 
 
 def _count_grades(scale, students: list[dict]) -> list[dict]:
-    """Every final grade with its percentages, and how many students have it."""
+    """Every final grade with its percentages, and how many students have it. INC is not one of them."""
     ranges = [f"{plain(scale[0])} and up"]
     for lowest, better in zip(scale[1:], scale):
         highest = better - Decimal("0.01")
         ranges.append(plain(lowest) if highest == lowest else f"{plain(lowest)} to {plain(highest)}")
-    found = [student["result"].grade.final_grade for student in students]
+    found = [student["result"].grade.final_grade for student in students if not student["result"].grade.is_incomplete]
     grades = zip((*PASSING_GRADES, FAILING_GRADE), (*ranges, f"Below {plain(scale[-1])}"), strict=True)
     return [{"final_grade": grade, "range": text, "students": found.count(grade)} for grade, text in grades]
-
-
-def _sum_up(outcome: dict, students: list[dict]) -> dict:
-    """The result of the class for one LO, calculated and rounded like the page does it, see learningOutcomes.js."""
-    results = [float(student["outcomes"][outcome["code"]]) for student in students if student["outcomes"].get(outcome["code"]) is not None]
-    if not results:
-        return {**outcome, "average": None, "attainment": None, "reached": 0}
-    reached = sum(result >= outcome["target"] for result in results)
-    return {**outcome, "reached": reached, "average": _two_decimals(sum(results) / len(results)), "attainment": _two_decimals(reached / len(students) * 100)}
-
-
-def _two_decimals(number: float) -> Decimal:
-    return Decimal(number).quantize(Decimal("0.01"), ROUND_HALF_UP)

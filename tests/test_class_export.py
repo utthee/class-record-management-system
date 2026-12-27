@@ -4,7 +4,6 @@ import random
 import subprocess
 import zipfile
 from io import BytesIO
-from pathlib import Path
 
 import pytest
 from openpyxl import load_workbook
@@ -14,7 +13,6 @@ from src.grades.class_export import file_name
 from src.grades.class_workbook import count_lines
 from tests.conftest import ANA, BEN, CS101, CS102, assessment, enroll, one, rows, save_score, url
 
-LEARNING_OUTCOMES_JS = (Path(__file__).parent.parent / "src/client/src/features/outcomes/learningOutcomes.js").as_uri()
 DANGEROUS = ['=1+1', '+1', '-1', '@SUM(A1)', '=HYPERLINK("http://example.com","x")', "\t=1+1", "=cmd|'/c calc'!A0"]
 
 
@@ -34,7 +32,7 @@ def read_record(book) -> tuple[list[dict], dict]:
     grid = [[cell.value for cell in row] for row in sheet.iter_rows()]
     head = next(number for number, row in enumerate(grid) if row[0] == "Student number")
     titles, category, columns = grid[head], None, {}
-    for col, title in enumerate(titles[3:-3], 3):
+    for col, title in enumerate(titles[3:-4], 3):
         category = grid[head - 1][col] or category
         columns[title] = (category, grid[head + 1][col], grid[head + 2][col])
     return [dict(zip(titles, row)) for row in grid[head + 3:]], columns
@@ -61,7 +59,12 @@ def compare_with_app(client, class_id):
             assert student[title] == mine[title], (student["Name"], title)
         assert (student["Percentage"] is None) == (mine["percentage"] is None)
         if mine["percentage"] is not None:
-            assert f"{student['Percentage']:.2f}" == mine["percentage"] and f"{student['Final grade']:.2f}" == mine["final_grade"]
+            assert f"{student['Percentage']:.2f}" == mine["percentage"]
+        if mine["is_incomplete"]:
+            so_far = student["Grade so far"]
+            assert (student["Final grade"], so_far and f"{so_far:.2f}") == (mine["final_grade"], mine["grade_so_far"]) and mine["final_grade"] == "INC"
+        else:
+            assert (f"{student['Final grade']:.2f}", student["Grade so far"], mine["grade_so_far"]) == (mine["final_grade"], None, None)
         assert (student["Status"] == "Incomplete") == mine["is_incomplete"]
     names = {category["id"]: category["name"] for category in work["categories"]}
     assert set(columns) == {item["title"] for item in work["assessments"]}
@@ -70,9 +73,11 @@ def compare_with_app(client, class_id):
         assert category.startswith(names[item["category_id"]]) and highest == item["max_score"]
         assert weight == (pytest.approx(item["share"], abs=1e-12) if item["is_counted"] else "Not counted")
 
-    counts = {f"{row[0]:.2f}": row[2] for row in find_table(book["Summary"], "Final grade") if isinstance(row[0], (int, float))}
+    counts = {f"{row[0]:.2f}" if isinstance(row[0], (int, float)) else row[0]: row[2] for row in find_table(book["Summary"], "Final grade")}
     shown = [row["final_grade"] for row in grades["class_records"]]
-    assert counts == {grade: shown.count(grade) for grade in counts} and len(counts) == 10
+    # Everybody is in one row, INC or a final grade, and together they are the class
+    assert counts.pop("Total") == len(shown) == sum(counts.values())
+    assert counts == {grade: shown.count(grade) for grade in counts} and len(counts) == 11
     compare_outcomes(client, class_id, book)
     return book
 
@@ -82,16 +87,21 @@ def compare_outcomes(client, class_id, book):
     if not results["learning_outcomes"]:
         assert book.sheetnames == ["Class record", "Summary"]
         return
-    # The totals per LO are calculated on the page, so ask the code of the page itself
-    script = f"import {{ summarizeOutcomes, showPercent }} from {json.dumps(LEARNING_OUTCOMES_JS)};" \
-             "let text = ''; for await (const part of process.stdin) text += part;" \
-             "console.log(JSON.stringify(summarizeOutcomes(JSON.parse(text)).map(o => [`LO${o.code}`, o.target, o.average === null ? null : showPercent(o.average), o.average === null ? null : showPercent(o.attainment), o.reached])))"
-    on_page = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps(results), capture_output=True, text=True, check=True).stdout)
-    in_file = [
-        [row[0], row[2], *([None, None, 0] if row[3] == "Not enough data" else [f"{row[3]:g}%" if row[3] < 1000 else f"{row[3]}%", f"{row[4]:g}%", row[5]])]
-        for row in find_table(book["Outcomes"], "Outcome")
-    ]
-    assert in_file == on_page
+    heading = next([cell.value for cell in row] for row in book["Outcomes"].iter_rows() if row[0].value == "Outcome")
+    assert heading[3:7] == ["Class average", "Reached the target", "Students who reached it", "Students with a result"]
+    for row, outcome in zip(find_table(book["Outcomes"], "Outcome"), results["learning_outcomes"], strict=True):
+        assert row[:3] == [f"LO{outcome['code']}", outcome["description"], outcome["target"]]
+        # The same rule, written again
+        found = [item["average_normalized"] for student in results["data"] for item in student["clo_info"] if item["learning_outcome_code"] == outcome["code"] and item["average_normalized"] is not None]
+        result = outcome["result"]
+        assert (result is None) == (found == [])
+        if result is None:
+            assert row[3] == "Not enough data"
+            continue
+        reached = sum(number >= outcome["target"] for number in found)
+        assert (result["reached"], result["students"]) == (reached, len(found)) and float(result["attainment"]) == pytest.approx(reached / len(found) * 100, abs=0.00501)
+        assert float(result["average"]) == pytest.approx(sum(found) / len(found), abs=0.00501)
+        assert row[3:7] == [float(result["average"]), float(result["attainment"]), reached, len(found)]
     per_student = {row["student_number"]: {f"LO{item['learning_outcome_code']}": item["average_normalized"] for item in row["clo_info"]} for row in results["data"]}
     grid = find_table(book["Outcomes"], "Student number")
     for row in grid:
@@ -140,6 +150,14 @@ def test_the_file_has_what_the_app_shows(scored):
     assert (ana["Student number"], ana["Program"], ana["Quiz 1"], ana["Status"]) == ("2099-0001", "BSCS", 9.25, "Passing")
     # A 0 is a score, and a missing score is an empty cell
     assert (ben["Quiz 1"], ben["Quiz 2"], ben["Status"]) == (0, None, "Incomplete")
+    # INC can't be mistaken for a final grade, and what there is so far says so
+    assert (ana["Final grade"], ana["Grade so far"]) == (2.25, None)
+    assert (ben["Final grade"], ben["Grade so far"]) == ("INC", 5)
+    sheet = book["Class record"]
+    cells = {row[0].value: [cell.number_format for cell in row[7:9]] + [row[9].number_format] for row in sheet.iter_rows(min_row=8)}
+    assert cells["2099-0002"][0] == '0.00"% so far"' and cells["2099-0002"][2] == '0.00" so far"'
+    assert cells["2099-0001"][0] == '0.00"%"'
+    assert find_table(book["Summary"], "Final grade")[-2:] == [["INC", "Counted work is missing", 1, None], ["Total", None, 2, None]]
 
 
 def test_the_download(scored):
@@ -160,7 +178,7 @@ def test_the_name_only_has_safe_characters(code, section, semester, name):
 def test_types_of_the_cells(scored):
     sheet = open_file(scored)["Class record"]
     ana = next(row for row in sheet.iter_rows() if row[0].value == "2099-0001")
-    assert [cell.data_type for cell in ana] == ["s"] * 3 + ["n"] * 6 + ["s"]
+    assert [cell.data_type for cell in ana] == ["s"] * 3 + ["n"] * 7 + ["s"]
     assert ana[7].number_format == '0.00"%"' and ana[8].number_format == "0.00"
 
 
@@ -239,20 +257,23 @@ def test_a_random_class_with_200_students(scored):
         INSERT INTO enrollments (class_id, student_id) SELECT 1, id FROM students WHERE student_number LIKE '2030-%%';
         UPDATE classes SET grading_scale = '{95.5,90,85,80.25,75,70,65,60,55.25}', has_custom_scale = true WHERE id = 1;
         INSERT INTO learning_outcomes (class_id, number, description, target) VALUES (1, 2, 'Second', 75), (1, 3, 'Without work', NULL);
-        INSERT INTO grade_categories (class_id, name, weight, counting, display_order) VALUES (1, 'Labs', 0.123, 'equal', 3), (1, 'Empty', 0.01, 'points', 4);
+        INSERT INTO grade_categories (class_id, name, weight, counting, display_order) VALUES (1, 'Labs', 0.123, 'equal', 3);
         INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id)
             SELECT 1, 'Lab ' || g, 'x', 'Quiz', date '2026-09-01' + g, 5 + g * 3, 3 FROM generate_series(1, 14) g;
         INSERT INTO assessment_learning_outcomes (assessment_id, learning_outcome_id, class_id) SELECT id, 2, 1 FROM assessments WHERE title LIKE 'Lab%%';
     """)
     for enrollment, item, highest in rows("SELECT enrollment_id, assessment_id, max_score FROM scores JOIN assessments a ON a.id = assessment_id WHERE enrollment_id > 2"):
-        if rng.random() > 0.08:
+        # A quarter of the students misses some work, and a few have no lab at all
+        if enrollment % 4 or rng.random() > 0.2 and enrollment % 28:
             execute_query("UPDATE scores SET score = %s WHERE enrollment_id = %s AND assessment_id = %s", (rng.randint(highest, highest * 4) / 4, enrollment, item))
     book = compare_with_app(scored, CS101)
     students, _ = read_record(book)
     assert len(students) == 200
-    assert find_table(book["Summary"], "Check this first")[0][0].startswith("Weights add up to 113.3%")
+    assert find_table(book["Summary"], "Check this first")[0][0].startswith("Weights add up to 112.3%")
     assert [row[1] for row in find_table(book["Summary"], "Final grade")][:3] == ["95.5 and up", "90 to 95.49", "85 to 89.99"]
-    assert dict(row[::2] for row in find_table(book["Summary"], "Final grade") if isinstance(row[0], str))["Total"] == 200
+    counts = {row[0]: row[2] for row in find_table(book["Summary"], "Final grade")}
+    assert counts["Total"] == 200 and 20 < counts["INC"] < 60 and sum(value > 0 for value in counts.values()) > 7
+    assert find_table(book["Outcomes"], "Outcome")[1][6] < 200  # students without a lab are not in the result
 
 
 def test_the_order_of_names_is_the_one_of_the_app(scored):
@@ -283,7 +304,8 @@ def test_a_class_without_outcomes_has_two_sheets(teacher):
     book = compare_with_app(teacher, CS102)
     assert book.sheetnames == ["Class record", "Summary"]
     [ana] = read_record(book)[0]
-    assert (ana["Midterm Exam"], ana["Percentage"], ana["Final grade"], ana["Status"]) == (None, None, None, "Incomplete")
+    assert (ana["Midterm Exam"], ana["Final grade"], ana["Grade so far"], ana["Status"]) == (None, "INC", None, "Incomplete")
+    assert ana["Percentage"] is None
 
 
 def test_nothing_to_export(teacher):
