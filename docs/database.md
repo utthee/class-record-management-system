@@ -101,6 +101,8 @@ erDiagram
 erDiagram
     colleges ||--o{ departments : has
     departments ||--o{ courses : offers
+    colleges ||--o{ programs : gives
+    departments ||--o{ programs : gives
     users ||--o{ courses : "added new"
     courses ||--o{ program_courses : "is in"
     programs ||--o{ program_courses : has
@@ -134,6 +136,8 @@ erDiagram
         int id PK
         text code UK
         text name "empty means Needs setup"
+        int college_id FK
+        int department_id FK
     }
     program_courses {
         int id PK
@@ -169,6 +173,8 @@ erDiagram
     }
 ```
 
+* Colleges, departments, programs, outcomes, courses and program_courses also have `needs_review` and `source`: the official
+  page that a record was imported from. See [the catalog](../README.md#import-the-catalog-of-the-school).
 * A learning outcome always belongs to one class. The defaults of a course are only copied into a new class, so changing them
   later never changes an existing class.
 * The outcomes of a program (PO) and of general education (GE) are in one table, because they work the same way. A GE outcome

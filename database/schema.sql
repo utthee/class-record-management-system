@@ -36,10 +36,13 @@ CREATE TABLE public.colleges (
     name character varying(128) NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    needs_review boolean DEFAULT false NOT NULL,  -- imported from the catalog, and not checked by an admin yet
+    source character varying(500),  -- the official page that it was imported from
     CONSTRAINT colleges_pkey PRIMARY KEY (id),
     CONSTRAINT colleges_code_key UNIQUE (code),
     CONSTRAINT colleges_code_check CHECK (code = upper(btrim(code)) AND code <> ''),
-    CONSTRAINT colleges_name_check CHECK (btrim(name) <> '')
+    CONSTRAINT colleges_name_check CHECK (btrim(name) <> ''),
+    CONSTRAINT colleges_source_check CHECK (source ~ '^https?://')
 );
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.colleges FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
@@ -49,9 +52,12 @@ CREATE TABLE public.departments (
     name character varying(128) NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    needs_review boolean DEFAULT false NOT NULL,
+    source character varying(500),
     CONSTRAINT departments_pkey PRIMARY KEY (id),
     CONSTRAINT departments_name_check CHECK (btrim(name) <> ''),
-    CONSTRAINT departments_college_fkey FOREIGN KEY (college_id) REFERENCES public.colleges(id) ON DELETE RESTRICT
+    CONSTRAINT departments_college_fkey FOREIGN KEY (college_id) REFERENCES public.colleges(id) ON DELETE RESTRICT,
+    CONSTRAINT departments_source_check CHECK (source ~ '^https?://')
 );
 CREATE UNIQUE INDEX departments_name_key ON public.departments (lower(name));
 CREATE INDEX departments_college_idx ON public.departments (college_id);
@@ -96,11 +102,20 @@ CREATE TABLE public.programs (
     name character varying(128),  -- empty until an admin sets it up
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    college_id integer,
+    department_id integer,
+    needs_review boolean DEFAULT false NOT NULL,
+    source character varying(500),
     CONSTRAINT programs_pkey PRIMARY KEY (id),
     CONSTRAINT programs_code_key UNIQUE (code),
     CONSTRAINT programs_code_check CHECK (code = upper(btrim(code)) AND code <> ''),
-    CONSTRAINT programs_name_check CHECK (btrim(name) <> '')
+    CONSTRAINT programs_name_check CHECK (btrim(name) <> ''),
+    CONSTRAINT programs_source_check CHECK (source ~ '^https?://'),
+    CONSTRAINT programs_college_fkey FOREIGN KEY (college_id) REFERENCES public.colleges(id) ON DELETE RESTRICT,
+    CONSTRAINT programs_department_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE RESTRICT
 );
+CREATE INDEX programs_college_idx ON public.programs (college_id);
+CREATE INDEX programs_department_idx ON public.programs (department_id);
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.programs FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 CREATE TABLE public.outcomes (
@@ -112,9 +127,12 @@ CREATE TABLE public.outcomes (
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    needs_review boolean DEFAULT false NOT NULL,
+    source character varying(500),
     CONSTRAINT outcomes_pkey PRIMARY KEY (id),
     CONSTRAINT outcomes_text_check CHECK (btrim(code) <> '' AND btrim(description) <> ''),
-    CONSTRAINT outcomes_program_fkey FOREIGN KEY (program_id) REFERENCES public.programs(id) ON DELETE RESTRICT
+    CONSTRAINT outcomes_program_fkey FOREIGN KEY (program_id) REFERENCES public.programs(id) ON DELETE RESTRICT,
+    CONSTRAINT outcomes_source_check CHECK (source ~ '^https?://')
 );
 CREATE UNIQUE INDEX outcomes_code_key ON public.outcomes (program_id, upper(code)) NULLS NOT DISTINCT;
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.outcomes FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -192,11 +210,13 @@ CREATE TABLE public.courses (
     created_by integer,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    source character varying(500),
     CONSTRAINT courses_pkey PRIMARY KEY (id),
     CONSTRAINT courses_code_check CHECK (code = btrim(code) AND code <> ''),
     CONSTRAINT courses_name_check CHECK (btrim(name) <> ''),
     CONSTRAINT courses_department_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE RESTRICT,
-    CONSTRAINT courses_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE RESTRICT
+    CONSTRAINT courses_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE RESTRICT,
+    CONSTRAINT courses_source_check CHECK (source ~ '^https?://')
 );
 CREATE UNIQUE INDEX courses_code_key ON public.courses (upper(code));
 CREATE INDEX courses_department_idx ON public.courses (department_id);
@@ -211,12 +231,15 @@ CREATE TABLE public.program_courses (
     curriculum_year integer NOT NULL,  -- the year in which this curriculum started
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    needs_review boolean DEFAULT false NOT NULL,
+    source character varying(500),
     CONSTRAINT program_courses_pkey PRIMARY KEY (id),
     CONSTRAINT program_courses_key UNIQUE (program_id, course_id, curriculum_year),
     CONSTRAINT program_courses_type_check CHECK (type IN ('major', 'service', 'elective', 'ge')),
     CONSTRAINT program_courses_year_check CHECK (curriculum_year BETWEEN 1950 AND 2100),
     CONSTRAINT program_courses_program_fkey FOREIGN KEY (program_id) REFERENCES public.programs(id) ON DELETE CASCADE,
-    CONSTRAINT program_courses_course_fkey FOREIGN KEY (course_id) REFERENCES public.courses(id) ON DELETE CASCADE
+    CONSTRAINT program_courses_course_fkey FOREIGN KEY (course_id) REFERENCES public.courses(id) ON DELETE CASCADE,
+    CONSTRAINT program_courses_source_check CHECK (source ~ '^https?://')
 );
 CREATE INDEX program_courses_course_idx ON public.program_courses (course_id);
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.program_courses FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

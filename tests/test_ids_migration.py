@@ -183,12 +183,12 @@ def test_the_old_tables_stay_if_anything_is_different(old, damage, part):
             run(old, "migrations", name)
     old.execute(damage)
     with pytest.raises(psycopg2.errors.RaiseException, match=f"not the same as the old ones: .*{part}"):
-        run(old, "migrations", MIGRATIONS[-1])
+        run(old, "migrations", "028_remove_replaced_tables.sql")
     old.execute("ROLLBACK")
     assert query(old, "SELECT count(*) FROM replaced.takes") == [(7,)]
 
 
-@pytest.mark.parametrize("number", range(21, 29))
+@pytest.mark.parametrize("number", range(21, 30))
 def test_needs_the_earlier_migrations(newest, number):
     names = [name for name in MIGRATIONS if name.startswith(f"0{number}")]
     undo(newest, f"0{number - 1}" if number > 21 else "018")
@@ -198,6 +198,17 @@ def test_needs_the_earlier_migrations(newest, number):
         run(newest, "migrations", names[0])
     newest.execute("ROLLBACK")
     assert structure(newest) == before
+
+
+def test_undoing_the_catalog_keeps_its_sources(newest):
+    newest.execute("""
+        INSERT INTO public.colleges (code, name, needs_review, source) VALUES ('CCS', 'Computer Studies', true, 'https://example.com');
+        UPDATE public.programs SET college_id = 1;
+        UPDATE public.courses SET source = 'https://example.com' WHERE id = 1;
+    """)
+    undo(newest, "029")
+    assert query(newest, "SELECT table_name, id, source, college_id FROM public.rollback_029_catalog ORDER BY 1") == [
+        ("colleges", 1, "https://example.com", None), ("courses", 1, "https://example.com", None), ("programs", 1, None, 1)]
 
 
 def test_what_the_old_tables_have_no_place_for_is_kept(newest):
