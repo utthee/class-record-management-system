@@ -103,8 +103,8 @@ def clean_details(details):
   for field, label in STUDENT_FIELDS.items():
     if not cleaned[field] and field != "program_code":
       raise ApiError(f"{label} cannot be empty.")
-  if not cleaned["year_level"].isdecimal():
-    raise ApiError("Year level must be a number.")
+  if not re.fullmatch(r"[1-9]", cleaned["year_level"]):
+    raise ApiError("Year level must be a number from 1 to 9.")
   if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", cleaned["email"]):
     raise ApiError("Enter a complete email address.")
   return {**cleaned, "year_level": int(cleaned["year_level"]), "program_code": cleaned["program_code"] or None}

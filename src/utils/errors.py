@@ -1,5 +1,5 @@
 from flask import jsonify
-from psycopg2.errors import StringDataRightTruncation
+from psycopg2.errors import CheckViolation, StringDataRightTruncation
 from werkzeug.exceptions import HTTPException
 
 
@@ -27,6 +27,11 @@ def register_error_handlers(server):
     @server.errorhandler(StringDataRightTruncation)
     def handle_value_too_long(e):
         return _error_response("One of the values is too long.", 400)
+
+    @server.errorhandler(CheckViolation)
+    def handle_broken_rule(e):
+        # The checks of the app have better messages. This is for what only the database noticed
+        return _error_response("One of the values is empty or not possible.", 400)
 
     @server.errorhandler(Exception)
     def handle_unexpected_error(e):
