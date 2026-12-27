@@ -11,7 +11,7 @@ from ..database import db_cursor
 from ..utils.change_log import find_changes
 from ..utils.errors import ApiError
 from ..utils.maintainer import by_option, maintainer_command
-from .model import STUDENT_FIELDS, clean_details, correct_details, get_student_by_id
+from .model import STUDENT_FIELDS, clean_details, correct_details, find_student
 
 
 @click.command("correct-student")
@@ -26,11 +26,11 @@ from .model import STUDENT_FIELDS, clean_details, correct_details, get_student_b
 @maintainer_command
 def correct_student(student_id, changed_by, new_student_id, **options):
     """Correct the details of a student, even one shared by several teachers."""
-    current = get_student_by_id(student_id)
+    current = find_student(student_id)
     if current is None:
         raise ApiError(f"There is no student with the ID {student_id}.")
 
-    typed = {field: value for field, value in {"student_id": new_student_id, **options}.items() if value is not None}
+    typed = {field: value for field, value in {"student_number": new_student_id, **options}.items() if value is not None}
     details = clean_details({**current, **typed})
     changes = find_changes(current, details, typed)
     if not changes:
