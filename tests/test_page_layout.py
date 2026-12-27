@@ -3,6 +3,7 @@ Nothing on a page may move when someone switches to another tab or view. These o
 browser, with a scrollbar that takes room like on Windows, and compare where things are. They are skipped
 without the browser: see Test in the README.
 """
+import time
 from pathlib import Path
 from threading import Thread
 
@@ -19,6 +20,7 @@ if not (Path(__file__).parent.parent / "src/client/dist/index.html").exists():
 
 DESKTOP, WIDE, TABLET, PHONE = (1440, 900), (1920, 1080), (768, 1024), (390, 844)
 SIZES = pytest.mark.parametrize("size", [DESKTOP, WIDE, TABLET, PHONE], ids=["desktop", "wide", "tablet", "phone"])
+running = []  # the requests that the server is answering now
 CONTENT_WIDTH = 1152  # of everything but the tables, see Centered in TabPage.jsx
 CLASS_TABS = ("overview", "classwork", "people", "attendance", "grades", "outcomes")
 ADMIN_TABS = ("teachers", "students", "courses", "programs", "settings", "log")
@@ -50,7 +52,14 @@ def browser():
 def address():
     from run import server as app  # with the screens, which the other tests don't need
 
-    server = make_server("127.0.0.1", 0, app, threaded=True)
+    def counted(environ, start_response):
+        running.append(environ)
+        try:
+            return app(environ, start_response)
+        finally:
+            running.remove(environ)
+
+    server = make_server("127.0.0.1", 0, counted, threaded=True)
     Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}"
     server.shutdown()
@@ -72,6 +81,10 @@ def open_page(browser, address):
     yield open_one
     for context in opened:
         context.close()
+    # The next test empties the database, which can't happen during a request
+    end = time.monotonic() + 10
+    while running and time.monotonic() < end:
+        time.sleep(0.02)
 
 
 @pytest.fixture
