@@ -391,23 +391,59 @@ Then build the screens again, see step 3. Each one after 001 can be undone with 
 After you write a new migration, change `schema.sql` and the diagram in `docs/database.md` too. `tests/test_schema.py` checks
 both.
 
+### Where the files are
+
+| Folder | What is in it |
+| --- | --- |
+| `src/` | Flask. One folder per feature, and `utils/` for what every feature needs, such as access and errors |
+| `src/client/src/` | The screens, in React. `features/` has one folder per feature |
+| `database/` | `schema.sql`, the migrations, their rollbacks and sample data |
+| `catalog/` | The courses, programs and outcomes that MSU-IIT publishes, to import in the Admin area |
+| `docs/` | The diagram of the database |
+| `tests/` | The tests of Flask and the database. The tests of the screens are next to their files, as `name.test.js` |
+
+A feature has the same name in Flask and in the screens:
+
+| Feature | Flask, in `src/` | Screens, in `src/client/src/features/` |
+| --- | --- | --- |
+| Signing in | `auth/` | `auth/` |
+| Classes, courses to choose from, school years | `classes/` | `classes/` |
+| Assessments and categories | `assessments/` | `assessments/` |
+| Students in classes | `students/` | `students/` |
+| Scores, grades, grading scales, emails and print | `grades/` | `grades/` |
+| Learning outcomes, program outcomes and targets | `outcomes/` | `outcomes/` |
+| Admin area | `admin/`, one file per topic | `admin/`, one folder per topic |
+| Home and profile | They use the routes of classes | `home/`, `profile/` |
+
+In a feature of Flask, `controller.py` has the addresses, and `model.py` and the other files read and save the data. In the
+screens, `app/` has the frame around every page, `components/ui/` has buttons, dialogs and fields, and `lib/` has code that
+several features share. Code that only one feature uses is in the folder of that feature.
+
+Names of files:
+
+* **React components:** `PascalCase.jsx`, named after the component. Pages end in `Page`, tabs in `Tab` and dialogs in
+  `Dialog`.
+* **Other JavaScript:** `camelCase.js`. Hooks start with `use`.
+* **Python files and folders:** `snake_case`. Tests are named after what they test, such as `test_grade_rules.py`.
+* Two names must never differ only by capital letters. Windows sees them as the same file, and Linux does not.
+
 ### Where the rules are
 
-* **Grades:** `src/utils/grades.py`. After a change, update `tests/test_grades.py`. Percentages and final grades are never
-  stored, so they always follow the scores.
-  Changing, moving and merging categories is in `src/utils/categories.py`.
-  Grading scales are in `src/utils/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
-* **Program outcomes:** `src/utils/program_outcomes.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives each PO
-  its code. Codes only change when an admin edits them, and deleted ones are not reused.
-* **Targets of learning outcomes:** `src/utils/targets.py`. An empty target uses the one of the class.
-* **Outcomes of a class:** `src/classes/outcomes.py` decides which ones are shown. GE outcomes are in the same table as POs,
-  without a program.
+* **Grades:** `src/grades/grade_rules.py`. After a change, update `tests/test_grade_rules.py`. Percentages and final grades are
+  never stored, so they always follow the scores.
+  Changing, moving and merging categories is in `src/assessments/categories.py`.
+  Grading scales are in `src/grades/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
+* **Program outcomes:** `src/outcomes/program_outcome_rules.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives
+  each PO its code. Codes only change when an admin edits them, and deleted ones are not reused.
+* **Targets of learning outcomes:** `src/outcomes/targets.py`. An empty target uses the one of the class.
+* **Outcomes of a class:** `src/outcomes/class_outcomes.py` decides which ones are shown. GE outcomes are in the same table
+  as POs, without a program.
 * **Access:** every route has `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused. For every
   address with a `class_id`, `src/utils/access.py` first checks that it is a class of this teacher. An ID in the rest of the
   address or in the data must be looked up together with that `class_id`. `tests/test_other_teachers.py` tries every route.
 * **Deleted classes:** only marked in `classes.deleted_at`. New queries on `classes` need `deleted_at IS NULL`. The check in
   `src/utils/access.py` and `lock_class` already do it. Students of a deleted class still count as shared.
-* **New students:** `src/student/new_students.py` has the checks for IDs, emails, programs and possible duplicates. A
+* **New students:** `src/students/new_students.py` has the checks for IDs, emails, programs and possible duplicates. A
   teacher only ever sees the name and ID of a student who is not in their class. Reviewing, importing the official list
   and merging are in `src/admin/students.py`.
 * **Tables:** [docs/database.md](docs/database.md) has a diagram of every table and says what can be deleted. Scores and
