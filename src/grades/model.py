@@ -6,7 +6,7 @@ from ..students.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
 from ..utils.validation import read_score
 from .class_grades import describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
-from .grade_rules import average_result
+from .grade_rules import average_result, summarize_results
 from .grading_scale import describe_scale
 
 
@@ -111,8 +111,19 @@ def read_outcome_results(cursor, class_id: int) -> dict[int, dict[int, Decimal |
     }
 
 
+def add_class_results(learning_outcomes: list[dict], results: list[dict]) -> list[dict]:
+    """
+    Every LO with the result of the class, or None. `results` has the results per number of an LO, for
+    every student of the class. Students without a result are left out, like for program outcomes.
+    """
+    return [
+        {**outcome, "result": summarize_results([student[outcome["code"]] for student in results if student.get(outcome["code"]) is not None], outcome["target"])}
+        for outcome in learning_outcomes
+    ]
+
+
 def get_outcome_results(class_id: int) -> dict:
-    """The average result of each student per learning outcome, the targets, and scores that need a correction."""
+    """The result of each student and of the class per learning outcome, the targets, and scores that need a correction."""
     with db_cursor(as_dict=True) as cursor:
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         cursor.execute(
@@ -128,7 +139,6 @@ def get_outcome_results(class_id: int) -> dict:
     data = [
         {
             **student,
-            "total_students": len(students),
             "clo_info": [
                 {"learning_outcome_code": number, "average_normalized": None if result is None else float(result)}
                 for number, result in results[student["id"]].items()
@@ -136,4 +146,5 @@ def get_outcome_results(class_id: int) -> dict:
         }
         for student in students if student["id"] in results
     ]
-    return {"data": data, **targets, "high_scores": high_scores}
+    outcomes = add_class_results(targets["learning_outcomes"], list(results.values()))
+    return {"data": data, **targets, "learning_outcomes": outcomes, "high_scores": high_scores}

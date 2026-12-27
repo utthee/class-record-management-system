@@ -29,16 +29,18 @@ test("shows the scores and escapes names", () => {
 
 test("marks a grade with missing scores as incomplete", () => {
   const assessments = [...DETAILS.assessments, { title: "Final", date_given: "2026-10-02", category_id: 2, is_counted: true, share: 0.75, max_score: 100 }, { title: "Practice", date_given: "2026-10-02", category_id: 2, is_counted: false, share: 0, max_score: 10 }];
-  const partial = gradeEmail({ ...DETAILS, assessments, student: { ...DETAILS.student, Final: null, Practice: 5, is_incomplete: true } });
-  for (const text of ["Incomplete", "Not scored yet", "80.90%", "Not counted in the grade", "5 out of 10"]) assert.ok(partial.html.includes(text), text);
+  const partial = gradeEmail({ ...DETAILS, assessments, student: { ...DETAILS.student, Final: null, Practice: 5, final_grade: "INC", grade_so_far: "1.75", is_incomplete: true } });
+  for (const text of ["Incomplete", "INC", "Grade so far", "1.75 so far", "Not scored yet", "80.90% so far", "Not counted in the grade", "5 out of 10"]) assert.ok(partial.html.includes(text), text);
   assert.ok(!partial.html.includes("Good Standing") && !partial.html.includes("null"));
-  assert.match(partial.text, /80.90% \(Final grade: 1.75\) - Incomplete\n/);
+  // 1.75 is never the final grade, not even without its label
+  assert.ok(!/>1\.75</.test(partial.html.split("Scores</h2>")[0]) && !partial.html.includes(">80.90%<"));
+  assert.ok(partial.text.startsWith("Grades for Ana <b> Cruz: Final grade: INC (incomplete). Grade so far: 1.75, percentage so far: 80.90%\n"));
 
   const none = gradeEmail({
     ...DETAILS,
     assessments,
-    student: { ...DETAILS.student, "Rizal'S Quiz": null, Final: null, Practice: null, percentage: null, final_grade: null, is_incomplete: true },
+    student: { ...DETAILS.student, "Rizal'S Quiz": null, Final: null, Practice: null, percentage: null, final_grade: "INC", grade_so_far: null, is_incomplete: true },
   });
-  assert.ok(none.html.includes("No grade yet") && !none.html.includes("null"));
-  assert.match(none.text, /No grade yet - Incomplete\n/);
+  assert.ok(none.html.includes("INC") && !none.html.includes("null"));
+  assert.match(none.text, /Final grade: INC \(incomplete\)\. Nothing is scored yet\n/);
 });

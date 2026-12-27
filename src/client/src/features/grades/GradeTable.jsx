@@ -4,21 +4,26 @@ import Avatar from "../../components/ui/Avatar";
 import { IconButton } from "../../components/ui/Button";
 import { percent, shareText } from "../../lib/assessments";
 import { cn } from "../../lib/cn";
-import { FINAL_GRADE, finalGrade } from "../../lib/labels";
+import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, soFar } from "../../lib/labels";
 import ScoreCell from "./ScoreCell";
 import { rangeOf } from "./useGridSelection";
 
 function Totals({ book, studentId }) {
-  const { percentage, final_grade: grade, isIncomplete, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
-  const label = percentage === null ? "No percentage yet" : `Percentage ${percentage}`;
+  const { percentage, final_grade: grade, grade_so_far, isIncomplete, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
+  const label = percentage === null ? "No percentage yet" : `Percentage ${isIncomplete ? soFar(percentage) : percentage}`;
+  const gradeLabel = grade === null ? `No ${finalGrade} yet` : `${FINAL_GRADE} ${grade}${grade_so_far ? `, ${GRADE_SO_FAR.toLowerCase()} ${grade_so_far}` : ""}`;
+  const note = "block text-xs font-semibold whitespace-nowrap text-warn";
   const style = "tabular border-b border-line bg-ground px-3 text-right text-lg lg:sticky";
   return (
     <>
-      <td role="gridcell" aria-label={`${label}${isIncomplete ? ", incomplete" : ""}${isPending ? ", not final" : ""}`} className={cn(style, "font-bold lg:right-19 lg:border-l", isPending && "text-ink-soft")}>
+      <td role="gridcell" aria-label={`${label}${isPending ? ", not final" : ""}`} className={cn(style, "font-bold lg:right-25 lg:border-l", isPending && "text-ink-soft")}>
         <span className="block leading-tight">{percentage === null ? "–" : `${percentage}%`}</span>
-        {isIncomplete && <span className="block text-xs font-semibold text-warn">Incomplete</span>}
+        {isIncomplete && percentage !== null && <span className={note}>so far</span>}
       </td>
-      <td role="gridcell" aria-label={grade === null ? `No ${finalGrade} yet` : `${FINAL_GRADE} ${grade}`} className={cn(style, "font-semibold lg:right-0", isPending && "text-ink-soft")}>{grade ?? "–"}</td>
+      <td role="gridcell" aria-label={gradeLabel} className={cn(style, "font-semibold lg:right-0", isPending && "text-ink-soft")}>
+        <span className="block leading-tight">{grade ?? "–"}</span>
+        {grade_so_far && <span className={note}>{soFar(grade_so_far)}</span>}
+      </td>
     </>
   );
 }
@@ -92,7 +97,7 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
           <col className="w-34 min-w-34 sm:w-56 sm:min-w-56" />
           {columns.map(({ title }) => <col key={title} className="w-25 min-w-25" />)}
           <col className="w-27 min-w-27" />
-          <col className="w-19 min-w-19" />
+          <col className="w-25 min-w-25" />
         </colgroup>
         <thead>
           <tr>
@@ -100,8 +105,8 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
               Student
             </th>
             {groupHeaders}
-            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-27 px-3 pb-3 text-right align-bottom font-bold lg:right-19 lg:z-[4] lg:border-l")}>Percentage</th>
-            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-19 px-3 pb-3 text-right align-bottom font-bold lg:right-0 lg:z-[4]")}>{FINAL_GRADE}</th>
+            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-27 px-3 pb-3 text-right align-bottom font-bold lg:right-25 lg:z-[4] lg:border-l")}>Percentage</th>
+            <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-25 px-3 pb-3 text-right align-bottom font-bold lg:right-0 lg:z-[4]")}>{FINAL_GRADE}</th>
           </tr>
           <tr>
             {columns.map((column) => (

@@ -10,7 +10,7 @@ An assessment that is not counted, such as practice work, affects no grade and n
 import hashlib
 import json
 
-from ..grades.class_grades import fetch_dicts, get_class_label, read_categories, read_counted, read_grades
+from ..grades.class_grades import describe_grade, fetch_dicts, get_class_label, read_categories, read_counted, read_grades
 from ..grades.grade_rules import BY_POINTS, EQUALLY, find_shares
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
@@ -80,14 +80,7 @@ def confirm_grades(cursor, class_id: int, before: dict, token, always: bool = Fa
 
 def read_all_grades(cursor, class_id: int) -> dict[int, dict]:
     """The grade of every student as text, by the ID of the student."""
-    return {
-        student: {
-            "percentage": None if result.grade.percentage is None else str(result.grade.percentage),
-            "final_grade": None if result.grade.final_grade is None else str(result.grade.final_grade),
-            "is_incomplete": result.grade.is_incomplete,
-        }
-        for student, result in read_grades(cursor, class_id).items()
-    }
+    return {student: describe_grade(result.grade) for student, result in read_grades(cursor, class_id).items()}
 
 
 # ---- Changing them

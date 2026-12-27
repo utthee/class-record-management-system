@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { countingName, percent } from "../../lib/assessments";
 import { rangesOf } from "../../lib/gradingScale";
-import { FINAL_GRADE } from "../../lib/labels";
+import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, INCOMPLETE, soFar } from "../../lib/labels";
 
 const ROWS_PER_PAGE = 20;
 
@@ -28,6 +28,8 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
     };
   }, [onDone]);
 
+  const hasIncomplete = students.some(({ is_incomplete }) => is_incomplete);
+  const headings = ["No.", "ID No.", "Name", "Percentage", FINAL_GRADE, ...(hasIncomplete ? [GRADE_SO_FAR] : []), "Remarks"];
   const pages = [];
   for (let start = 0; start < students.length; start += ROWS_PER_PAGE) pages.push({ start, rows: students.slice(start, start + ROWS_PER_PAGE) });
   const cell = "border border-black px-2 py-1.5 text-left";
@@ -52,7 +54,7 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
           <table className="tabular w-full border-collapse">
             <thead>
               <tr>
-                {["No.", "ID No.", "Name", "Percentage", FINAL_GRADE, "Remarks"].map((title) => <th key={title} scope="col" className={cell}>{title}</th>)}
+                {headings.map((title) => <th key={title} scope="col" className={cell}>{title}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -61,8 +63,9 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
                   <td className={cell}>{start + row + 1}</td>
                   <td className={`${cell} whitespace-nowrap`}>{student.student_number}</td>
                   <td className={cell}>{`${student.last_name}, ${student.first_name}`.toUpperCase()}</td>
-                  <td className={cell}>{student.percentage ?? "-"}</td>
+                  <td className={`${cell} whitespace-nowrap`}>{student.percentage === null ? "-" : student.is_incomplete ? soFar(student.percentage) : student.percentage}</td>
                   <td className={cell}>{student.final_grade ?? "-"}</td>
+                  {hasIncomplete && <td className={`${cell} whitespace-nowrap`}>{student.grade_so_far && soFar(student.grade_so_far)}</td>}
                   <td className={cell}>{remarksFor(student)}</td>
                 </tr>
               ))}
@@ -71,8 +74,8 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
           {index === pages.length - 1 && (
             <div className="break-inside-avoid">
               <p className="mt-3">***** NOTHING FOLLOWS *****</p>
-              {students.some(({ is_incomplete }) => is_incomplete) && (
-                <p className="mt-2 text-[9pt]">Incomplete: some work is not scored yet and is left out of the grade.</p>
+              {hasIncomplete && (
+                <p className="mt-2 text-[9pt]">{INCOMPLETE}: some counted work is not scored yet, so there is no {finalGrade}. The result so far leaves it out and can still change.</p>
               )}
               <table className="tabular mt-5 w-full table-fixed border-collapse text-[8pt]">
                 <caption className="mb-1 text-left text-[9pt] font-bold">Grading scale of this class</caption>

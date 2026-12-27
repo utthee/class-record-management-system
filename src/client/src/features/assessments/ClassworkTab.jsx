@@ -14,6 +14,7 @@ import { countingName, examsIn, groupByCategory, percent, shareText } from "../.
 import { longDate } from "../../lib/dates";
 import { classApi, classUrl } from "../../lib/classes";
 import { count } from "../../lib/count";
+import { finalGrade, INCOMPLETE } from "../../lib/labels";
 import { useApi } from "../../lib/useApi";
 import { useClass } from "../classes/useClass";
 import AssessmentDialog from "./AssessmentDialog";
@@ -80,7 +81,7 @@ function Category({ group, size, isSearching, codesOf, onAdd, onMerge, onEditCat
       </div>
       {isWaiting && !isSearching && (
         <p className="pt-3 text-ink-soft">
-          {items.length === 0 ? "No assessments yet." : "Nothing in here counts yet."} Until it has scored work, it is left out and grades are marked Incomplete.
+          {items.length === 0 ? "No assessments yet." : "Nothing in here counts yet."} Until it has scored work, it is left out and every {finalGrade} is {INCOMPLETE}.
         </p>
       )}
       {exams > 1 && !isSearching && (

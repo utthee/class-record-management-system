@@ -117,6 +117,7 @@ def _plan(cursor, class_id: int, new) -> dict:
             changes.append({
                 "student_number": student_number, "first_name": first_name, "last_name": last_name,
                 "percentage": str(grade.percentage), "old": str(grade.final_grade), "new": str(after),
+                "is_incomplete": grade.is_incomplete,  # then both are only the grade so far
             })
     seen = [as_numbers(old), as_numbers(new), changes]
     return {

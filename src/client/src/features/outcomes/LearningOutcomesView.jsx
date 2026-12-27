@@ -8,7 +8,7 @@ import { count } from "../../lib/count";
 import { sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import HighScoreNotice from "../grades/HighScoreNotice";
-import { showPercent, studentResult, summarizeOutcomes } from "./learningOutcomes";
+import { describeOutcomes, showPercent, studentResult } from "./learningOutcomes";
 import OutcomeResult from "./OutcomeResult";
 import OutcomeTarget, { ClassTarget } from "./OutcomeTarget";
 import { useTargetDialogs } from "./useTargetDialogs";
@@ -77,7 +77,7 @@ export default function LearningOutcomesView({ classInfo, nameOf, onCorrect, onT
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="px-4 pt-6 sm:px-0"><Skeleton className="h-96" label="Loading results" /></div>;
 
-  const outcomes = summarizeOutcomes(data);
+  const outcomes = describeOutcomes(data);
   if (outcomes.length === 0) {
     return <EmptyState icon={Target} title="No learning outcomes yet" text="Add learning outcomes to this class to see results here." />;
   }
@@ -97,20 +97,22 @@ export default function LearningOutcomesView({ classInfo, nameOf, onCorrect, onT
 
         <ul className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
           {outcomes.map((outcome) => {
-            const { code, description, average, reached, attainment, hasAssessment, isAffected } = outcome;
+            const { code, description, result, hasAssessment, isAffected } = outcome;
+            const without = data.data.length - (result?.students ?? 0);
             return (
               <OutcomeResult
                 key={code}
                 code={`LO${code}`}
                 description={description}
                 details={data.programs.length > 0 && <p className="text-ink-soft">{linkedPrograms(data.programs, code).join("; ") || "No outcome linked"}</p>}
-                attainment={attainment}
-                average={average}
+                attainment={result?.attainment ?? null}
+                average={result?.average}
                 averageLabel="Class average"
               >
                 <p>
-                  {attainment !== null && `${reached} of ${count(data.data[0].total_students, "student")} reached ${outcome.target}%.`}
-                  {attainment === null && (hasAssessment ? "Nothing is scored yet." : "No assessment is linked to it yet.")}
+                  {result && `${result.reached} of ${count(result.students, "student")} with a result reached ${outcome.target}%.`}
+                  {result && without > 0 && ` ${count(without, "student")} without a result ${without === 1 ? "is" : "are"} left out.`}
+                  {!result && (hasAssessment ? "Nothing is scored yet." : "No assessment is linked to it yet.")}
                 </p>
                 {isAffected && <p className="flex items-center gap-2 font-semibold text-warn"><TriangleAlert size={18} aria-hidden="true" className="shrink-0" />May be wrong, because a score is above the highest score.</p>}
                 <div className="mt-2 text-ink"><OutcomeTarget outcome={outcome} onChange={() => targets.openOutcome(outcome)} /></div>

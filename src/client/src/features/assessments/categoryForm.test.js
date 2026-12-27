@@ -51,6 +51,6 @@ test("a weight that was not touched is sent exactly as it was", () => {
 
 test("moves a category, and shows a grade in one line", () => {
   assert.deepEqual(moved(["a", "b", "c"], 2, -1), ["a", "c", "b"]);
-  assert.equal(gradeText({ percentage: "84.55", final_grade: "1.75", is_incomplete: true }), "84.55%, 1.75, Incomplete");
-  assert.equal(gradeText({ percentage: null, final_grade: null, is_incomplete: true }), "No grade yet");
+  assert.equal(gradeText({ percentage: "84.55", final_grade: "INC", grade_so_far: "1.75", is_incomplete: true }), "84.55% so far, INC (1.75 so far)");
+  assert.equal(gradeText({ percentage: null, final_grade: "INC", grade_so_far: null, is_incomplete: true }), "INC, nothing scored yet");
 });

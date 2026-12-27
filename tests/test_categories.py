@@ -45,7 +45,7 @@ def edit(client, class_id, title, **changes):
 
 
 def grades(client, class_id):
-    return {row["student_number"][-1]: (row["percentage"], row["final_grade"], row["is_incomplete"]) for row in client.get(url(class_id, "grades")).json["class_records"]}
+    return {row["student_number"][-1]: (row["percentage"], row["grade_so_far"] if row["is_incomplete"] else row["final_grade"], row["is_incomplete"]) for row in client.get(url(class_id, "grades")).json["class_records"]}
 
 
 def put(client, class_id, changes, **more):
@@ -125,7 +125,7 @@ def test_what_is_not_scored_is_left_out_and_the_grade_is_incomplete(teacher, new
     # A category without assessments is a part of the grade that is still missing
     confirmed(lambda **token: put(teacher, new, {"Final exam": {"weight": 0.2}, "Attendance": {"weight": 0.1}}, **token))
     record = teacher.get(url(new, "grades")).json["class_records"][0]
-    assert (record["missing"], record["is_incomplete"], record["percentage"]) == ([], True, "71.11")
+    assert (record["missing"], record["is_incomplete"], record["percentage"], record["final_grade"], record["grade_so_far"]) == ([], True, "71.11", "INC", "2.25")
 
 
 def test_random_classes_against_a_simple_calculation():
@@ -236,7 +236,8 @@ def test_move_an_assessment(teacher, scored):
     answer = move()
     assert answer.json["code"] == "confirm_grades" and answer.json["graded_count"] == 1
     assert answer.json["changes"] == [{"student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
-        "old": {"percentage": "69.00", "final_grade": "2.25", "is_incomplete": False}, "new": {"percentage": "68.00", "final_grade": "2.25", "is_incomplete": False}}]
+        "old": {"percentage": "69.00", "final_grade": "2.25", "grade_so_far": None, "is_incomplete": False},
+        "new": {"percentage": "68.00", "final_grade": "2.25", "grade_so_far": None, "is_incomplete": False}}]
     assert grades(teacher, scored) == before and log("change_assessment") == []  # nothing is saved yet
     save_score(teacher, scored, "Final", 71)
     late = move(token=answer.json["token"])

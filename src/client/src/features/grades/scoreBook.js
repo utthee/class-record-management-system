@@ -17,7 +17,7 @@ export class ScoreBook {
   #save;
   #limit;
   #saved = new Map(); // student id -> { [title]: score }, null when not scored
-  #grades = new Map(); // student id -> { percentage, final_grade, isIncomplete }
+  #grades = new Map(); // student id -> { percentage, final_grade, grade_so_far, isIncomplete }
   #oldZeros = new Map(); // student id -> titles of zeros that may be missing scores
   #edits = new Map(); // cell key -> { studentId, title, text, value, status, message }
   #busy = new Map(); // student id -> title being saved
@@ -66,8 +66,8 @@ export class ScoreBook {
   }
 
   /**
-   * { percentage, final_grade, isIncomplete, isPending }. The grade is null if nothing is
-   * scored. isPending means a change is not saved, so it is not counted yet.
+   * { percentage, final_grade, grade_so_far, isIncomplete, isPending }. While it is incomplete, final_grade
+   * is INC and the percentage is only so far. It is null if nothing is scored. isPending means a change is not saved, so it is not counted yet.
    */
   getRow(studentId) {
     if (!this.#rowViews.has(studentId)) {
@@ -147,9 +147,9 @@ export class ScoreBook {
     return this.#oldZeros.get(studentId).includes(title);
   }
 
-  #setGrade(studentId, { percentage, final_grade, is_incomplete, needs_review }) {
+  #setGrade(studentId, { percentage, final_grade, grade_so_far, is_incomplete, needs_review }) {
     this.#oldZeros.set(studentId, needs_review);
-    this.#grades.set(studentId, { percentage, final_grade, isIncomplete: is_incomplete });
+    this.#grades.set(studentId, { percentage, final_grade, grade_so_far, isIncomplete: is_incomplete });
   }
 
   #lastGoodText(studentId, title) {

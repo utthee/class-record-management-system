@@ -77,8 +77,9 @@ Final exam 30%, and teachers can change them.
 * An assessment has no weight of its own. The app shows how much of the final grade it is now, such as "about 8%".
 * A category without any scored work is left out in the same way as a missing score.
 * Practice work can be marked as "Not counted". It then affects no grade and no outcome.
-* A missing score is not a 0. It is left out, the rest is scaled up, and the grade is marked as incomplete. Enter 0 for
-  work that was never submitted.
+* A missing score is not a 0. It is left out, and the rest is scaled up. Enter 0 for work that was never submitted.
+* While counted work is missing, the final grade is **INC**. The app, the print, the Excel file and the emails show the
+  current result separately, as "so far". The same goes for a class where a category has no work that counts yet.
 * Weights should add up to 100%. Below that, the app shows a reminder and uses them as they are. They can't go over 100%. A
   class from before categories that is over it already keeps its grades, and its total can only be lowered.
 * A score can't be above the highest score. If an old one still is, the app marks it and the teacher corrects it. The app
@@ -106,7 +107,8 @@ first:
 
 **Learning outcomes.** A student's result for an LO is the average of the assessments linked to it. Each one counts the
 same, and missing scores are left out. A class has one target, 60% at first. An LO can have its own target instead. Targets
-only show who reached an LO. They never change a score, percentage or final grade.
+only show who reached an LO. They never change a score, percentage or final grade. The share of students who reached an LO
+only counts students who have a result, as for POs.
 
 **Program outcomes.** A student's result for a PO is the average of the linked LOs that have a result. A student reaches a
 PO with 60%, and only counts for the POs of their own program. Admins see totals only, and groups of fewer than 5 students

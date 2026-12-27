@@ -1,31 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { showPercent, studentResult, summarizeOutcomes, targetError } from "./learningOutcomes.js";
+import { describeOutcomes, showPercent, studentResult, targetError } from "./learningOutcomes.js";
 
 const student = (results, student_number = "1") => ({
   student_number,
-  total_students: 4,
   clo_info: Object.entries(results).map(([code, average_normalized]) => ({ learning_outcome_code: Number(code), average_normalized })),
 });
 const outcome = (code, target = 60) => ({ code, description: `Outcome ${code}`, target, is_own: target !== 60 });
-const summary = (data, learning_outcomes, high_scores = []) => summarizeOutcomes({ data, learning_outcomes, high_scores });
-const numbers = (list) => list.map(({ average, reached, attainment }) => ({ average, reached, attainment }));
-
-test("every outcome is compared with its own target", () => {
-  const students = [student({ 1: 80, 2: 80 }), student({ 1: 60, 2: 74.99 }), student({ 1: 40, 2: 75 })];
-  assert.deepEqual(numbers(summary(students, [outcome(1), outcome(2, 75)])), [
-    { average: 60, reached: 2, attainment: 50 },
-    { average: (80 + 74.99 + 75) / 3, reached: 2, attainment: 50 },
-  ]);
-});
-
-test("without results there is not enough data, which is not 0%", () => {
-  const list = summary([student({ 1: null }), student({ 1: null })], [outcome(1), outcome(2)]);
-  assert.deepEqual(numbers(list), [{ average: null, reached: 0, attainment: null }, { average: null, reached: 0, attainment: null }]);
+const summary = (data, learning_outcomes, high_scores = []) => describeOutcomes({ data, learning_outcomes, high_scores });
+test("the result of the class comes from Flask, and is kept as it is", () => {
+  const result = { students: 2, reached: 1, attainment: "50.00", average: "61.25" };
+  const list = summary([student({ 1: null }), student({ 1: 80 })], [{ ...outcome(1), result }, { ...outcome(2), result: null }]);
+  assert.deepEqual(list.map((item) => item.result), [result, null]);
   assert.deepEqual(list.map(({ hasAssessment }) => hasAssessment), [true, false]);
-  assert.deepEqual(summary([], [outcome(1)])[0].attainment, null);
-  assert.equal(summary([student({ 1: 0 })], [outcome(1)])[0].attainment, 0);
 });
 
 test("scores above the highest score mark the outcome and the student", () => {

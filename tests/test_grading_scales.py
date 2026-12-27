@@ -64,8 +64,8 @@ def saved_grades():
 def test_the_preview_shows_old_and_new_grades_and_saves_nothing(teacher, graded):
     shown = preview(teacher).json
     assert shown["changes"] == [
-        {"student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "percentage": "90.00", "old": "1.50", "new": "1.25"},
-        {"student_number": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "percentage": "50.00", "old": "3.00", "new": "5.00"},
+        {"student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "percentage": "90.00", "old": "1.50", "new": "1.25", "is_incomplete": False},
+        {"student_number": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "percentage": "50.00", "old": "3.00", "new": "5.00", "is_incomplete": False},
     ]
     assert shown["graded_count"] == 2 and shown["is_default"] is False
     assert details(teacher)["minimums"] == SCALE and log() == []
@@ -76,7 +76,7 @@ def test_saving_changes_every_grade_and_no_percentage_or_score(teacher, graded):
     assert save(teacher).json == {"changed": 2}
     assert saved_grades() == before
     record = read_class(teacher)
-    assert [(row["percentage"], row["final_grade"]) for row in record["class_records"]] == [("90.00", "1.25"), ("50.00", "5.00"), (None, None)]
+    assert [(row["percentage"], row["final_grade"]) for row in record["class_records"]] == [("90.00", "1.25"), ("50.00", "5.00"), (None, "INC")]
     assert record["grading_scale"] == details(teacher) == {"minimums": CUSTOM, "school_default": SCALE, "status": "custom", "can_change": True}
     assert set_score(teacher, ANA, 55.25).json["final_grade"] == "3.00"  # a new score uses it too
     assert details(teacher, CS102)["status"] == "default"  # the other class did not change
@@ -86,6 +86,11 @@ def test_saving_changes_every_grade_and_no_percentage_or_score(teacher, graded):
     assert old == "1.00 from 98, 1.25 from 92, 1.50 from 86, 1.75 from 80, 2.00 from 74, 2.25 from 68, 2.50 from 62, 2.75 from 56, 3.00 from 50"
     assert new.startswith("1.00 from 95, 1.25 from 90, 1.50 from 85, 1.75 from 80.5") and new.endswith("3.00 from 55.25")
     assert "Ana" not in json.dumps(entry[3]) and "2099" not in json.dumps(entry[3])
+
+
+def test_the_preview_says_what_is_only_a_grade_so_far(teacher, graded):
+    rows("INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id) SELECT 1, 'Later', 'x', 'Quiz', '2026-12-01', 10, min(category_id) FROM assessments WHERE class_id = 1 RETURNING id")
+    assert [(change["old"], change["new"], change["is_incomplete"]) for change in preview(teacher).json["changes"]] == [("1.50", "1.25", True), ("3.00", "5.00", True)]
 
 
 def test_learning_outcome_results_do_not_change(teacher, graded):

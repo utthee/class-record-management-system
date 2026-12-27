@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByCategory } from "../../lib/assessments";
 import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
+import { finalGrade, INCOMPLETE } from "../../lib/labels";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import WeightNotice from "../assessments/WeightNotice";
@@ -275,7 +276,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
             />
           )}
         </div>
-        <p className="px-4 pt-3 text-ink-soft sm:px-0">Work that is not scored yet (–) is left out of the grade. Enter 0 for work that was never submitted.</p>
+        <p className="px-4 pt-3 text-ink-soft sm:px-0">Until all counted work is scored, the {finalGrade} is {INCOMPLETE}. The result so far leaves out work that is not scored yet (–). Enter 0 for work that was never submitted.</p>
       </div>
 
       <Dialog

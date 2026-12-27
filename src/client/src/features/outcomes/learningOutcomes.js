@@ -13,24 +13,15 @@ export function targetError(text) {
 const resultOf = ({ clo_info }, code) => clo_info.find((o) => o.learning_outcome_code === code)?.average_normalized ?? null;
 
 /**
- * Class results for every LO, compared with the target that it uses. The average only counts
- * students who have a result, while the attainment is measured against everyone enrolled. Both
- * are null if nothing is scored.
+ * Every LO with what the page needs beside the result of the class. Flask computes that one, and only
+ * counts students who have a result. It is null if nobody has one.
  */
-export function summarizeOutcomes({ data: students, learning_outcomes, high_scores }) {
-  return learning_outcomes.map((outcome) => {
-    const results = students.map((student) => resultOf(student, outcome.code)).filter((result) => result !== null);
-    const reached = results.filter((result) => result >= outcome.target).length;
-    const hasResults = results.length > 0;
-    return {
-      ...outcome,
-      hasAssessment: students.some(({ clo_info }) => clo_info.some((o) => o.learning_outcome_code === outcome.code)),
-      average: hasResults ? results.reduce((sum, result) => sum + result, 0) / results.length : null,
-      reached,
-      attainment: hasResults ? (reached / students[0].total_students) * 100 : null,
-      isAffected: high_scores.some((score) => score.learning_outcomes.includes(outcome.code)),
-    };
-  });
+export function describeOutcomes({ data: students, learning_outcomes, high_scores }) {
+  return learning_outcomes.map((outcome) => ({
+    ...outcome,
+    hasAssessment: students.some(({ clo_info }) => clo_info.some((o) => o.learning_outcome_code === outcome.code)),
+    isAffected: high_scores.some((score) => score.learning_outcomes.includes(outcome.code)),
+  }));
 }
 
 /** The result of one student: { result, isBelow, isAffected }. */

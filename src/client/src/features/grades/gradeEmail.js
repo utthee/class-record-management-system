@@ -1,6 +1,6 @@
 import { groupByCategory, percent, shareText } from "../../lib/assessments.js";
 import { rangesOf, scaleInWords } from "../../lib/gradingScale.js";
-import { FINAL_GRADE } from "../../lib/labels.js";
+import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, soFar } from "../../lib/labels.js";
 
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -14,8 +14,8 @@ function performance(percentage) {
 }
 
 /**
- * The email for one student. `student` has names, email, percentage, final_grade, is_incomplete
- * and a score per assessment title. The percentage and score can be null. Email apps need inline styles and tables.
+ * The email for one student. `student` has names, email, percentage, final_grade, grade_so_far, is_incomplete
+ * and a score per assessment title. The percentage, grade_so_far and scores can be null. Email apps need inline styles and tables.
  */
 export function gradeEmail({ student, assessments, categories, minimums, classInfo, courseName, teacher }) {
   const e = escapeHtml;
@@ -23,11 +23,18 @@ export function gradeEmail({ student, assessments, categories, minimums, classIn
   const hasGrade = student.percentage !== null;
   const isIncomplete = student.is_incomplete;
   const status = isIncomplete ? "Incomplete" : performance(Number(student.percentage));
+  const summary = isIncomplete
+    ? `${FINAL_GRADE}: ${student.final_grade} (incomplete). ${hasGrade ? `${GRADE_SO_FAR}: ${student.grade_so_far}, percentage so far: ${student.percentage}%` : "Nothing is scored yet"}`
+    : `${student.percentage}% (${FINAL_GRADE}: ${student.final_grade})`;
   const row = (label, value, isStrong) => `
           <tr>
             <td style="padding:10px 0;border-bottom:1px solid #e2dfe3;color:${isStrong ? "#241f26" : "#625b65"};">${label}</td>
             <td align="right" style="padding:10px 0;border-bottom:1px solid #e2dfe3;font-weight:bold;white-space:nowrap;">${value}</td>
           </tr>`;
+
+  const results = isIncomplete
+    ? row(FINAL_GRADE, e(student.final_grade), true) + (hasGrade ? row(GRADE_SO_FAR, soFar(e(student.grade_so_far)), true) + row("Percentage", soFar(`${e(student.percentage)}%`), true) : "")
+    : row("Percentage", `${e(student.percentage)}%`, true) + row(FINAL_GRADE, e(student.final_grade), true);
 
   const share = (item) => (item.is_counted ? `${shareText(item)} of grade` : "Not counted in the grade");
   const scoreRow = (item) => row(
@@ -58,7 +65,7 @@ export function gradeEmail({ student, assessments, categories, minimums, classIn
       <td style="padding:28px 32px;">
         <p style="margin:0 0 20px;">Dear ${e(name)},</p>
         <p style="margin:0 0 20px;">Here are your grades for this class.</p>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${row("Percentage", hasGrade ? `${e(student.percentage)}%` : "No grade yet", true)}${row(FINAL_GRADE, hasGrade ? e(student.final_grade) : "No grade yet", true)}${row(isIncomplete ? "Status" : "Performance", status, true)}
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${results}${row(isIncomplete ? "Status" : "Performance", status, true)}
         </table>
         <h2 style="margin:0 0 4px;font-size:19px;">Scores</h2>
         <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">${scores.join("")}
@@ -72,7 +79,7 @@ export function gradeEmail({ student, assessments, categories, minimums, classIn
           </tr>`)
           .join("")}
         </table>
-${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px;">This grade is incomplete. Work that is not scored yet is left out, so the grade can still change.</p>\n` : ""}        <p style="margin:0;">If you have questions about your grades, please contact your instructor.</p>
+${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px;">You have no ${finalGrade} yet, because some work that counts is not scored. What you have so far leaves it out, and can still change.</p>\n` : ""}        <p style="margin:0;">If you have questions about your grades, please contact your instructor.</p>
         <p style="margin:20px 0 0;"><strong>${e(teacher)}</strong><br>Instructor</p>
       </td>
     </tr>
@@ -85,6 +92,6 @@ ${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px
     to: student.email,
     subject: `Grades for ${classInfo.course_code} - ${classInfo.section_code}`,
     html,
-    text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (${FINAL_GRADE}: ${student.final_grade})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}\nGrading scale: ${scaleInWords(minimums)}`,
+    text: `Grades for ${name}: ${summary}\nGrading scale: ${scaleInWords(minimums)}`,
   };
 }

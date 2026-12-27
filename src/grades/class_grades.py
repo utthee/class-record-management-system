@@ -3,7 +3,7 @@ from typing import NamedTuple
 
 from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label
 from ..utils.errors import ApiError
-from .grade_rules import Grade, compute_grade
+from .grade_rules import INCOMPLETE, Grade, compute_grade
 
 
 class StudentScores(NamedTuple):
@@ -110,16 +110,23 @@ def find_high_scores(cursor, class_id: int) -> list[dict]:
     )
 
 
-def describe(result: StudentScores) -> dict:
-    """The grade as it is sent to the browser. Percentages are text, so 80.00 keeps its zeros."""
-    percentage, final_grade, missing, _ = result.grade
+def describe_grade(grade: Grade) -> dict:
+    """
+    The grade as people see it. While counted work is missing, the final grade is INC, and the current one
+    is only the grade so far. Everything is text, so 80.00 keeps its zeros.
+    """
+    percentage, current = (None if value is None else str(value) for value in (grade.percentage, grade.final_grade))
     return {
-        "percentage": None if percentage is None else str(percentage),
-        "final_grade": None if final_grade is None else str(final_grade),
-        "missing": list(missing),
-        "is_incomplete": result.grade.is_incomplete,
-        "needs_review": result.needs_review,
+        "percentage": percentage,  # also only so far, if it is incomplete
+        "final_grade": INCOMPLETE if grade.is_incomplete else current,
+        "grade_so_far": current if grade.is_incomplete else None,
+        "is_incomplete": grade.is_incomplete,
     }
+
+
+def describe(result: StudentScores) -> dict:
+    """The grade as it is sent to the browser."""
+    return {**describe_grade(result.grade), "missing": list(result.grade.missing), "needs_review": result.needs_review}
 
 
 # ---- For the commands

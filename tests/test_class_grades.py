@@ -31,9 +31,11 @@ def percentage(client, student=ANA):
 def test_saving_returns_the_new_grade(teacher):
     assert percentage(teacher) is None
     saved = save(teacher, "Quiz", 43).json
-    assert (saved["score"], saved["percentage"], saved["final_grade"], saved["missing"]) == (43, "86.00", "1.50", ["Final"])
+    assert (saved["score"], saved["percentage"], saved["final_grade"], saved["missing"]) == (43, "86.00", "INC", ["Final"])
+    assert (saved["grade_so_far"], saved["is_incomplete"]) == ("1.50", True)
     saved = save(teacher, "Final", 77.5).json
     assert (saved["percentage"], saved["final_grade"], saved["missing"]) == ("80.90", "1.75", [])
+    assert (saved["grade_so_far"], saved["is_incomplete"]) == (None, False)
     assert percentage(teacher) == 80.9
 
     # Clearing makes a score missing again, and 0 is a real score
@@ -41,7 +43,7 @@ def test_saving_returns_the_new_grade(teacher):
     assert save(teacher, "Quiz", 0).json["percentage"] == "46.50"
     save(teacher, "Quiz", None)
     saved = save(teacher, "Final", None).json
-    assert (saved["percentage"], saved["final_grade"]) == (None, None)
+    assert (saved["percentage"], saved["final_grade"], saved["grade_so_far"]) == (None, "INC", None)
     assert percentage(teacher) is None
 
 
@@ -72,8 +74,8 @@ def test_assessment_changes_update_every_student(teacher):
 def test_the_class_shows_the_computed_grade(teacher):
     save(teacher, "Quiz", 43)
     ana, ben = teacher.get(url(CS101, "grades")).json["class_records"]
-    assert (ana["percentage"], ana["final_grade"], ana["missing"], ana["Quiz"], ana["Final"]) == ("86.00", "1.50", ["Final"], 43, None)
-    assert (ben["percentage"], ben["final_grade"], ben["missing"]) == (None, None, ["Final", "Quiz"])
+    assert (ana["percentage"], ana["final_grade"], ana["missing"], ana["Quiz"], ana["Final"]) == ("86.00", "INC", ["Final"], 43, None)
+    assert (ben["percentage"], ben["final_grade"], ben["missing"]) == (None, "INC", ["Final", "Quiz"])
 
 
 def test_learning_outcomes_leave_out_missing_scores(teacher):
@@ -81,12 +83,22 @@ def test_learning_outcomes_leave_out_missing_scores(teacher):
     ana, ben = teacher.get(url(CS101, "outcome_results")).json["data"]
     assert ana["clo_info"] == [{"learning_outcome_code": 1, "average_normalized": 86}]
     assert ben["clo_info"] == [{"learning_outcome_code": 1, "average_normalized": None}]
-    assert ana["total_students"] == 2
+
+
+def test_a_class_result_only_counts_students_with_a_result(teacher):
+    """Like for program outcomes. Ben has no score, so he did not miss the target."""
+    def result():
+        return teacher.get(url(CS101, "outcome_results")).json["learning_outcomes"][0]["result"]
+    assert result() is None  # not 0%
+    save(teacher, "Quiz", 43)
+    assert result() == {"students": 1, "reached": 1, "attainment": "100.00", "average": "86.00"}
+    save(teacher, "Quiz", 0, BEN)  # a 0 is a result
+    assert result() == {"students": 2, "reached": 1, "attainment": "50.00", "average": "43.00"}
 
 
 def test_decimal_scores_are_exact(teacher):
     assert save(teacher, "Final", 33.3).json["percentage"] == "33.30"
-    assert save(teacher, "Final", 49.995).json["final_grade"] == "3.00"
+    assert save(teacher, "Final", 49.995).json["grade_so_far"] == "3.00"
     # More digits than the old "real" could keep
     assert save(teacher, "Final", 66.123456789).json["score"] == 66.123456789
     assert one("SELECT score::text FROM scores WHERE assessment_id = 2 AND enrollment_id = 1") == ("66.123456789",)

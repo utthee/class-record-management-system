@@ -1,5 +1,6 @@
 /** The categories of a class in a form. */
 import { required } from "../../lib/formRules.js";
+import { soFar } from "../../lib/labels.js";
 
 /** 0.25 and "25" describe the same share. Two decimals are shown. */
 const toPercentText = (fraction) => String(Math.round(fraction * 10000) / 100);
@@ -53,6 +54,8 @@ export function moved(list, index, step) {
   return next;
 }
 
-/** "84.55%, 1.75" or "No grade yet", for the lists of old and new grades. */
-export const gradeText = ({ percentage, final_grade, is_incomplete }) =>
-  (percentage === null ? "No grade yet" : `${percentage}%, ${final_grade}${is_incomplete ? ", Incomplete" : ""}`);
+/** "84.55%, 1.75", "84.55% so far, INC (1.75 so far)" or "INC, nothing scored yet", for the lists of old and new grades. */
+export function gradeText({ percentage, final_grade, grade_so_far, is_incomplete }) {
+  if (!is_incomplete) return `${percentage}%, ${final_grade}`;
+  return percentage === null ? `${final_grade}, nothing scored yet` : `${soFar(`${percentage}%`)}, ${final_grade} (${soFar(grade_so_far)})`;
+}

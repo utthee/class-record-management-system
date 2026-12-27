@@ -1,4 +1,5 @@
 import { totalWeight } from "../../lib/assessments.js";
+import { finalGrade, INCOMPLETE } from "../../lib/labels.js";
 
 export const countOf = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 
@@ -10,7 +11,7 @@ export function gradeWarnings({ categories, incomplete, oldZeros, highScores = 0
     warnings.push(`Weights add up to ${total}%, not 100%, so these percentages are too ${total < 100 ? "low" : "high"}.`);
   }
   if (incomplete > 0) {
-    warnings.push(`${countOf(incomplete)} ${incomplete === 1 ? "has" : "have"} work that is not scored yet. Their grade will be marked Incomplete.`);
+    warnings.push(`${countOf(incomplete)} ${incomplete === 1 ? "has" : "have"} work that is not scored yet. Their ${finalGrade} will be ${INCOMPLETE}, with the result so far beside it.`);
   }
   if (oldZeros > 0) {
     warnings.push(`${oldZeros} old ${oldZeros === 1 ? "zero is" : "zeros are"} not reviewed yet and ${oldZeros === 1 ? "counts" : "count"} as 0.`);
