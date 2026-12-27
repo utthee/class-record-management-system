@@ -13,13 +13,20 @@ const cellText = (result) => {
 };
 const term = (item) => termLabel({ academic_year: item.academic_year, semester: SEMESTERS[item.semester - 1] });
 
-/** Totals over the classes of all teachers. Flask sends no names, IDs or scores of students. */
-export default function ProgramResults({ code }) {
+/**
+ * Totals over the classes of all teachers. Flask sends no names, IDs or scores of students.
+ * `group` is a program, or general education, where `programs` are the ones to choose from.
+ */
+export default function ProgramResults({ group, programs }) {
+  const isGE = group.id === null;
+  const [programId, setProgramId] = useState("");
   const [chosen, setChosen] = useState("");
-  const { data, error, isLoading, reload } = useApi(`admin/results/${code}/${chosen}`, () => {
+  const { data, error, isLoading, reload } = useApi(`admin/results/${group.id}/${programId}/${chosen}`, () => {
     const [academic_year, semester] = chosen.split("/");
-    return api.get("/api/admin/program_results", chosen ? { program: code, academic_year, semester } : { program: code });
+    const path = isGE ? "/api/admin/general_education/results" : `/api/admin/programs/${group.id}/results`;
+    return api.get(path, { ...(chosen && { academic_year, semester }), ...(programId && { program_id: programId }) });
   });
+  const students = isGE ? `students${programId ? ` of ${programs.find(({ id }) => String(id) === programId).code}` : ""}` : `students of ${group.code}`;
   const [terms, setTerms] = useState([]);
   if (data && data.terms.length !== terms.length) setTerms(data.terms); // keep the list while another term loads
 
@@ -30,12 +37,22 @@ export default function ProgramResults({ code }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-bold">Results</h3>
         {terms.length > 0 && (
-          <Select
-            aria-label="Term"
-            value={chosen}
-            onChange={setChosen}
-            options={[{ value: "", label: "All terms" }, ...terms.map((item) => ({ value: `${item.academic_year}/${item.semester}`, label: term(item) }))]}
-          />
+          <div className="flex min-w-0 flex-wrap gap-3">
+            {isGE && (
+              <Select
+                aria-label="Program"
+                value={programId}
+                onChange={setProgramId}
+                options={[{ value: "", label: "Students of all programs" }, ...programs.map(({ id, code }) => ({ value: String(id), label: `Only ${code}` }))]}
+              />
+            )}
+            <Select
+              aria-label="Term"
+              value={chosen}
+              onChange={setChosen}
+              options={[{ value: "", label: "All terms" }, ...terms.map((item) => ({ value: `${item.academic_year}/${item.semester}`, label: term(item) }))]}
+            />
+          </div>
         )}
       </div>
       {error && <ErrorState message={error.message} onRetry={reload} />}
@@ -68,9 +85,9 @@ export default function ProgramResults({ code }) {
                 </thead>
                 <tbody>
                   {data.classes.map((item) => (
-                    <tr key={[item.academic_year, item.semester, item.section_code, item.subject_code].join("/")}>
+                    <tr key={item.id}>
                       <th scope="row" className={cn(name, "border-t bg-sheet font-normal")}>
-                        <span className="block font-semibold">{item.subject_code} {item.section_code}</span>
+                        <span className="block font-semibold">{item.course_code} {item.section_code}</span>
                         <span className="block text-sm text-ink-soft">{term(item)}</span>
                       </th>
                       {data.outcomes.map(({ id }) => (
@@ -83,7 +100,7 @@ export default function ProgramResults({ code }) {
             </div>
           )}
           <p className="mt-4 max-w-prose text-ink-soft">
-            Each number is the share of students of {code} with a result who reached {data.target}%. Classes with fewer than {data.smallest_group} results
+            Each number is the share of {students} with a result who reached {data.target}%. Classes with fewer than {data.smallest_group} results
             show “Too few students”. Names and scores are never shown here.
           </p>
         </>

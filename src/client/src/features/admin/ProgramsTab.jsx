@@ -25,18 +25,29 @@ export default function ProgramsTab() {
           <h2 className={heading}>Needs setup <span className="text-lg font-semibold text-ink-soft">{needSetup.length}</span></h2>
           <p className="mt-3 max-w-2xl text-ink-soft">Students use these programs, but they have no active outcome yet. Their classes, scores and grades keep working.</p>
           <ul className="mt-1 divide-y divide-line">
-            {needSetup.map(({ code, name, student_count }) => (
-              <li key={code} className="flex items-center gap-4 py-3">
+            {needSetup.map(({ id, code, name, student_count }) => (
+              <li key={id} className="flex items-center gap-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-lg font-semibold">{code}</p>
                   <p className="text-ink-soft">{count(student_count, "student")}</p>
                 </div>
-                <Button icon={Plus} aria-label={`Add outcomes to ${code}`} onClick={() => navigate(programUrl(code, name === null ? "/setup" : ""))}>Add outcomes</Button>
+                <Button icon={Plus} aria-label={`Add outcomes to ${code}`} onClick={() => navigate(programUrl({ id }, name === null ? "/setup" : ""))}>Add outcomes</Button>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      <section className="mb-10">
+        <h2 className={heading}>General education</h2>
+        <Link to="/admin/programs/general-education" className="mt-2 flex items-center gap-4 rounded-xl py-3 hover:bg-ground sm:px-2">
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-semibold">General education (GE)</span>
+            <span className="block text-ink-soft">Its own outcomes, for the students of every program</span>
+          </span>
+          <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-ink-soft" />
+        </Link>
+      </section>
 
       <section>
         <h2 className={heading}>Programs <span className="text-lg font-semibold text-ink-soft">{ready.length}</span></h2>
@@ -46,9 +57,9 @@ export default function ProgramsTab() {
         </div>
         {ready.length === 0 && <EmptyState icon={GraduationCap} title="No programs yet" text="Add a program together with its first outcome." as="h3" />}
         <ul className="mt-3 divide-y divide-line">
-          {ready.map(({ code, name, outcomes, student_count }) => (
-            <li key={code}>
-              <Link to={programUrl(code)} className="flex items-center gap-4 rounded-xl py-3 hover:bg-ground sm:px-2">
+          {ready.map(({ id, code, name, outcomes, student_count }) => (
+            <li key={id}>
+              <Link to={programUrl({ id })} className="flex items-center gap-4 rounded-xl py-3 hover:bg-ground sm:px-2">
                 <span className="min-w-0 flex-1">
                   <span className="block text-lg font-semibold break-words">{code}, {name}</span>
                   <span className="block text-ink-soft">{count(outcomes.filter(({ is_active }) => is_active).length, "active outcome")}, {count(student_count, "student")}</span>

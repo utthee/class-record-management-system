@@ -11,12 +11,12 @@ import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import OutcomeFields from "../../components/ui/OutcomeFields";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { outcomeActions } from "../../lib/outcomeFields";
-import { cleanProgram, programFieldOf, programUrl, validateProgram } from "../../lib/programs";
+import { cleanProgram, findProgram, programFieldOf, programUrl, validateProgram } from "../../lib/programs";
 import { useApi } from "../../lib/useApi";
 import { FieldError, useForm } from "../../lib/useForm";
 
-/** `code` is the program that needs setup, or "" for a new one. */
-function ProgramForm({ code }) {
+/** `id` and `code` are the program that needs setup. A new one has none. */
+function ProgramForm({ id, code = "" }) {
   const navigate = useNavigate();
   const form = useForm({
     initial: { code, name: "", outcomes: [""] },
@@ -24,8 +24,9 @@ function ProgramForm({ code }) {
     validate: validateProgram,
     send: async (values) => {
       const program = cleanProgram(values);
+      let saved;
       try {
-        await api.post("/api/admin/programs", program);
+        saved = await api.post(id ? `/api/admin/programs/${id}/setup` : "/api/admin/programs", program);
       } catch (error) {
         const field = programFieldOf(error);
         throw field ? new FieldError(field, error.message) : error;
@@ -33,7 +34,7 @@ function ProgramForm({ code }) {
       guard.allow();
       toast.success("Program added");
       // The back button should not return to a form that is already saved
-      navigate(programUrl(program.code), { replace: true });
+      navigate(programUrl(saved), { replace: true });
     },
   });
   const guard = useLeaveGuard(form.isDirty);
@@ -72,21 +73,21 @@ function ProgramForm({ code }) {
 }
 
 /** Set up a program that students already use. */
-function SetupForm({ code }) {
-  const { data, error, isLoading, reload } = useApi(`admin/programs/${code}/setup`, async () => (await api.get("/api/admin/programs")).programs.find((item) => item.code === code) ?? "missing");
+function SetupForm({ programId }) {
+  const { data, error, isLoading, reload } = useApi(`admin/programs/${programId}/setup`, async () => findProgram((await api.get("/api/admin/programs")).programs, programId) ?? "missing");
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="mt-10 space-y-4"><Skeleton count={4} className="h-16" label="Loading the program" /></div>;
   // Someone else may have finished it, or the page was opened from the history
   if (data === "missing") return <Navigate to="/admin/programs" replace />;
-  if (data.name !== null) return <Navigate to={programUrl(code)} replace />;
-  return <ProgramForm code={code} />;
+  if (data.name !== null) return <Navigate to={programUrl(data)} replace />;
+  return <ProgramForm id={data.id} code={data.code} />;
 }
 
 export default function ProgramFormPage() {
   const { user } = useSession();
-  const { code } = useParams();
+  const { programId } = useParams();
   const canSee = isAdmin(user);
-  const title = code ? `Set up ${code}` : "New program";
+  const title = programId ? "Set up program" : "New program";
 
   useEffect(() => {
     if (canSee) document.title = `${title} | Class Record System`;
@@ -94,8 +95,8 @@ export default function ProgramFormPage() {
 
   if (!canSee) return <NotFoundPage />;
   return (
-    <FormPage title={title} subtitle={code && "Students already use this program. Add its name and outcomes."}>
-      {code ? <SetupForm key={code} code={code} /> : <ProgramForm code="" />}
+    <FormPage title={title} subtitle={programId && "Students already use this program. Add its name and outcomes."}>
+      {programId ? <SetupForm key={programId} programId={programId} /> : <ProgramForm />}
     </FormPage>
   );
 }
