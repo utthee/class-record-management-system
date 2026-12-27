@@ -110,6 +110,8 @@ first:
 * The attendance rate is the average of the marked days: Present is 100%, Absent 0%, and Late 50% at first. A teacher can
   change the Late value for each class. Excused is left out.
 * **Not marked is not absent.** It is shown, and never counts. "Mark all present" skips students who joined after that day.
+* Every student was there from the start, also one who was added to the app later. For a real late joiner, the teacher sets
+  "Joined on" in People. Days before it are empty and do not count as "Not marked". Marks that are already there stay.
 * The absence limit only shows a warning. It counts Absent, and never changes a grade.
 * Attendance counts in no grade until the teacher turns it on. Then it is one more category with its own weight. The app
   shows the old and new grades before it is turned on or off, and before its weight or the Late value changes.
@@ -354,7 +356,8 @@ npm test --prefix src/client
 npm run lint --prefix src/client
 ```
 
-The `createdb` line is only needed the first time.
+The `createdb` line is only needed the first time. `tests/test_page_layout.py` opens the built screens (`npm run build`) in Chrome or
+Edge and checks that nothing moves when someone switches tabs. It is skipped without them.
 
 ## For developers
 
@@ -387,7 +390,7 @@ psql -h localhost -U postgres -d mcs -f database/checks/status.sql
 Run the files in `database/migrations` that are missing, one by one and in order, for example:
 
 ```bash
-psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/031_attendance.sql
+psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/032_joined_on.sql
 ```
 
 Files 017 to 019 make the database refuse impossible data. If yours already has some, that file stops and changes nothing.
@@ -453,6 +456,8 @@ Names of files:
   Grading scales are in `src/grades/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
 * **Attendance:** `src/attendance/attendance_rules.py`, tested in `tests/test_attendance.py`. Turning it on in the grade is in
   `settings.py`. In the grade, it is the category with `is_attendance`.
+* **Page layout:** `components/ui/TabPage.jsx` is around the content of every tab of a class and of Admin, so the edges are the
+  same everywhere.
 * **Excel:** `src/grades/class_export.py` reads what is in the file, with the same functions as the pages. How it looks is in
   `class_workbook.py`. It calculates nothing, and always writes names as text, so none of them can run as a formula.
 * **Program outcomes:** `src/outcomes/program_outcome_rules.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives
