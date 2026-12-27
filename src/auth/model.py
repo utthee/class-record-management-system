@@ -23,11 +23,17 @@ def sign_in_user(email: str, name: str, picture: str) -> dict:
     """
     with db_cursor(as_dict=True) as cursor:
         cursor.execute(
-            "INSERT INTO users (email, name, picture, status) VALUES (lower(%s), %s, %s, 'waiting') "
-            "ON CONFLICT (lower(email)) DO UPDATE SET "
-            # An account that was added by an admin gets its name at the first login
-            "name = COALESCE(users.name, EXCLUDED.name), picture = COALESCE(users.picture, EXCLUDED.picture) "
-            "RETURNING id, email, name, picture, role, status, faculty_id, (SELECT d.name FROM departments d WHERE d.id = department_id) AS department",
+            "INSERT INTO users (email, name, picture, status) VALUES (lower(%s), %s, %s, 'waiting') ON CONFLICT (lower(email)) DO NOTHING",
             (email, name, picture)
+        )
+        # An account that was added by an admin gets its name at the first login. Later logins change nothing
+        cursor.execute(
+            "UPDATE users SET name = COALESCE(name, %s), picture = COALESCE(picture, %s) WHERE lower(email) = lower(%s) AND (name IS NULL OR picture IS NULL)",
+            (name, picture, email)
+        )
+        cursor.execute(
+            "SELECT u.id, email, u.name, picture, role, status, faculty_id, d.name AS department "
+            "FROM users u LEFT JOIN departments d ON d.id = u.department_id WHERE lower(email) = lower(%s)",
+            (email,)
         )
         return cursor.fetchone()

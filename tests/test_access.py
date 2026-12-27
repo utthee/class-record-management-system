@@ -87,6 +87,13 @@ def test_a_teacher_added_by_an_admin_gets_a_name_at_the_first_login(anonymous, m
     assert log_in(anonymous, monkeypatch, "teacher@g.msuiit.edu.ph").json["user"]["name"] == "Tess Teacher"
 
 
+def test_signing_in_again_changes_nothing(anonymous, monkeypatch):
+    log_in(anonymous, monkeypatch, "teacher@g.msuiit.edu.ph")  # gets a picture the first time
+    before = one("SELECT to_jsonb(u) FROM users u WHERE id = 1")
+    assert log_in(anonymous, monkeypatch, "teacher@g.msuiit.edu.ph").json["user"]["name"] == "Tess Teacher"
+    assert one("SELECT to_jsonb(u) FROM users u WHERE id = 1") == before
+
+
 def test_removing_access_works_on_the_next_request(teacher, admin):
     assert teacher.get("/api/classes").status_code == 200
     execute_query("UPDATE users SET status = 'inactive' WHERE id = 1")
