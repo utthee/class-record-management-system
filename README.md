@@ -318,15 +318,24 @@ psql -h localhost -U postgres -d mcs -f database/checks/status.sql
 Run the files in `database/migrations` that are missing, one by one and in order, for example:
 
 ```bash
-psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/012_grading_scales.sql
+psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/019_class_rules.sql
+```
+
+The last three make the database refuse impossible data. If yours already has some, that file stops and changes nothing. This
+lists what to fix, and the other files can still be run:
+
+```bash
+psql -h localhost -U postgres -d mcs -f database/checks/problems.sql
 ```
 
 Then build the screens again, see step 3. Each one can be undone with the file of the same name in
-`database/rollbacks`. A database made from `schema.sql` already has all of them.
+`database/rollbacks`. A database made from `schema.sql` already has all of them. After a new
+migration, change `schema.sql` too. `tests/test_schema.py` checks that both give exactly the same tables.
 
 ### Where the rules are
 
-* **Grades:** `src/utils/grades.py`. After a change, update `tests/test_grades.py` and run `flask recalculate-grades`.
+* **Grades:** `src/utils/grades.py`. After a change, update `tests/test_grades.py`. Percentages and final grades are never
+  stored, so they always follow the scores.
   Grading scales are in `src/utils/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
 * **Program outcomes:** `src/utils/program_outcomes.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives each PO
   its code. Codes only change when an admin edits them, and deleted ones are not reused.
@@ -337,6 +346,8 @@ Then build the screens again, see step 3. Each one can be undone with the file o
 * **New students:** `src/student/new_students.py` has the checks for IDs, emails, programs and possible duplicates. A
   teacher only ever sees the name and ID of a student who is not in their class. Reviewing, importing the official list
   and merging are in `src/admin/students.py`.
+* **Tables:** scores and weights are exact decimals, so never convert them to `float` to compute. Rows that a migration
+  removed are kept in the `removed_data` table. The app does not use it.
 * **Change log:** admin actions, changed grading scales, created or corrected students, and deleted or restored classes, are
   in the `change_log` table. Nobody can edit it.
 
@@ -351,7 +362,6 @@ These only run in a terminal on the computer that hosts the app.
 | `flask import-teachers --by "Your Name"` | Approves the emails in `TEACHER_EMAILS` |
 | `flask make-admin EMAIL --by "Your Name"` | Creates the first admin, or restores one |
 | `flask correct-student ID --by "Your Name" --email NEW` | Corrects any student, and logs it |
-| `flask recalculate-grades` | Updates stored percentages, and asks first |
 | `flask check-scores` | Lists scores above the highest score in every class, and changes nothing |
 | `flask grade-report` | Compares grades before and after the new rules, and changes nothing |
 
