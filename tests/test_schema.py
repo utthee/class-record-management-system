@@ -1,4 +1,5 @@
 """schema.sql must give a new database exactly what the migrations give an old one."""
+import re
 from pathlib import Path
 
 import psycopg2
@@ -71,3 +72,20 @@ def test_no_index_is_there_twice(cursor):
         JOIN pg_class c ON c.oid = a.indrelid AND c.relnamespace = 'public'::regnamespace
     """)
     assert cursor.fetchall() == []
+
+
+def test_the_diagram_has_every_table_and_link(cursor):
+    build(cursor, SCHEMA)
+    page = (DATABASE.parent / "docs" / "database.md").read_text(encoding="utf-8")
+    drawn = "\n".join(re.findall(r"```mermaid\n(.*?)```", page, re.DOTALL))
+
+    cursor.execute("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'")
+    columns = set(cursor.fetchall())
+    tables = {}
+    for name, body in re.findall(r"^    (\w+) \{\n(.*?)^    \}", drawn, re.DOTALL | re.MULTILINE):
+        tables[name] = {line.split()[1] for line in body.splitlines()}
+    assert set(tables) == {table for table, _ in columns}
+    assert {(table, column) for table, names in tables.items() for column in names} <= columns
+
+    cursor.execute("SELECT confrelid::regclass::text, conrelid::regclass::text FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace")
+    assert set(re.findall(r"^    (\w+) \|\|--o\{ (\w+) :", drawn, re.MULTILINE)) == set(cursor.fetchall())
