@@ -206,7 +206,7 @@ erDiagram
 ```
 
 * Colleges, departments, programs, outcomes, courses and program_courses also have `needs_review` and `source`: the official
-  page that a record was imported from. See [the catalog](../README.md#import-the-catalog-of-the-school).
+  page that a record was imported from. See [the catalog](running.md#import-the-catalog-of-the-school).
 * A learning outcome always belongs to one class. The defaults of a course are only copied into a new class, so changing them
   later never changes an existing class.
 * The outcomes of a program (PO) and of general education (GE) are in one table, because they work the same way. A GE outcome

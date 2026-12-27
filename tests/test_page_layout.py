@@ -1,7 +1,7 @@
 """
 Nothing on a page may move when someone switches to another tab or view. These open the built screens in a real
 browser, with a scrollbar that takes room like on Windows, and compare where things are. They are skipped
-without the browser: see Test in the README.
+without the browser: see Test in docs/development.md.
 """
 import time
 from pathlib import Path
