@@ -115,6 +115,7 @@ Windows (PowerShell):
 ```powershell
 py -m venv .venv
 .venv\Scripts\activate
+python -m pip install pip==26.2
 pip install -r requirements.txt
 ```
 
@@ -125,6 +126,7 @@ macOS and Linux:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install pip==26.2
 pip install -r requirements.txt
 ```
 
