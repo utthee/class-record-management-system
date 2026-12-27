@@ -19,10 +19,13 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 * **Classes.** Create, edit and duplicate classes. Choose a course from the list, or add a new one. A deleted class can be
   restored with everything in it.
 * **Students.** Add students by ID or import a CSV file. Students who are not in the system yet are created on the way.
-* **Classwork.** Add exams, quizzes, projects and other assessments, each with a highest score and a weight.
+* **Classwork.** Add exams, quizzes, projects and other assessments, each with a highest score and a category.
+* **Grade categories.** Each class has categories with a weight, such as Quizzes 25%. Teachers can add, rename, reorder,
+  merge and remove them, and move assessments between them. They see the old and new grades before a change is saved.
 * **Grades.** Type scores in a grid like a spreadsheet, with paste, fill and undo. Every score is saved right away.
 * **Grading scale.** Each class shows which percentage gives which final grade. Teachers can change it for their own classes.
-* **Reports.** Print a report of grades, or email students their own grade. Both show the grading scale.
+* **Reports.** Print a report of grades, or email students their own grade. Both show the grading scale and
+  the grade categories.
 * **Learning outcomes.** See how many students reached each learning outcome (LO) of a class.
 * **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
 * **General education.** GE courses have their own outcomes, for the students of every program.
@@ -44,6 +47,7 @@ People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone ne
 | Create students who are not in the system yet, for their own classes | Yes | Yes |
 | Add a course that is not in the list yet | Yes | Yes |
 | Link the LOs of their own classes to POs or GE outcomes | Yes | Yes |
+| Change the grade categories of their own classes | Yes | Yes |
 | Change the grading scale of their own classes, if admins allow it | Yes | Yes |
 | Approve, decline, deactivate and add teachers, and change roles | No | Yes |
 | Correct students who are in the classes of several teachers | No | Yes |
@@ -62,11 +66,20 @@ Nobody can change their own role or status. Flask checks every rule, not only th
 
 ## Grading rules
 
-**Percentage.** Each score counts by its weight: `score / highest score x weight`.
+**Percentage.** Each class has weighted categories, and every assessment is in one of them. The percentage is the sum of
+`result of the category x weight of the category`. New classes start with Quizzes 25%, Projects 25%, Midterm exam 20% and
+Final exam 30%, and teachers can change them.
 
+* The teacher chooses how the assessments of each category count:
+  * **By points** (the default): all points earned, divided by all points possible.
+  * **Equally:** the average of the percentages. For example, 10 of 10 and 45 of 90 are 55% by points and 75% equally.
+* An assessment has no weight of its own. The app shows how much of the final grade it is now, such as "about 8%".
+* A category without any scored work is left out in the same way as a missing score.
+* Practice work can be marked as "Not counted". It then affects no grade and no outcome.
 * A missing score is not a 0. It is left out, the rest is scaled up, and the grade is marked as incomplete. Enter 0 for
   work that was never submitted.
-* Weights should add up to 100%. If they don't, the app shows a reminder and uses them as they are.
+* Weights should add up to 100%. Below that, the app shows a reminder and uses them as they are. They can't go over 100%. A
+  class from before categories that is over it already keeps its grades, and its total can only be lowered.
 * A score can't be above the highest score. If an old one still is, the app marks it and the teacher corrects it. The app
   never lowers it.
 * The percentage is rounded to two decimals before the final grade is looked up. Halves round up, so 49.995 becomes 50.00.
@@ -358,7 +371,7 @@ psql -h localhost -U postgres -d mcs -f database/checks/status.sql
 Run the files in `database/migrations` that are missing, one by one and in order, for example:
 
 ```bash
-psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/029_catalog.sql
+psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/030_grade_categories.sql
 ```
 
 Files 017 to 019 make the database refuse impossible data. If yours already has some, that file stops and changes nothing.
@@ -382,6 +395,7 @@ both.
 
 * **Grades:** `src/utils/grades.py`. After a change, update `tests/test_grades.py`. Percentages and final grades are never
   stored, so they always follow the scores.
+  Changing, moving and merging categories is in `src/utils/categories.py`.
   Grading scales are in `src/utils/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
 * **Program outcomes:** `src/utils/program_outcomes.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives each PO
   its code. Codes only change when an admin edits them, and deleted ones are not reused.
@@ -399,8 +413,8 @@ both.
 * **Tables:** [docs/database.md](docs/database.md) has a diagram of every table and says what can be deleted. Scores and
   weights are exact decimals, so never convert them to `float` to compute. Rows that a migration removed or corrected are
   kept in the `removed_data` table. The app does not use it.
-* **Change log:** admin actions, changed grading scales, created or corrected students, and deleted or restored classes, are
-  in the `change_log` table. Nobody can edit it.
+* **Change log:** admin actions, changed grading scales and grade categories, created or corrected students, and deleted or
+  restored classes, are in the `change_log` table. Nobody can edit it.
 
 To try POs and GE outcomes with sample data, run `database/sample_program_outcomes.sql` on a database that is not named
 `mcs`.
