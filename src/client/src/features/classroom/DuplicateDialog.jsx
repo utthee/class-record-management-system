@@ -47,7 +47,7 @@ export default function DuplicateDialog({ item, onClose }) {
   return (
     <FormDialog
       title={`Duplicate ${item.course_code} ${item.section_code}`}
-      description="Copies the course, the grading scale, and its learning outcomes with their links to program outcomes. Students and scores are not copied."
+      description="Copies the course, the grading scale, the grade categories, and its learning outcomes with their links to program outcomes. Students and scores are not copied."
       form={form}
       submitLabel="Duplicate class"
       sendingLabel="Duplicating…"

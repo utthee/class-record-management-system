@@ -4,6 +4,7 @@ import { groupByType } from "../../lib/assessments";
 import { classApi, classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import ScaleSection from "../scale/ScaleSection";
+import CategorySection from "./CategorySection";
 import SetupNotice from "./SetupNotice";
 import OutcomeTarget, { ClassTarget } from "../outcomes/OutcomeTarget";
 import { useTargetDialogs } from "../outcomes/useTargetDialogs";
@@ -83,6 +84,7 @@ export default function OverviewTab() {
           </dl>
         </section>
         <ScaleSection section={section} scale={details.grading_scale} />
+        {data && <CategorySection section={section} categories={data.categories} />}
         {isLoading ? (
           <Skeleton count={2} className="h-44" label="Loading assessments" />
         ) : (
@@ -93,7 +95,7 @@ export default function OverviewTab() {
                   title="Assessments per learning outcome"
                   rows={data.learning_outcomes.map(({ id, code }) => ({
                     label: `LO${code}`,
-                    count: data.assessments.filter(({ learning_outcome_ids }) => learning_outcome_ids?.includes(id)).length,
+                    count: data.assessments.filter(({ is_counted, learning_outcome_ids }) => is_counted && learning_outcome_ids?.includes(id)).length,
                   }))}
                 />
               )}
