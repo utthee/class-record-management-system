@@ -117,6 +117,7 @@ export default function OutcomeManager({ group, onChanged, emptyText }) {
               <p className="text-ink-soft">
                 {!outcome.is_active && <strong className="font-semibold">Not active. </strong>}
                 {usedBy(outcome)}
+                {outcome.needs_review && ". Imported, needs review"}
               </p>
             </div>
             <Menu trigger={<IconButton icon={EllipsisVertical} label={`Options for ${outcome.code}`} disabled={isBusy} />} items={menuFor(outcome, index)} />

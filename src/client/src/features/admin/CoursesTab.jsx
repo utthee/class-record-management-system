@@ -20,13 +20,15 @@ export default function CoursesTab() {
   // In the address, so the list is the same after going back from a course
   const [params, setParams] = useSearchParams();
   const search = params.get("search") ?? "";
-  const show = params.get("show") === "attention" ? "attention" : "all";
+  const show = ["attention", "imported"].includes(params.get("show")) ? params.get("show") : "all";
   const [text, setText] = useState(search);
   const [isAdding, setIsAdding] = useState(false);
   const { data, error, isLoading, reload } = useApi(`admin/courses/${show}/${search}`, () =>
-    api.get("/api/admin/courses", { search, ...(show === "attention" && { attention: true }) }));
-  const [waiting, setWaiting] = useState(0);
-  if (data && data.attention_count !== waiting) setWaiting(data.attention_count); // keep it while another list loads
+    api.get("/api/admin/courses", { search, ...(show !== "all" && { show }) }));
+  const [counts, setCounts] = useState({ attention: 0, imported: 0 }); // kept while another list loads
+  if (data && (data.attention_count !== counts.attention || data.imported_count !== counts.imported)) {
+    setCounts({ attention: data.attention_count, imported: data.imported_count });
+  }
 
   const change = (next) => {
     const values = { search, show, ...next };
@@ -46,7 +48,9 @@ export default function CoursesTab() {
       <p className="mt-3 max-w-2xl text-ink-soft">Teachers choose from these courses, or add a new one. Correct them here, link them to programs, and set the learning outcomes that new classes start with.</p>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <SearchField label="Search courses" value={text} onChange={setText} className="sm:w-72" />
-        <Select aria-label="Show" value={show} onChange={(value) => change({ show: value })} options={[{ value: "all", label: "All courses" }, { value: "attention", label: `Needs attention (${waiting})` }]} />
+        <Select aria-label="Show" value={show} onChange={(value) => change({ show: value })} options={[{ value: "all", label: "All courses" },
+          { value: "attention", label: `Needs attention (${counts.attention})` },
+          ...(counts.imported > 0 || show === "imported" ? [{ value: "imported", label: `Imported, needs review (${counts.imported})` }] : [])]} />
         <Button variant="primary" icon={Plus} className="sm:ml-auto" onClick={() => setIsAdding(true)}>Add course</Button>
       </div>
 
@@ -54,7 +58,7 @@ export default function CoursesTab() {
       {isLoading && <div className="mt-5 space-y-3"><Skeleton count={5} className="h-14" label="Loading courses" /></div>}
       {data?.courses.length === 0 && (search
         ? <EmptyState icon={SearchX} title="No matches" text={`No course matches “${search}”.`} as="h3" />
-        : <EmptyState icon={BookOpen} title={show === "attention" ? "Nothing to check" : "No courses yet"} text={show === "attention" ? "Every course is set up." : "Add the first course."} as="h3" />)}
+        : <EmptyState icon={BookOpen} title={show === "all" ? "No courses yet" : "Nothing to check"} text={show === "all" ? "Add the first course." : "Every course here is done."} as="h3" />)}
       <ul className="mt-3 divide-y divide-line">
         {data?.courses.map((course) => (
           <li key={course.id}>

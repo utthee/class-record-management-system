@@ -15,6 +15,7 @@ import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
 import { CourseDialog, ProgramLinkDialog } from "./CourseDialogs";
 import CourseMergeDialog from "./CourseMergeDialog";
+import SourceLink from "./SourceLink";
 
 const heading = "text-xl font-bold";
 
@@ -108,6 +109,7 @@ export default function CoursePage() {
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-soft">
             {course.is_ge && <Badge>General education</Badge>}
             <span>{course.department ?? "No department"}, {count(course.class_count, "class", "classes")}</span>
+            <SourceLink url={course.source} />
           </p>
         </div>
         <Menu
@@ -146,7 +148,7 @@ export default function CoursePage() {
             <li key={link.id} className="flex items-center gap-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-semibold break-words">{link.code}{link.name && `, ${link.name}`}</p>
-                <p className="text-ink-soft">{typeName(link.type)}, curriculum {link.curriculum_year}</p>
+                <p className="text-ink-soft">{typeName(link.type)}, curriculum {link.curriculum_year}{link.needs_review && ". Imported, needs review"}</p>
               </div>
               <Menu
                 trigger={<IconButton icon={EllipsisVertical} label={`Options for ${link.code}, ${link.curriculum_year}`} />}

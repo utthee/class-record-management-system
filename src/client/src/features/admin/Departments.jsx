@@ -2,6 +2,7 @@ import { EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import Badge from "../../components/ui/Badge";
 import Button, { IconButton } from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { SelectField, TextField } from "../../components/ui/Field";
@@ -55,9 +56,11 @@ function DepartmentDialog({ department, colleges, onSaved, onClose }) {
   );
 }
 
+const NeedsReview = () => <Badge tone="bg-warn-tint text-warn">Needs review</Badge>;
+
 const DELETE = {
-  college: { text: "This only works while it has no departments.", path: "colleges", done: "College deleted" },
-  department: { text: "This only works while no course and no teacher belongs to it.", path: "departments", done: "Department deleted" },
+  college: { text: "This only works while it has no departments and no programs.", path: "colleges", done: "College deleted" },
+  department: { text: "This only works while no course, program or teacher belongs to it.", path: "departments", done: "Department deleted" },
 };
 
 export default function Departments() {
@@ -91,6 +94,7 @@ export default function Departments() {
             <p className="font-semibold break-words">{item.name}</p>
             <p className="text-ink-soft">{count(item.course_count, "course")}, {count(item.teacher_count, "teacher")}</p>
           </div>
+          {item.needs_review && <NeedsReview />}
           {menu("department", item, item.name)}
         </li>
       ))}
@@ -119,6 +123,7 @@ export default function Departments() {
         <section key={college.id} className="mt-6">
           <div className="flex items-center gap-4 border-b border-line-strong pb-1">
             <h3 className="min-w-0 flex-1 text-lg font-bold break-words">{college.code}, {college.name}</h3>
+            {college.needs_review && <NeedsReview />}
             {menu("college", college, college.code)}
           </div>
           {college.department_count === 0 ? <p className="py-3 pl-4 text-ink-soft">No departments yet</p> : list(departments.filter(({ college_id }) => college_id === college.id))}
