@@ -7,7 +7,7 @@ from src.class_record import report
 from src.class_record.report import explain, old_grade
 from src.database import FetchMode, execute_query
 from src.utils.grades import compute_grade
-from tests.conftest import CS101, SCALE, assessment
+from tests.conftest import CS101, SCALE, assessment, url
 
 
 def setup(quiz, final):
@@ -54,17 +54,17 @@ def test_every_difference_is_explained():
 
 
 def everything():
-    tables = ("section", "assessment", "students", "enrolls", "takes", "login_session", "change_log")
+    tables = ("classes", "assessments", "students", "enrollments", "scores", "login_sessions", "change_log")
     return {table: sorted(map(str, execute_query(f"SELECT * FROM {table}", fetch=FetchMode.ALL))) for table in tables}
 
 
 @pytest.fixture
 def run(app, clean_database, teacher):
-    teacher.post("/api/add/student", query_string=CS101, json={"student_id": "2099-0002"})
-    teacher.post("/api/section/assessments/add", json=assessment("Quiz", weight=0.4))
-    teacher.post("/api/section/assessments/add", json=assessment("Final", weight=0.4, max_score=100))
-    execute_query("UPDATE takes SET score = 80 WHERE title = 'Final'")
-    execute_query("UPDATE takes SET score = 0, needs_review = true WHERE title = 'Quiz' AND student_id = '2099-0002'")
+    teacher.post(url(CS101, "students"), json={"student_number": "2099-0002"})
+    teacher.post(url(CS101, "assessments"), json=assessment("Quiz", weight=0.4))
+    teacher.post(url(CS101, "assessments"), json=assessment("Final", weight=0.4, max_score=100))
+    execute_query("UPDATE scores SET score = 80 WHERE assessment_id = 2")
+    execute_query("UPDATE scores SET score = 0, needs_review = true WHERE assessment_id = 1 AND enrollment_id = 2")
     return lambda *options: app.test_cli_runner().invoke(args=["grade-report", *options])
 
 
@@ -94,8 +94,8 @@ def test_report_explains_and_changes_nothing(run, tmp_path):
 
 
 def test_the_database_refuses_changes_during_the_report(run, monkeypatch):
-    def write(cursor, section):
-        cursor.execute("DELETE FROM enrolls")
+    def write(cursor, class_id):
+        cursor.execute("DELETE FROM scores")
 
     monkeypatch.setattr(report, "read_grades", write)
     before = everything()
@@ -105,5 +105,5 @@ def test_the_database_refuses_changes_during_the_report(run, monkeypatch):
 
 
 def test_needs_the_migration_first(run):
-    execute_query("ALTER TABLE takes DROP COLUMN needs_review")
+    execute_query("DROP TABLE scores")
     assert "Run the migrations" in run().output

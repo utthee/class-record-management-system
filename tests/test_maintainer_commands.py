@@ -109,6 +109,6 @@ def test_only_safe_fields_can_be_logged(app):
 def test_correcting_an_email_remembers_when(run):
     result = run("correct-student", "2099-0001", "--by", "Yusuf", "--email", "ana@gmail.com")
     assert "ana@gmail.com is not a school email" in result.output
-    assert one("SELECT now() - email_changed_at < interval '1 minute' FROM students WHERE student_id = '2099-0001'") == (True,)
+    assert one("SELECT now() - email_changed_at < interval '1 minute' FROM students WHERE id = 1") == (True,)
     run("correct-student", "2099-0002", "--by", "Yusuf", "--first-name", "Benny")
-    assert one("SELECT email_changed_at FROM students WHERE student_id = '2099-0002'") == (None,)
+    assert one("SELECT email_changed_at FROM students WHERE id = 2") == (None,)

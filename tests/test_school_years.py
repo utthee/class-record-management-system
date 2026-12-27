@@ -8,7 +8,7 @@ from src.admin import school_years as admin_years
 from src.database import FetchMode, execute_query
 from src.utils.school_years import current_year, is_school_year, next_year
 from src.utils.sessions import start_session
-from tests.conftest import ADMIN, CS101, TEACHER, one
+from tests.conftest import ADMIN, CS101, TEACHER, class_form, one, url
 
 
 @pytest.fixture(autouse=True)
@@ -29,11 +29,8 @@ def remove(client, academic_year):
     return client.delete("/api/admin/school_years", json={"academic_year": academic_year})
 
 
-def new_class(academic_year, semester="1", section="NEW"):
-    return {
-        "sectionCodeValue": section, "subjectCodeValue": "CS101", "subjectNameValue": "Programming", "academicYearValue": academic_year,
-        "semesterValue": semester, "learningOutcomeValues": ["One"],
-    }
+def new_class(academic_year, semester="1"):
+    return class_form(section_code="NEW", academic_year=academic_year, semester=semester)
 
 
 def log():
@@ -54,12 +51,12 @@ def test_add_the_next_year(admin, teacher):
         "years": [{"academic_year": "2026-2027", "class_count": 2, "deleted_count": 0}],
         "current_year": "2026-2027", "is_current_missing": False, "next_year": "2027-2028",
     }
-    assert teacher.post("/api/section", json=new_class("2027-2028")).json["code"] == "term_closed"
+    assert teacher.post("/api/classes", json=new_class("2027-2028")).json["code"] == "term_closed"
     assert add(admin, " 2027-2028 ").status_code == 201
     assert years(admin)["next_year"] == "2028-2029"
-    assert teacher.get("/api/section/academic_years").json["academic_years"] == ["2027-2028", "2026-2027"]
+    assert teacher.get("/api/school_years").json["academic_years"] == ["2027-2028", "2026-2027"]
     for semester in "123":
-        assert teacher.post("/api/section", json=new_class("2027-2028", semester)).status_code == 201
+        assert teacher.post("/api/classes", json=new_class("2027-2028", semester)).status_code == 201
     assert log() == [("admin@g.msuiit.edu.ph", "add_school_year", "2027-2028", {"year_status": ["not open", "open"]})]
 
 
@@ -70,7 +67,7 @@ def test_add_the_next_year(admin, teacher):
 def test_duplicates_and_invalid_years_are_refused(admin, value, status):
     response = add(admin, value)
     assert response.status_code == status, response.json
-    assert one("SELECT count(*) FROM offering_schedule") == (2,) and log() == []
+    assert one("SELECT count(*) FROM terms") == (2,) and log() == []
 
 
 def test_the_first_and_last_possible_years(admin):
@@ -86,18 +83,18 @@ def test_a_reminder_when_the_current_year_is_missing(admin, monkeypatch):
 
 
 def test_works_without_any_year(admin):
-    execute_query("DELETE FROM section; DELETE FROM offering_schedule")
+    execute_query("DELETE FROM enrollments; DELETE FROM learning_outcomes; DELETE FROM classes; DELETE FROM terms")
     assert years(admin) == {"years": [], "current_year": "2026-2027", "is_current_missing": True, "next_year": "2026-2027"}
 
 
 def test_a_used_year_cannot_be_removed(admin, teacher):
     assert "used by 2 classes, so" in remove(admin, "2026-2027").json["message"]
-    execute_query("DELETE FROM section WHERE subject_code = 'CS102'")
-    teacher.delete("/api/section", json={**CS101, "typed_section_code": "CS3"})
+    execute_query("DELETE FROM classes WHERE id = 2")
+    teacher.delete(url(CS101), json={"typed_section_code": "CS3"})
     response = remove(admin, "2026-2027")
     assert response.status_code == 409 and "used by 1 class, including 1 deleted" in response.json["message"]
     assert years(admin)["years"] == [{"academic_year": "2026-2027", "class_count": 0, "deleted_count": 1}]
-    assert teacher.post("/api/section/restore", json=CS101).status_code == 200
+    assert teacher.post(url(CS101, "restore")).status_code == 200
 
 
 def test_remove_an_unused_year(admin):
@@ -108,10 +105,9 @@ def test_remove_an_unused_year(admin):
 
 
 def test_editing_and_duplicating_into_a_closed_term(teacher):
-    edited = {**CS101, **new_class("2027-2028"), "learningOutcomeValues": ["Write programs"]}
-    assert teacher.put("/api/section", json=edited).json["code"] == "term_closed"
-    copy = {"new_section_code": "CS3", "new_academic_year": "2027-2028", "new_semester": "Summer Term", "include_asmts": True}
-    response = teacher.post("/api/section/duplicate", json={**CS101, **copy})
+    assert teacher.put(url(CS101), json=new_class("2027-2028")).json["code"] == "term_closed"
+    copy = {"section_code": "CS3", "academic_year": "2027-2028", "semester": "Summer Term", "include_assessments": True}
+    response = teacher.post(url(CS101, "duplicate"), json={**copy})
     assert response.status_code == 409 and "Summer Term of 2027-2028 is not open yet" in response.json["message"]
 
 
@@ -130,13 +126,13 @@ def test_two_admins_add_the_same_year(app, admin):
     for start in range(2027, 2031):
         year = f"{start}-{start + 1}"
         assert sorted(at_the_same_time(app, *[(ADMIN, lambda c: add(c, year))] * 2)) == [201, 409]
-        assert one("SELECT count(*) FROM offering_schedule WHERE academic_year = %s", (year,)) == (3,)
+        assert one("SELECT count(*) FROM terms WHERE academic_year = %s", (year,)) == (3,)
 
 
 def test_removing_a_year_while_a_class_is_created(app, admin, teacher):
     for number in range(15):
         add(admin, "2027-2028")
-        removed, created = at_the_same_time(app, (ADMIN, lambda c: remove(c, "2027-2028")), (TEACHER, lambda c: c.post("/api/section", json=new_class("2027-2028"))))
+        removed, created = at_the_same_time(app, (ADMIN, lambda c: remove(c, "2027-2028")), (TEACHER, lambda c: c.post("/api/classes", json=new_class("2027-2028"))))
         assert (removed, created) in ((200, 409), (409, 201))
-        execute_query("DELETE FROM section WHERE section_code = 'NEW'")
+        execute_query("DELETE FROM learning_outcomes WHERE class_id > 2; DELETE FROM classes WHERE id > 2")
         remove(admin, "2027-2028")

@@ -18,8 +18,8 @@ def set_test_mode(monkeypatch, value):
 
 
 def send(client, to):
-    single = client.post("/api/class_record/send_email", json={"to": to, "subject": "Grades", "html_content": "Hi"})
-    batch = client.post("/api/class_record/send_email_batch", json={"emails": [{"to": to, "subject": "Grades", "html": "Hi"}]})
+    single = client.post("/api/emails", json={"to": to, "subject": "Grades", "html_content": "Hi"})
+    batch = client.post("/api/emails/batch", json={"emails": [{"to": to, "subject": "Grades", "html": "Hi"}]})
     return single, batch
 
 

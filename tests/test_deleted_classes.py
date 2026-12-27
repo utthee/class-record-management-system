@@ -3,50 +3,46 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from src.database import FetchMode, db_cursor, execute_query
-from src.utils.class_grades import lock_section
+from src.database import db_cursor, execute_query
+from src.utils.class_grades import lock_class
 from src.utils.sessions import start_session
-from tests.conftest import CS101, CS102, TEACHER, assessment, one
-from tests.test_other_teachers import ANA, CLASS_ROUTES, everything, send
+from tests.conftest import ANA, CS101, CS102, TEACHER, assessment, class_form, enroll, one, rows, save_score, score_ids, url
+from tests.test_other_teachers import ANA_DETAILS, CLASS_ROUTES, everything, send
 
-SCORE = {"asmtId": "Midterm Exam", "asmtScore": 45, "student_id": "2099-0001"}
-NEW = {
-    "academicYearValue": "2026-2027", "semesterValue": "1", "sectionCodeValue": "CS3", "subjectCodeValue": "CS101",
-    "subjectNameValue": "Again", "learningOutcomeValues": ["Again"],
-}
+NEW = class_form(section_code="CS3")  # the same course, term and section as CS101
 
 
 @pytest.fixture(autouse=True)
 def full_class(clean_database, teacher):
     """CS101 has one student, one scored assessment, and one link. Ben has no score."""
     execute_query("""
-        INSERT INTO program VALUES ('BSCS', 'Computer Science');
-        INSERT INTO program_outcome (program_code, code, description, display_order) VALUES ('BSCS', 'PO1', 'One', 1), ('BSCS', 'PO2', 'Two', 2);
-        INSERT INTO learning_outcome_link VALUES (1, 'CS3', 'CS101', '2026-2027', 1, 1);
-        INSERT INTO enrolls VALUES ('2099-0002', 'CS3', 'CS101', '2026-2027', 1);
+        INSERT INTO outcomes (program_id, code, description, display_order) VALUES (1, 'PO1', 'One', 1), (1, 'PO2', 'Two', 2);
+        INSERT INTO program_courses (program_id, course_id, type, curriculum_year) VALUES (1, 1, 'major', 2023);
+        INSERT INTO learning_outcome_links VALUES (1, 1);
+        INSERT INTO enrollments (class_id, student_id) VALUES (1, 2);
     """)
-    teacher.post("/api/section/assessments/add", json=assessment())
-    assert teacher.put("/api/v2/class_record", json={**CS101, **SCORE}).status_code == 200
+    teacher.post(url(CS101, "assessments"), json=assessment())
+    assert save_score(teacher, CS101, "Midterm Exam", 45).status_code == 200
 
 
-def delete(client, section=CS101, typed="CS3"):
-    return client.delete("/api/section", json={**section, "typed_section_code": typed})
+def delete(client, class_id=CS101, typed="CS3"):
+    return client.delete(url(class_id), json={"typed_section_code": typed})
 
 
-def restore(client, section=CS101):
-    return client.post("/api/section/restore", json=section)
+def restore(client, class_id=CS101):
+    return client.post(url(class_id, "restore"))
 
 
 def listed(client):
-    return [item["subject_code"] for item in client.get("/api/section").json["subjects"]]
+    return [item["course_code"] for item in client.get("/api/classes").json["classes"]]
 
 
 def log():
-    return execute_query("SELECT changed_by, action, target, changes FROM change_log ORDER BY id", fetch=FetchMode.ALL)
+    return rows("SELECT changed_by, action, target, changes FROM change_log ORDER BY id")
 
 
 def test_shows_what_the_class_has(teacher):
-    assert teacher.get("/api/section/contents", query_string=CS101).json == {"student_count": 2, "assessment_count": 1, "score_count": 1}
+    assert teacher.get(url(CS101, "contents")).json == {"student_count": 2, "assessment_count": 1, "score_count": 1}
 
 
 @pytest.mark.parametrize("typed", ["", None, "cs3", "CS", "CS101", 3])
@@ -58,18 +54,20 @@ def test_the_section_code_has_to_be_typed(teacher, typed):
 
 def test_delete_and_restore_change_nothing_in_the_class(teacher):
     before = everything()
-    grades = teacher.get("/api/class_record", query_string=CS101).json
+    grades = teacher.get(url(CS101, "grades")).json
     assert delete(teacher).status_code == 200
-    deleted = teacher.get("/api/section/deleted").json["classes"]
-    assert [(c["subject_code"], c["semester"], c["student_count"], c["assessment_count"], c["score_count"]) for c in deleted] == [
+    deleted = teacher.get("/api/classes/deleted").json["classes"]
+    assert [(c["course_code"], c["semester"], c["student_count"], c["assessment_count"], c["score_count"]) for c in deleted] == [
         ("CS101", "1st Semester", 2, 1, 1),
     ]
     after = everything()
-    assert {k: v for k, v in after.items() if k != "section"} == {k: v for k, v in before.items() if k != "section"}
+    assert {k: v for k, v in after.items() if k != "classes"} == {k: v for k, v in before.items() if k != "classes"}
     assert restore(teacher).status_code == 200
-    assert everything() == before
-    assert teacher.get("/api/class_record", query_string=CS101).json == grades
-    assert teacher.get("/api/section/deleted").json == {"classes": []}
+    after = everything()
+    del before["classes"], after["classes"]  # only the time of the last change is different
+    assert after == before
+    assert teacher.get(url(CS101, "grades")).json == grades
+    assert teacher.get("/api/classes/deleted").json == {"classes": []}
     assert log() == [
         ("teacher@g.msuiit.edu.ph", "delete_class", "CS101 CS3, 1st Semester 2026-2027", {"class_status": ["active", "deleted"]}),
         ("teacher@g.msuiit.edu.ph", "restore_class", "CS101 CS3, 1st Semester 2026-2027", {"class_status": ["deleted", "active"]}),
@@ -80,8 +78,8 @@ def test_delete_and_restore_change_nothing_in_the_class(teacher):
 def test_a_deleted_class_can_not_be_opened_or_changed(teacher, method, route, body):
     delete(teacher)
     before = everything()
-    response = send(teacher, method, route, body, CS101)
-    assert (response.status_code, response.json["message"]) == (404, "Section not found.")
+    response = send(teacher, method, route, body)
+    assert (response.status_code, response.json["message"]) == (404, "Class not found.")
     assert everything() == before
 
 
@@ -90,7 +88,7 @@ def test_only_the_owner_can_delete_see_and_restore(teacher, other_teacher, admin
         assert delete(client).status_code == 404
     delete(teacher)
     for client in (other_teacher, admin):
-        assert client.get("/api/section/deleted").json == {"classes": []}
+        assert client.get("/api/classes/deleted").json == {"classes": []}
         assert restore(client).status_code == 404
     assert listed(teacher) == ["CS102"]
     assert restore(teacher, CS102).status_code == 404  # not deleted
@@ -103,14 +101,14 @@ def test_a_change_that_can_not_be_logged_is_not_saved(teacher, monkeypatch):
     def broken(*args):
         raise RuntimeError
 
-    monkeypatch.setattr("src.section.deleted.add_to_log", broken)
+    monkeypatch.setattr("src.classes.deleted.add_to_log", broken)
     assert delete(teacher).status_code == 500
     assert listed(teacher) == ["CS101", "CS102"]
 
 
 def test_deleted_classes_are_not_in_results_or_totals(teacher, admin):
     def shown():
-        results = admin.get("/api/admin/program_results", query_string={"program": "BSCS"}).json
+        results = admin.get("/api/admin/programs/1/results").json
         users = {u["email"]: u["class_count"] for u in admin.get("/api/admin/users").json["users"]}
         links = [o["link_count"] for o in admin.get("/api/admin/programs").json["programs"][0]["outcomes"]]
         return len(results["classes"]), len(results["terms"]), users["teacher@g.msuiit.edu.ph"], links
@@ -122,7 +120,7 @@ def test_deleted_classes_are_not_in_results_or_totals(teacher, admin):
 
 def test_grades_can_not_be_emailed_from_a_deleted_class(teacher):
     delete(teacher)
-    response = teacher.post("/api/class_record/send_email", json={"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"})
+    response = teacher.post("/api/emails", json={"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"})
     assert response.status_code == 403
 
 
@@ -136,47 +134,44 @@ def test_an_outcome_linked_in_a_deleted_class_stays(teacher, admin):
     delete(teacher)
     outcome = admin.get("/api/admin/programs").json["programs"][0]["outcomes"][0]
     assert (outcome["link_count"], outcome["deleted_link_count"]) == (0, 1)
-    assert admin.delete("/api/admin/program_outcomes/1").status_code == 409
+    assert admin.delete("/api/admin/outcomes/1").status_code == 409
     restore(teacher)
-    assert one("SELECT count(*) FROM learning_outcome_link") == (1,)
+    assert one("SELECT count(*) FROM learning_outcome_links") == (1,)
 
 
 def test_students_of_a_deleted_class_stay_protected(teacher, other_teacher, admin):
     """The class can come back, so another teacher can't change where its grades are sent."""
-    execute_query("""INSERT INTO section VALUES ('X1', 'MINE', 'Mine', '2026-2027', 1, 2);
-                     INSERT INTO enrolls VALUES ('2099-0001', 'X1', 'MINE', '2026-2027', 1)""")
+    execute_query("INSERT INTO classes (course_id, term_id, section_code, teacher_id) VALUES (1, 1, 'X1', 2)")
+    enroll(3, ANA)
     delete(teacher)
-    assert other_teacher.post("/api/edit/student", json={**ANA, "email": "new@example.com"}).status_code == 403
-    assert teacher.post("/api/edit/student", json=ANA).status_code == 404  # not in an open class anymore
-    assert [s["student_id"] for s in admin.get("/api/admin/students").json["students"]] == ["2099-0001"]
+    assert other_teacher.put(f"/api/students/{ANA}", json={**ANA_DETAILS, "email": "new@example.com"}).status_code == 403
+    assert teacher.put(f"/api/students/{ANA}", json=ANA_DETAILS).status_code == 404  # not in an open class anymore
+    assert [s["id"] for s in admin.get("/api/admin/students").json["students"]] == [ANA]
 
 
 def test_a_new_class_offers_to_restore_the_deleted_one(teacher, other_teacher):
     delete(teacher)
+    execute_query("INSERT INTO learning_outcomes (class_id, number, description) VALUES (2, 1, 'One')")
     before = everything()
-    copy = {**CS102, "new_academic_year": "2026-2027", "new_semester": "1", "new_section_code": "CS3", "include_asmts": False}
-    renamed = {**CS102, **NEW}
-    for response in (teacher.post("/api/section", json=NEW), teacher.put("/api/section", json=renamed)):
-        assert (response.status_code, response.json["code"]) == (409, "deleted_class")
+    for response in (teacher.post("/api/classes", json=NEW), teacher.put(url(CS102), json=NEW)):
+        assert (response.status_code, response.json["code"], response.json["class"]["id"]) == (409, "deleted_class", CS101)
         assert "CS101 CS3, 1st Semester 2026-2027 is in your deleted classes" in response.json["message"]
     # Someone else only hears that it exists, as before
-    response = other_teacher.post("/api/section", json=NEW)
-    assert response.status_code == 409 and response.json.get("code") is None and "deleted" not in response.json["message"]
+    response = other_teacher.post("/api/classes", json=NEW)
+    assert (response.status_code, response.json["code"]) == (409, "class_exists") and "deleted" not in response.json["message"]
+    assert "class" not in response.json
     assert everything() == before
 
-    execute_query("INSERT INTO learning_outcome VALUES (1, 'CS3', '2026-2027', 1, 'One', 'CS102')")
-    delete(teacher, CS102)
     restore(teacher)
-    response = teacher.post("/api/section/duplicate", json={**copy, **CS101, "new_section_code": "CS3"})
-    assert response.status_code == 409 and response.json.get("code") is None  # it is itself, and not deleted
+    response = teacher.post(url(CS101, "duplicate"), json=NEW)
+    assert (response.status_code, response.json["code"]) == (409, "class_exists")  # it is itself, and not deleted
 
 
 def test_duplicating_offers_to_restore_too(teacher):
-    execute_query("INSERT INTO section VALUES ('CS9', 'CS101', 'Old', '2026-2027', 1, 1)")
-    delete(teacher, {**CS101, "section_code": "CS9"}, "CS9")
-    response = teacher.post("/api/section/duplicate", json={
-        **CS101, "new_academic_year": "2026-2027", "new_semester": "1", "new_section_code": "CS9", "include_asmts": True,
-    })
+    execute_query("INSERT INTO classes (course_id, term_id, section_code, teacher_id) VALUES (1, 1, 'CS9', 1)")
+    assert delete(teacher, 3, "CS9").status_code == 200
+    copy = {"academic_year": "2026-2027", "semester": "1", "section_code": "CS9", "include_assessments": True}
+    response = teacher.post(url(CS101, "duplicate"), json=copy)
     assert (response.status_code, response.json["code"]) == (409, "deleted_class")
 
 
@@ -184,50 +179,51 @@ def test_scores_and_deleting_wait_for_each_other(app, teacher):
     """A score that is saved while the class is being deleted is refused, not lost quietly."""
     client = app.test_client()
     client.set_cookie("auth_token", start_session(TEACHER))
-    section = ("CS3", "CS101", "2026-2027", "1")
+    body = {**score_ids(CS101, "Midterm Exam"), "score": 10}
     with ThreadPoolExecutor(1) as pool:
         with db_cursor() as cursor:
-            lock_section(cursor, section, exclusive=True)
-            waiting = pool.submit(client.put, "/api/v2/class_record", json={**CS101, **SCORE, "asmtScore": 10})
+            lock_class(cursor, CS101, exclusive=True)
+            waiting = pool.submit(client.put, url(CS101, "scores"), json=body)
             for _ in range(100):  # until it waits for the lock
                 if one("SELECT count(*) FROM pg_locks WHERE NOT granted")[0]:
                     break
                 execute_query("SELECT pg_sleep(0.02)")
             else:
                 pytest.fail("The score did not wait.")
-            cursor.execute("UPDATE section SET deleted_at = now() WHERE subject_code = 'CS101'")
+            cursor.execute("UPDATE classes SET deleted_at = now() WHERE id = 1")
         assert waiting.result().status_code == 404
-    assert one("SELECT max(score) FROM takes") == (45,)
+    assert one("SELECT max(score) FROM scores") == (45,)
 
 
 # ---- Duplicating with special characters
 
-@pytest.mark.parametrize("section_code,subject_code", [
+@pytest.mark.parametrize("section_code,course_code", [
     ("A/B #1", "CS 1%"), ("?a=1&b=2", "C++"), ("%2F", "a\\b"), ("Ñ-ü 日本", "É/É"), ("'\"<b>", "x;--"), ("..", "."), ("/", "//"),
 ])
-def test_duplicate_works_with_every_code(teacher, section_code, subject_code):
-    form = {**NEW, "sectionCodeValue": section_code, "subjectCodeValue": subject_code, "learningOutcomeValues": ["One", "Two"]}
-    assert teacher.post("/api/section", json=form).status_code == 201
-    original = {**CS101, "section_code": section_code, "subject_code": subject_code}
-    for code, po in ((1, 1), (1, 2), (2, 2)):
-        assert teacher.put("/api/section/program_outcomes/link", json={
-            **original, "code": code, "description": ["One", "Two"][code - 1], "program_outcome_id": po, "is_linked": True,
-        }).status_code == 200
-    teacher.post("/api/section/assessments/add", json={**assessment(selectedOutcomes=[2]), **original})
-    response = teacher.post("/api/section/duplicate", json={
-        **original, "new_academic_year": "2026-2027", "new_semester": "2nd Semester", "new_section_code": f" {section_code} ", "include_asmts": True,
-    })
-    assert response.status_code == 200, response.json
+def test_duplicate_works_with_every_code(teacher, section_code, course_code):
+    form = class_form(section_code=section_code, new_course={"code": course_code, "name": "Odd"}, learning_outcomes=["One", "Two"])
+    original = teacher.post("/api/classes", json=form).json["id"]
+    # The new course is not in a program yet, so an admin links it first
+    execute_query("INSERT INTO program_courses (program_id, course_id, type, curriculum_year) SELECT 1, course_id, 'major', 2023 FROM classes WHERE id = %s", (original,))
+    first, second = [outcome["id"] for outcome in teacher.get(url(original)).json["learning_outcomes"]]
+    for learning_outcome_id, po in ((first, 1), (first, 2), (second, 2)):
+        assert teacher.put(url(original, f"learning_outcomes/{learning_outcome_id}/links/{po}"), json={"is_linked": True}).status_code == 200
+    teacher.post(url(original, "assessments"), json=assessment(learning_outcome_ids=[second]))
+    copy = {"academic_year": "2026-2027", "semester": "2nd Semester", "section_code": f" {section_code} ", "include_assessments": True}
+    response = teacher.post(url(original, "duplicate"), json=copy)
+    assert response.status_code == 201, response.json
 
-    def content(semester):
-        key = (section_code, subject_code, semester)
-        where = "WHERE section_code = %s AND subject_code = %s AND semester = %s ORDER BY 1, 2"
-        return [execute_query(f"SELECT {columns} FROM {table} {where}", key, FetchMode.ALL) for table, columns in (
-            ("learning_outcome", "code, description"), ("learning_outcome_link", "learning_outcome_code, program_outcome_id"),
-            ("assessment_learning_outcome", "title, learning_outcome_code"), ("assessment", "title, max_score"),
+    def content(class_id):
+        return [rows(query, (class_id,)) for query in (
+            "SELECT number, description FROM learning_outcomes WHERE class_id = %s ORDER BY 1",
+            "SELECT number, outcome_id FROM learning_outcome_links JOIN learning_outcomes lo ON lo.id = learning_outcome_id WHERE class_id = %s ORDER BY 1, 2",
+            "SELECT title, number FROM assessment_learning_outcomes l JOIN assessments a ON a.id = assessment_id JOIN learning_outcomes lo ON lo.id = learning_outcome_id WHERE l.class_id = %s",
+            "SELECT title, max_score FROM assessments WHERE class_id = %s",
         )]
-    assert content(2) == content(1)
-    assert content(2)[:3] == [[(1, "One"), (2, "Two")], [(1, 1), (1, 2), (2, 2)], [("Midterm Exam", 2)]]
-    # Deleting works with them too
+    assert content(response.json["id"]) == content(original)
+    assert content(original)[:3] == [[(1, "One"), (2, "Two")], [(1, 1), (1, 2), (2, 2)], [("Midterm Exam", 2)]]
+    # Old links and deleting work with them too
+    old = {"academic_year": "2026-2027", "semester": "1", "section_code": section_code, "course_code": course_code}
+    assert teacher.get("/api/classes/find", query_string=old).json == {"id": original}
     assert delete(teacher, original, section_code).status_code == 200
     assert restore(teacher, original).status_code == 200

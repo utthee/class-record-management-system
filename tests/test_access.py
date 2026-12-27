@@ -1,39 +1,45 @@
+import re
+
 import jwt
 import pytest
 
 from src.database import execute_query
 from tests.conftest import one
 
+
 def test_every_api_route_needs_a_login(app, anonymous):
     checked = 0
     for rule in app.url_map.iter_rules():
         if not rule.rule.startswith("/api/") or rule.rule.startswith("/api/auth/"):
             continue
-        url = rule.rule.replace("<int:user_id>", "1").replace("<int:outcome_id>", "1").replace("<", "").replace(">", "")
+        url = re.sub(r"<int:\w+>", "1", rule.rule)
         for method in rule.methods - {"HEAD", "OPTIONS"}:
             assert anonymous.open(url, method=method, json={}).status_code == 401, f"{method} {url}"
             checked += 1
-    assert checked >= 31
+    assert checked >= 80
 
 
 def test_login_signed_with_another_key_is_rejected(anonymous):
     anonymous.set_cookie("auth_token", jwt.encode({"user_id": 1}, "keysosecretnooneknow", algorithm="HS256"))
-    assert anonymous.get("/api/section").status_code == 401
+    assert anonymous.get("/api/classes").status_code == 401
 
 
 def test_teachers_only_list_their_own_sections(teacher, other_teacher):
-    assert len(teacher.get("/api/section").json["subjects"]) == 2
-    assert other_teacher.get("/api/section").json["subjects"] == []
+    assert len(teacher.get("/api/classes").json["classes"]) == 2
+    assert other_teacher.get("/api/classes").json["classes"] == []
 
 
-def test_only_edit_students_in_your_sections(teacher, other_teacher):
+def test_only_edit_students_in_your_classes(teacher, other_teacher):
     body = {
-        "originalId": "2099-0001", "student_id": "2099-0001", "first_name": "Anna", "last_name": "Aquino",
-        "year_level": 4, "program_code": "BSIT", "email": "ana@example.com",
+        "student_number": "2099-0001", "first_name": "Anna", "last_name": "Aquino",
+        "year_level": 4, "program_code": "bsit ", "email": "ana@example.com",
     }
-    assert other_teacher.post("/api/edit/student", json=body).status_code == 404
-    assert teacher.post("/api/edit/student", json=body).json == {"success": True}
-    assert one("SELECT first_name, year_level, program_code FROM students WHERE student_id = '2099-0001'") == ("Anna", 4, "BSIT")
+    assert other_teacher.put("/api/students/1", json=body).status_code == 404
+    refused = teacher.put("/api/students/1", json=body)
+    assert (refused.status_code, refused.json["message"]) == (400, "There is no program with the code BSIT. An administrator can add it.")
+    execute_query("INSERT INTO programs (code) VALUES ('BSIT')")
+    assert teacher.put("/api/students/1", json=body).json == {"success": True}
+    assert one("SELECT first_name, year_level, program_id FROM students WHERE id = 1") == ("Anna", 4, 2)
 
 
 def log_in(client, monkeypatch, email, **changes):
@@ -51,10 +57,10 @@ def test_login_uses_the_status_in_the_database(anonymous, monkeypatch):
 
     waiting = log_in(anonymous, monkeypatch, "new@g.msuiit.edu.ph")
     assert (waiting.status_code, waiting.json["user"]["status"], waiting.json["user"]["role"]) == (200, "waiting", "teacher")
-    assert anonymous.get("/api/section").json["code"] == "waiting"
+    assert anonymous.get("/api/classes").json["code"] == "waiting"
 
     assert log_in(anonymous, monkeypatch, "OTHER@g.msuiit.edu.ph").json["user"]["id"] == 2  # same account in upper case
-    assert anonymous.get("/api/section").status_code == 200
+    assert anonymous.get("/api/classes").status_code == 200
 
 
 @pytest.mark.parametrize("email,changes", [
@@ -82,9 +88,9 @@ def test_a_teacher_added_by_an_admin_gets_a_name_at_the_first_login(anonymous, m
 
 
 def test_removing_access_works_on_the_next_request(teacher, admin):
-    assert teacher.get("/api/section").status_code == 200
+    assert teacher.get("/api/classes").status_code == 200
     execute_query("UPDATE users SET status = 'inactive' WHERE id = 1")
-    response = teacher.get("/api/section")
+    response = teacher.get("/api/classes")
     assert (response.status_code, response.json["code"]) == (403, "inactive")
     assert teacher.get("/api/auth/verify").json["code"] == "inactive"
     assert teacher.post("/api/auth/signout").status_code == 200
@@ -109,8 +115,8 @@ def test_a_route_without_a_rule_is_refused(app, admin, monkeypatch):
     def forgotten():
         return "private"
 
-    monkeypatch.setitem(app.view_functions, "section.academic_years", forgotten)
-    response = admin.get("/api/section/academic_years")
+    monkeypatch.setitem(app.view_functions, "classes.school_years", forgotten)
+    response = admin.get("/api/school_years")
     assert response.status_code == 403 and "private" not in response.text
 
 

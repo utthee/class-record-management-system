@@ -4,10 +4,10 @@ import pytest
 
 from src.database import FetchMode, execute_query
 from src.utils.sessions import start_session
-from tests.conftest import ADMIN, CS101, INACTIVE, OTHER_TEACHER, TEACHER, WAITING, assessment, one
+from tests.conftest import ADMIN, ANA, BEN, CS101, INACTIVE, OTHER_TEACHER, TEACHER, WAITING, assessment, enroll, one, url
 
-ANA = {
-    "originalId": "2099-0001", "student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
+ANA_DETAILS = {
+    "student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
     "year_level": 3, "program_code": "BSCS", "email": "ana@example.com",
 }
 
@@ -37,7 +37,7 @@ def test_approve_decline_and_reverse(admin, waiting):
     assert put(admin, WAITING, "status", status="declined")[0] == 200
     assert waiting.get("/api/auth/verify").json["code"] == "declined"
     assert put(admin, WAITING, "status", status="active")[0] == 200
-    assert waiting.get("/api/section").status_code == 401  # must sign in again
+    assert waiting.get("/api/classes").status_code == 401  # must sign in again
     assert [(row[0], row[1], row[2], row[3], row[4], row[5]) for row in log()] == [
         ("admin@g.msuiit.edu.ph", ADMIN, None, "decline", "waiting@g.msuiit.edu.ph", {"status": ["waiting", "declined"]}),
         ("admin@g.msuiit.edu.ph", ADMIN, None, "approve", "waiting@g.msuiit.edu.ph", {"status": ["declined", "active"]}),
@@ -45,18 +45,18 @@ def test_approve_decline_and_reverse(admin, waiting):
 
 
 def test_an_approved_account_works_without_a_new_login(admin, waiting):
-    assert waiting.get("/api/section").json["code"] == "waiting"
+    assert waiting.get("/api/classes").json["code"] == "waiting"
     put(admin, WAITING, "status", status="active")
-    assert waiting.get("/api/section").status_code == 200
+    assert waiting.get("/api/classes").status_code == 200
 
 
 def test_deactivating_works_right_away_and_keeps_the_classes(admin, teacher):
-    before = one("SELECT count(*), max(user_id) FROM section"), one("SELECT count(*) FROM enrolls")
+    before = one("SELECT count(*), max(teacher_id) FROM classes"), one("SELECT count(*) FROM enrollments")
     assert put(admin, TEACHER, "status", status="inactive")[0] == 200
-    assert teacher.get("/api/section").json["code"] == "inactive"
-    assert (one("SELECT count(*), max(user_id) FROM section"), one("SELECT count(*) FROM enrolls")) == before
+    assert teacher.get("/api/classes").json["code"] == "inactive"
+    assert (one("SELECT count(*), max(teacher_id) FROM classes"), one("SELECT count(*) FROM enrollments")) == before
     assert put(admin, TEACHER, "status", status="active")[0] == 200
-    assert teacher.get("/api/section").status_code == 401  # the old login stays closed
+    assert teacher.get("/api/classes").status_code == 401  # the old login stays closed
 
 
 @pytest.mark.parametrize("user_id,status", [
@@ -73,7 +73,7 @@ def test_roles(admin, teacher):
     assert teacher.get("/api/admin/users").status_code == 403
     assert put(admin, TEACHER, "role", role="admin")[0] == 200
     assert teacher.get("/api/admin/users").status_code == 200
-    assert len(teacher.get("/api/section").json["subjects"]) == 2  # still manages their own classes
+    assert len(teacher.get("/api/classes").json["classes"]) == 2  # still manages their own classes
     assert put(admin, TEACHER, "role", role="teacher")[0] == 200
     assert teacher.get("/api/admin/users").status_code == 403
     assert [row[5] for row in log()] == [{"role": ["teacher", "admin"]}, {"role": ["admin", "teacher"]}]
@@ -107,14 +107,16 @@ def test_two_admins_cannot_remove_each_other(app, what, body):
 
 
 def test_faculty_details(admin, teacher):
-    assert put(admin, TEACHER, "details", faculty_id=" 2020-0001 ", department="Computer Science")[0] == 200
+    execute_query("INSERT INTO departments (name) VALUES ('Computer Science')")
+    assert put(admin, TEACHER, "details", department_id=99) == (404, "This department was not found.")
+    assert put(admin, TEACHER, "details", faculty_id=" 2020-0001 ", department_id=1)[0] == 200
     user = teacher.get("/api/auth/verify").json["user"]
     assert (user["faculty_id"], user["department"]) == ("2020-0001", "Computer Science")
     assert put(admin, OTHER_TEACHER, "details", faculty_id="2020-0001") == (409, "Another teacher already has this Faculty ID.")
     assert put(admin, TEACHER, "details", faculty_id="x" * 11)[0] == 400
-    assert put(admin, TEACHER, "details", faculty_id="2020-0001", department="Computer Science")[0] == 200  # no change
+    assert put(admin, TEACHER, "details", faculty_id="2020-0001", department_id=1)[0] == 200  # no change
     assert put(admin, ADMIN, "details", faculty_id="A-1")[0] == 200
-    assert put(admin, TEACHER, "details", faculty_id="", department=None)[0] == 200
+    assert put(admin, TEACHER, "details", faculty_id="", department_id=None)[0] == 200
     assert [row[5] for row in log()] == [
         {"faculty_id": [None, "2020-0001"], "department": [None, "Computer Science"]},
         {"faculty_id": [None, "A-1"]},
@@ -138,14 +140,20 @@ def test_add_a_teacher_before_their_first_login(admin):
 
 # ---- Shared students
 
+BIO = 3  # a class of the other teacher
+
+
 @pytest.fixture
 def shared():
-    execute_query("INSERT INTO section VALUES ('X1', 'BIO', 'Biology', '2026-2027', 1, 2)")
-    execute_query("INSERT INTO enrolls VALUES ('2099-0001', 'X1', 'BIO', '2026-2027', 1), ('2099-0002', 'X1', 'BIO', '2026-2027', 1)")
+    execute_query("""
+        INSERT INTO courses (code, name) VALUES ('BIO', 'Biology');
+        INSERT INTO classes (course_id, term_id, section_code, teacher_id) VALUES (3, 1, 'X1', 2);
+    """)
+    enroll(BIO, ANA, BEN)
 
 
-def correct(client, **changes):
-    response = client.put("/api/admin/students", json={**ANA, **changes})
+def correct(client, student_id=ANA, **changes):
+    response = client.put(f"/api/admin/students/{student_id}", json={**ANA_DETAILS, **changes})
     return response.status_code, response.json.get("code")
 
 
@@ -155,7 +163,7 @@ def test_only_shared_students_are_listed_without_scores(admin, shared):
 
     student, = admin.get("/api/admin/students").json["students"]
     assert set(student) == {
-        "student_id", "first_name", "last_name", "year_level", "program_code", "email", "email_changed_at", "teachers",
+        "id", "student_number", "first_name", "last_name", "year_level", "program_code", "email", "email_changed_at", "teachers",
     }
     assert student["teachers"] == ["Otto Other", "Tess Teacher"]
     assert names("aquino ana") == names("2099-0001") == ["Ana"]
@@ -165,9 +173,9 @@ def test_only_shared_students_are_listed_without_scores(admin, shared):
 def test_correct_a_shared_student(admin, shared):
     assert correct(admin, last_name="Reyes") == (200, None)
     assert log()[0][3:] == ("correct_student", "2099-0001", {"last_name": ["Aquino", "Reyes"]})
-    assert one("SELECT email_changed_at FROM students WHERE student_id = '2099-0001'") == (None,)
-    assert correct(admin, originalId="2099-0002", student_id="2099-0002", email="ben@example.com") == (403, None)  # one teacher
-    assert correct(admin, originalId="2099-9999") == (404, None)
+    assert one("SELECT email_changed_at FROM students WHERE id = 1") == (None,)
+    assert correct(admin, BEN, student_number="2099-0002", email="ben@example.com") == (403, None)  # one teacher
+    assert correct(admin, 99) == (404, None)
     assert correct(admin, last_name="") == (400, None)
     assert len(log()) == 1
 
@@ -181,21 +189,20 @@ def test_email_change_needs_both_addresses(admin, teacher, other_teacher, shared
     assert log()[0][5] == {"email": ["ana@example.com", new]}
 
     # Both teachers can see that it changed, in the class list and before sending grades
-    bio = {**CS101, "section_code": "X1", "subject_code": "BIO"}
-    for client, section in ((teacher, CS101), (other_teacher, bio)):
-        client.post("/api/section/assessments/add", json={**assessment(selectedOutcomes=[]), **section})
-        students = client.get("/api/students", query_string=section).json["students"]
-        assert next(s for s in students if s["student_id"] == "2099-0001")["email_changed_at"]
-        record = client.get("/api/class_record", query_string=section).json["class_records"]
-        assert next(s for s in record if s["student_id"] == "2099-0001")["email_changed_at"]
+    for client, section in ((teacher, CS101), (other_teacher, BIO)):
+        client.post(url(section, "assessments"), json=assessment(learning_outcome_ids=[]))
+        students = client.get(url(section, "students")).json["students"]
+        assert next(s for s in students if s["id"] == ANA)["email_changed_at"]
+        record = client.get(url(section, "grades")).json["class_records"]
+        assert next(s for s in record if s["id"] == ANA)["email_changed_at"]
 
 
 def test_a_teachers_own_email_change_clears_the_notice(teacher):
     execute_query("UPDATE students SET email_changed_at = now()")
-    teacher.post("/api/edit/student", json={**ANA, "first_name": "Anna"})
-    assert one("SELECT email_changed_at IS NULL FROM students WHERE student_id = '2099-0001'") == (False,)
-    teacher.post("/api/edit/student", json={**ANA, "email": "new@example.com"})
-    assert one("SELECT email_changed_at IS NULL FROM students WHERE student_id = '2099-0001'") == (True,)
+    teacher.put(f"/api/students/{ANA}", json={**ANA_DETAILS, "first_name": "Anna"})
+    assert one("SELECT email_changed_at IS NULL FROM students WHERE id = 1") == (False,)
+    teacher.put(f"/api/students/{ANA}", json={**ANA_DETAILS, "email": "new@example.com"})
+    assert one("SELECT email_changed_at IS NULL FROM students WHERE id = 1") == (True,)
 
 
 # ---- Change log

@@ -7,27 +7,24 @@ import pytest
 from src.class_record import model
 from src.database import execute_query
 from src.utils.sessions import start_session
-from tests.conftest import CS101, TEACHER, assessment, one
-
-ANA, BEN = "2099-0001", "2099-0002"
+from tests.conftest import ANA, BEN, CS101, TEACHER, assessment, one, save_score, url
 
 
 @pytest.fixture(autouse=True)
 def two_assessments(clean_database, teacher):
-    teacher.post("/api/add/student", query_string=CS101, json={"student_id": BEN})
-    teacher.post("/api/section/assessments/add", json=assessment("Quiz", weight=0.4, max_score=50))
-    teacher.post("/api/section/assessments/add", json=assessment("Final", weight=0.6, max_score=100))
+    teacher.post(url(CS101, "students"), json={"student_number": "2099-0002"})
+    teacher.post(url(CS101, "assessments"), json=assessment("Quiz", weight=0.4, max_score=50))
+    teacher.post(url(CS101, "assessments"), json=assessment("Final", weight=0.6, max_score=100))
 
 
 def save(client, title, score, student=ANA, **extra):
-    body = {**CS101, "asmtId": title, "asmtScore": score, "student_id": student, **extra}
-    return client.put("/api/v2/class_record", json=body)
+    return save_score(client, CS101, title, score, student, **extra)
 
 
 def percentage(client, student=ANA):
     """What the Grades page shows."""
-    rows = client.get("/api/class_record", query_string=CS101).json["class_records"]
-    shown = next(row["percentage"] for row in rows if row["student_id"] == student)
+    rows = client.get(url(CS101, "grades")).json["class_records"]
+    shown = next(row["percentage"] for row in rows if row["id"] == student)
     return None if shown is None else float(shown)
 
 
@@ -60,29 +57,28 @@ def test_assessment_changes_update_every_student(teacher):
     assert percentage(teacher, ANA) == percentage(teacher, BEN) == 68
 
     def edit(title, **changes):
-        body = assessment(title, old_title=title, **changes)
-        assert teacher.put("/api/section/assessments/edit", json=body).status_code == 200
-    
+        assert teacher.put(url(CS101, "assessments/1"), json=assessment(title, **changes)).status_code == 200
+
     edit("Quiz", weight=0.2, max_score=50)
     assert percentage(teacher, ANA) == percentage(teacher, BEN) == 58
     edit("Quiz", weight=0.2, max_score=100)
     assert percentage(teacher) == 53
-    teacher.post("/api/section/assessments/add", json=assessment("Extra", weight=0.2, max_score=10))
+    teacher.post(url(CS101, "assessments"), json=assessment("Extra", weight=0.2, max_score=10))
     assert percentage(teacher) == 66.25  # 53 x 100% / 80%, because the new one is not scored yet
-    teacher.delete("/api/section/assessments/delete", json={**CS101, "title": "Quiz"})
+    teacher.delete(url(CS101, "assessments/1"))
     assert percentage(teacher) == 64
 
 
 def test_class_record_shows_the_computed_grade(teacher):
     save(teacher, "Quiz", 43)
-    ana, ben = teacher.get("/api/class_record", query_string=CS101).json["class_records"]
+    ana, ben = teacher.get(url(CS101, "grades")).json["class_records"]
     assert (ana["percentage"], ana["final_grade"], ana["missing"], ana["Quiz"], ana["Final"]) == ("86.00", "1.50", ["Final"], 43, None)
     assert (ben["percentage"], ben["final_grade"], ben["missing"]) == (None, None, ["Final", "Quiz"])
 
 
 def test_learning_outcomes_leave_out_missing_scores(teacher):
     save(teacher, "Quiz", 43)
-    ana, ben = teacher.get("/api/achievements", query_string=CS101).json["data"]
+    ana, ben = teacher.get(url(CS101, "outcome_results")).json["data"]
     assert ana["clo_info"] == [{"learning_outcome_code": 1, "average_normalized": 86}]
     assert ben["clo_info"] == [{"learning_outcome_code": 1, "average_normalized": None}]
     assert ana["total_students"] == 2
@@ -93,7 +89,7 @@ def test_decimal_scores_are_exact(teacher):
     assert save(teacher, "Final", 49.995).json["final_grade"] == "3.00"
     # More digits than the old "real" could keep
     assert save(teacher, "Final", 66.123456789).json["score"] == 66.123456789
-    assert one("SELECT score::text FROM takes WHERE title = 'Final' AND student_id = %s", (ANA,)) == ("66.123456789",)
+    assert one("SELECT score::text FROM scores WHERE assessment_id = 2 AND enrollment_id = 1") == ("66.123456789",)
 
 
 # ---- Requests that arrive at the same moment
@@ -130,49 +126,52 @@ def test_two_saves_for_the_same_student(app, teacher, slow_saves):
 
 def test_two_saves_for_the_same_score(app, teacher, slow_saves):
     assert together(app, [lambda c: save(c, "Quiz", 50), lambda c: save(c, "Quiz", 10)]) == [200, 200]
-    assert (one("SELECT score FROM takes WHERE title = 'Quiz' AND score IS NOT NULL")[0], percentage(teacher)) in [(50, 100), (10, 20)]
+    assert (one("SELECT score FROM scores WHERE assessment_id = 1 AND score IS NOT NULL")[0], percentage(teacher)) in [(50, 100), (10, 20)]
 
 
 def test_a_score_and_a_weight_change(app, teacher, slow_saves):
     save(teacher, "Final", 80)
-    body = assessment("Quiz", old_title="Quiz", weight=0.1, max_score=50)
+    body = assessment("Quiz", weight=0.1, max_score=50)
     codes = together(app, [
-        lambda c: save(c, "Quiz", 50), lambda c: c.put("/api/section/assessments/edit", json=body),
+        lambda c: save(c, "Quiz", 50), lambda c: c.put(url(CS101, "assessments/1"), json=body),
     ])
     assert codes == [200, 200]
     assert percentage(teacher) == 58  # 100% x 0.1 + 80% x 0.6
 
 
 def test_a_score_above_a_highest_score_that_is_being_lowered(app, teacher, slow_saves):
-    body = assessment("Quiz", old_title="Quiz", weight=0.4, max_score=20)
+    body = assessment("Quiz", weight=0.4, max_score=20)
     codes = together(app, [
-        lambda c: save(c, "Quiz", 50), lambda c: c.put("/api/section/assessments/edit", json=body),
+        lambda c: save(c, "Quiz", 50), lambda c: c.put(url(CS101, "assessments/1"), json=body),
     ])
     assert sorted(codes) in ([200, 400], [200, 409])  # only one of them may win
-    assert one("SELECT count(*) FROM takes JOIN assessment USING (title) WHERE score > max_score") == (0,)
+    assert one("SELECT count(*) FROM scores JOIN assessments a ON a.id = assessment_id WHERE score > max_score") == (0,)
 
 
 def test_many_changes_at_once(app, teacher):
     for number in range(6):
-        teacher.post("/api/section/assessments/add", json=assessment(f"T{number}", weight=0.1, max_score=20))
+        teacher.post(url(CS101, "assessments"), json=assessment(f"T{number}", weight=0.1, max_score=20))
     for turn in range(5):
         requests = [
             lambda c, n=number, s=student: save(c, f"T{n}", (turn * 3 + n) % 20, s)
             for number in range(6) for student in (ANA, BEN)
         ]
-        requests.append(lambda c: c.post("/api/section/assessments/add", json=assessment(f"New{turn}", weight=0.05)))
-        requests.append(lambda c: c.delete("/api/section/assessments/delete", json={**CS101, "title": f"New{turn - 1}"}))
+        requests.append(lambda c: c.post(url(CS101, "assessments"), json=assessment(f"New{turn}", weight=0.05)))
+        old = one("SELECT id FROM assessments WHERE title = %s", (f"New{turn - 1}",)) or (99,)
+        requests.append(lambda c: c.delete(url(CS101, f"assessments/{old[0]}")))
         codes = together(app, requests)
         assert codes[:-1] == [200] * 13
     
 
 def test_adding_a_student_and_an_assessment(app, teacher):
-    execute_query("DELETE FROM enrolls WHERE student_id = %s", (BEN,))
+    execute_query("DELETE FROM scores USING enrollments e WHERE e.id = enrollment_id AND student_id = %s", (BEN,))
+    execute_query("DELETE FROM enrollments WHERE student_id = %s", (BEN,))
     for turn in range(8):
         together(app, [
-            lambda c: c.post("/api/add/student", query_string=CS101, json={"student_id": BEN}),
-            lambda c: c.post("/api/section/assessments/add", json=assessment(f"New{turn}", weight=0.05)),
+            lambda c: c.post(url(CS101, "students"), json={"student_number": "2099-0002"}),
+            lambda c: c.post(url(CS101, "assessments"), json=assessment(f"New{turn}", weight=0.05)),
         ])
-        cells, assessments = one("SELECT (SELECT count(*) FROM takes WHERE student_id = %s), (SELECT count(*) FROM assessment)", (BEN,))
+        cells, assessments = one("SELECT (SELECT count(*) FROM scores JOIN enrollments e ON e.id = enrollment_id WHERE student_id = %s), (SELECT count(*) FROM assessments)", (BEN,))
         assert cells == assessments
-        execute_query("DELETE FROM enrolls WHERE student_id = %s", (BEN,))
+        execute_query("DELETE FROM scores USING enrollments e WHERE e.id = enrollment_id AND student_id = %s", (BEN,))
+        execute_query("DELETE FROM enrollments WHERE student_id = %s", (BEN,))

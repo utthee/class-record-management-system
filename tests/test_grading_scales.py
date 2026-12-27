@@ -4,16 +4,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from src.database import FetchMode, execute_query
 from src.utils import grading_scale
 from src.utils.sessions import start_session
-from tests.conftest import ADMIN, CS101, CS102, SCALE, TEACHER, assessment, one
+from tests.conftest import ADMIN, ANA, BEN, CS101, CS102, SCALE, TEACHER, add_student, assessment, class_form, enroll, one, rows, save_score, url
 
 CUSTOM = [95, 90, 85, 80.5, 75, 70, 65, 60, 55.25]
-
-
-def rows(query, params=()):
-    return execute_query(query, params, FetchMode.ALL)
 
 
 def log():
@@ -21,16 +16,16 @@ def log():
 
 
 def details(client, section=CS101):
-    return client.get("/api/section/details", query_string=section).json["grading_scale"]
+    return client.get(url(section)).json["grading_scale"]
 
 
 def preview(client, minimums=CUSTOM, section=CS101):
-    return client.post("/api/section/grading_scale/preview", json={**section, "minimums": minimums})
+    return client.post(url(section, "grading_scale/preview"), json={"minimums": minimums})
 
 
 def save(client, minimums=CUSTOM, section=CS101, token=None):
     token = token or preview(client, minimums, section).json.get("token")
-    return client.put("/api/section/grading_scale", json={**section, "minimums": minimums, "token": token})
+    return client.put(url(section, "grading_scale"), json={"minimums": minimums, "token": token})
 
 
 def switch(client, can_customize):
@@ -43,25 +38,25 @@ def set_default(client, minimums, saved=None):
 
 
 def class_record(client, section=CS101):
-    return client.get("/api/class_record", query_string=section).json
+    return client.get(url(section, "grades")).json
 
 
 @pytest.fixture
 def graded(teacher):
     """Ana has 90%, Ben has 50% and Cara has no score."""
-    execute_query("INSERT INTO students VALUES ('2099-0003', 'Cara', 'Cruz', 3, 'BSCS', 'cara@example.com')")
-    execute_query("INSERT INTO enrolls VALUES ('2099-0002', 'CS3', 'CS101', '2026-2027', 1), ('2099-0003', 'CS3', 'CS101', '2026-2027', 1)")
-    teacher.post("/api/section/assessments/add", json=assessment(weight=1, max_score=100))
-    for student, score in (("2099-0001", 90), ("2099-0002", 50)):
+    add_student(3, first_name="Cara", last_name="Cruz")
+    enroll(CS101, 2, 3)
+    teacher.post(url(CS101, "assessments"), json=assessment(weight=1, max_score=100))
+    for student, score in ((ANA, 90), (BEN, 50)):
         assert set_score(teacher, student, score).status_code == 200
 
 
 def set_score(client, student, score):
-    return client.put("/api/v2/class_record", json={**CS101, "student_id": student, "asmtId": "Midterm Exam", "asmtScore": score})
+    return save_score(client, CS101, "Midterm Exam", score, student)
 
 
 def saved_grades():
-    return rows("SELECT * FROM enrolls ORDER BY 1, 2, 3"), rows("SELECT * FROM takes ORDER BY 1, 2")
+    return rows("SELECT * FROM enrollments ORDER BY 1"), rows("SELECT * FROM scores ORDER BY 1, 2")
 
 
 # ---- One class
@@ -69,8 +64,8 @@ def saved_grades():
 def test_the_preview_shows_old_and_new_grades_and_saves_nothing(teacher, graded):
     shown = preview(teacher).json
     assert shown["changes"] == [
-        {"student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "percentage": "90.00", "old": "1.50", "new": "1.25"},
-        {"student_id": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "percentage": "50.00", "old": "3.00", "new": "5.00"},
+        {"student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "percentage": "90.00", "old": "1.50", "new": "1.25"},
+        {"student_number": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "percentage": "50.00", "old": "3.00", "new": "5.00"},
     ]
     assert shown["graded_count"] == 2 and shown["is_default"] is False
     assert details(teacher)["minimums"] == SCALE and log() == []
@@ -83,7 +78,7 @@ def test_saving_changes_every_grade_and_no_percentage_or_score(teacher, graded):
     record = class_record(teacher)
     assert [(row["percentage"], row["final_grade"]) for row in record["class_records"]] == [("90.00", "1.25"), ("50.00", "5.00"), (None, None)]
     assert record["grading_scale"] == details(teacher) == {"minimums": CUSTOM, "school_default": SCALE, "status": "custom", "can_change": True}
-    assert set_score(teacher, "2099-0001", 55.25).json["final_grade"] == "3.00"  # a new score uses it too
+    assert set_score(teacher, ANA, 55.25).json["final_grade"] == "3.00"  # a new score uses it too
     assert details(teacher, CS102)["status"] == "default"  # the other class did not change
     [entry] = log()
     assert entry[:3] == ("teacher@g.msuiit.edu.ph", "change_class_scale", "CS101 CS3, 1st Semester 2026-2027")
@@ -94,9 +89,9 @@ def test_saving_changes_every_grade_and_no_percentage_or_score(teacher, graded):
 
 
 def test_learning_outcome_results_do_not_change(teacher, graded):
-    before = teacher.get("/api/achievements", query_string=CS101).json
+    before = teacher.get(url(CS101, "outcome_results")).json
     save(teacher)
-    assert teacher.get("/api/achievements", query_string=CS101).json == before
+    assert teacher.get(url(CS101, "outcome_results")).json == before
 
 
 @pytest.mark.parametrize("position", range(9))
@@ -104,7 +99,7 @@ def test_students_just_below_at_and_above_a_new_cutoff(teacher, graded, position
     cutoff = CUSTOM[position]
     save(teacher)
     grades = ["1.00", "1.25", "1.50", "1.75", "2.00", "2.25", "2.50", "2.75", "3.00", "5.00"]
-    found = [set_score(teacher, "2099-0001", round(cutoff + change, 2)).json["final_grade"] for change in (-0.01, 0, 0.01)]
+    found = [set_score(teacher, ANA, round(cutoff + change, 2)).json["final_grade"] for change in (-0.01, 0, 0.01)]
     assert found == [grades[position + 1], grades[position], grades[position]]
 
 
@@ -116,7 +111,7 @@ def test_reset_to_the_school_default(teacher, graded):
     assert save(teacher, SCALE).status_code == 200
     assert details(teacher)["status"] == "default"
     assert class_record(teacher)["class_records"] == before
-    assert one("SELECT has_custom_scale FROM section WHERE subject_code = 'CS101'") == (False,)
+    assert one("SELECT has_custom_scale FROM classes WHERE id = 1") == (False,)
 
 
 def change(position, value):
@@ -156,7 +151,7 @@ def test_the_widest_and_narrowest_scales_work(teacher):
 def test_only_what_the_preview_showed_can_be_saved(teacher, graded):
     token = preview(teacher).json["token"]
     assert save(teacher, [96, *CUSTOM[1:]], token=token).json["code"] == "preview_changed"
-    set_score(teacher, "2099-0002", 90)
+    set_score(teacher, BEN, 90)
     assert save(teacher, token=token).status_code == 409
     assert save(teacher, token="x").status_code == 409
     assert details(teacher)["minimums"] == SCALE and log() == []
@@ -184,12 +179,8 @@ def test_a_new_default_is_only_for_new_classes(admin, teacher, graded):
     assert class_record(teacher)["class_records"] == before
     assert (details(teacher)["minimums"], details(teacher)["status"]) == (SCALE, "earlier")
     assert details(teacher, CS102)["status"] == "custom"
-    form = {
-        "sectionCodeValue": "NEW", "subjectCodeValue": "CS101", "subjectNameValue": "Programming", "academicYearValue": "2026-2027",
-        "semesterValue": "1", "learningOutcomeValues": ["One"],
-    }
-    assert teacher.post("/api/section", json=form).status_code == 201
-    new = details(teacher, {**CS101, "section_code": "NEW"})
+    added = teacher.post("/api/classes", json=class_form())
+    new = details(teacher, added.json["id"])
     assert new["minimums"] == new["school_default"] == CUSTOM[:8] + [51] and new["status"] == "default"
     entry = log()[-1]
     assert entry[:3] == ("admin@g.msuiit.edu.ph", "change_default_scale", "for new classes") and entry[3]["grading_scale"][1].endswith("3.00 from 51")
@@ -214,8 +205,9 @@ def test_the_switch_never_changes_a_scale_or_grade(admin, teacher, graded):
         assert preview(teacher, minimums).json["code"] == "scales_switched_off"
         assert save(teacher, minimums, token="x").status_code == 403
     assert admin.get("/api/admin/grading_scale").json["custom_classes"] == [{
-        "section_code": "CS3", "subject_code": "CS101", "academic_year": "2026-2027", "semester": "1st Semester",
-        "subject_name": "Programming", "teacher": "Tess Teacher", "minimums": CUSTOM, "status": "custom",
+        "id": CS101,
+        "section_code": "CS3", "course_code": "CS101", "academic_year": "2026-2027", "semester": "1st Semester",
+        "course_name": "Programming", "teacher": "Tess Teacher", "minimums": CUSTOM, "status": "custom",
     }]
     switch(admin, False)  # nothing new
     switch(admin, True)
@@ -228,8 +220,7 @@ def test_the_switch_never_changes_a_scale_or_grade(admin, teacher, graded):
 
 
 def test_an_admin_who_teaches_has_the_same_rule(app, admin):
-    execute_query("INSERT INTO section VALUES ('A1', 'OWN', 'Own', '2026-2027', 1, 3)")
-    own = {**CS101, "section_code": "A1", "subject_code": "OWN"}
+    own = admin.post("/api/classes", json=class_form(section_code="A1")).json["id"]
     assert save(admin, section=own).status_code == 200
     switch(admin, False)
     assert save(admin, SCALE, section=own, token="x").status_code == 403
@@ -237,27 +228,26 @@ def test_an_admin_who_teaches_has_the_same_rule(app, admin):
 
 def test_deleted_classes_are_not_listed_and_keep_their_scale(admin, teacher):
     save(teacher)
-    teacher.delete("/api/section", json={**CS101, "typed_section_code": "CS3"})
+    teacher.delete(url(CS101), json={"typed_section_code": "CS3"})
     assert admin.get("/api/admin/grading_scale").json["custom_classes"] == []
-    teacher.post("/api/section/restore", json=CS101)
+    teacher.post(url(CS101, "restore"))
     assert details(teacher)["minimums"] == CUSTOM
 
 
 @pytest.mark.parametrize("can_customize", [True, False])
-@pytest.mark.parametrize("include_asmts", [True, False])
-def test_duplicating_a_class(admin, teacher, can_customize, include_asmts):
+@pytest.mark.parametrize("include_assessments", [True, False])
+def test_duplicating_a_class(admin, teacher, can_customize, include_assessments):
     save(teacher)
     switch(admin, can_customize)
-    copy = {"new_section_code": "CS9", "new_academic_year": "2026-2027", "new_semester": "1st Semester", "include_asmts": include_asmts}
-    assert teacher.post("/api/section/duplicate", json={**CS101, **copy}).status_code == 200
-    found = details(teacher, {**CS101, "section_code": "CS9"})
+    copy = {"section_code": "CS9", "academic_year": "2026-2027", "semester": "1st Semester", "include_assessments": include_assessments}
+    found = details(teacher, teacher.post(url(CS101, "duplicate"), json=copy).json["id"])
     assert (found["minimums"], found["status"]) == ((CUSTOM, "custom") if can_customize else (SCALE, "default"))
     assert details(teacher)["minimums"] == CUSTOM
 
 
 def test_the_class_list_says_which_scales_are_custom(teacher):
     save(teacher)
-    assert {row["subject_code"]: row["has_custom_scale"] for row in teacher.get("/api/section").json["subjects"]} == {"CS101": True, "CS102": False}
+    assert {row["course_code"]: row["has_custom_scale"] for row in teacher.get("/api/classes").json["classes"]} == {"CS101": True, "CS102": False}
 
 
 # ---- At the same time
@@ -280,7 +270,7 @@ def test_a_scale_and_a_score_at_the_same_time(app, teacher, graded):
         minimums = [100 - number / 10, *CUSTOM[1:]]
         token = preview(teacher, minimums).json["token"]
         score = 60 + number * 3
-        saved, _ = at_the_same_time(app, (TEACHER, lambda c: save(c, minimums, token=token)), (TEACHER, lambda c: set_score(c, "2099-0002", score)))
+        saved, _ = at_the_same_time(app, (TEACHER, lambda c: save(c, minimums, token=token)), (TEACHER, lambda c: set_score(c, BEN, score)))
         assert saved in ((200, None), (409, "preview_changed"))
         assert details(teacher)["minimums"][0] == minimums[0] or saved[0] == 409
 

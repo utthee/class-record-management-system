@@ -4,64 +4,91 @@ deactivated, the teacher of the class, another teacher, and an admin.
 """
 import pytest
 
-from src.database import FetchMode, execute_query
+from src.database import execute_query
 from src.utils.sessions import start_session
-from tests.conftest import ADMIN, CS101, INACTIVE, OTHER_TEACHER, SCALE, TEACHER, WAITING
+from tests.conftest import ADMIN, ANA, BEN, INACTIVE, OTHER_TEACHER, SCALE, TEACHER, WAITING, class_form, enroll, rows
 # two_teachers prepares the same data for this file
-from tests.test_other_teachers import ANA, CLASS_ROUTES, NEW_SCALE, NEW_STUDENT, TAKE_OVER, everything, send, two_teachers  # noqa: F401
+from tests.test_other_teachers import (  # noqa: F401
+    ANA_DETAILS, CLASS_ROUTES, EMAIL, MINE, NEW_SCALE, NEW_STUDENT, RESTORE, THEIRS, everything, send, two_teachers,
+)
 
-ANA_SAVED = {field: value for field, value in ANA.items() if field != "originalId"}
-EMAIL = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
+OLD = 4  # a deleted class of TEACHER
+BEN_DETAILS = {**ANA_DETAILS, "student_number": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "email": "ben@example.com"}
+STUDENT = "/api/students/<int:student_id>"
 
 # Routes for every active user, that are not about one class: (method, route, body)
 OWN_ROUTES = [
-    ("GET", "/api/section", None),
-    ("GET", "/api/section/academic_years", None),
-    ("GET", "/api/section/deleted", None),
+    ("GET", "/api/classes", None),
+    ("GET", "/api/school_years", None),
+    ("GET", "/api/classes/deleted", None),
     ("GET", "/api/programs", None),
-    ("POST", "/api/section", {**TAKE_OVER, "sectionCodeValue": "NEW"}),
+    ("GET", "/api/courses", None),
+    ("POST", "/api/classes", class_form(section_code="NEW")),
 ]
-# Routes about one student. They are refused unless the student is in your class.
+# Routes about one student or a class without its ID. They are refused unless it is yours.
 STUDENT_ROUTES = [
-    ("POST", "/api/edit/student", {**ANA, "first_name": "Anna"}),
-    ("POST", "/api/student/email_notice/dismiss", {"student_id": "2099-0001", "email": "ana@example.com"}),
-    ("POST", "/api/class_record/send_email", EMAIL),
-    ("POST", "/api/class_record/send_email_batch", {"emails": [{"to": "ana@example.com", "subject": "Hi", "html": "Hi"}]}),
+    ("PUT", STUDENT, {**ANA_DETAILS, "first_name": "Anna"}),
+    ("DELETE", f"{STUDENT}/email_notice", {"email": "ana@example.com"}),
+    ("POST", "/api/emails", EMAIL),
+    ("POST", "/api/emails/batch", {"emails": [{"to": "ana@example.com", "subject": "Hi", "html": "Hi"}]}),
+    ("GET", "/api/classes/find", {"academic_year": "2026-2027", "semester": "1", "section_code": "CS3", "course_code": "CS101"}),
+    RESTORE,
 ]
-# A deleted class. Only its teacher can restore it.
-RESTORE = ("POST", "/api/section/restore", {**CS101, "section_code": "OLD"})
-STUDENT_ROUTES.append(RESTORE)
+A = "/api/admin"
+PROGRAM, OUTCOME, COURSE = f"{A}/programs/<int:program_id>", f"{A}/outcomes/<int:outcome_id>", f"{A}/courses/<int:course_id>"
+COURSE_FORM = {"code": "CS200", "name": "Algorithms", "is_ge": False, "department_id": 1}
+LINK = {"program_id": 2, "type": "elective", "curriculum_year": 2023}
 ADMIN_ROUTES = [
-    ("GET", "/api/admin/users", None),
-    ("POST", "/api/admin/users", {"email": "added@g.msuiit.edu.ph"}),
-    ("PUT", "/api/admin/users/<int:user_id>/status", {"status": "inactive"}),
-    ("PUT", "/api/admin/users/<int:user_id>/role", {"role": "admin"}),
-    ("PUT", "/api/admin/users/<int:user_id>/details", {"department": "Biology"}),
-    ("GET", "/api/admin/students", None),
-    ("PUT", "/api/admin/students", {**ANA, "first_name": "Anna"}),
-    ("GET", "/api/admin/log", None),
-    ("GET", "/api/admin/grading_scale", None),
-    ("PUT", "/api/admin/grading_scale", {"minimums": NEW_SCALE, "saved_minimums": SCALE}),
-    ("GET", "/api/admin/school_years", None),
-    ("POST", "/api/admin/school_years", {"academic_year": "2028-2029"}),
-    ("DELETE", "/api/admin/school_years", {"academic_year": "2020-2021"}),
-    ("PUT", "/api/admin/grading_scale/custom", {"can_customize": False}),
-    ("GET", "/api/admin/students/review", None),
-    ("PUT", "/api/admin/students/review", {**ANA_SAVED, "student_id": "2099-0002", "first_name": "Ben", "last_name": "Bautista", "email": "ben@example.com"}),
-    ("POST", "/api/admin/students/import/preview", {"rows": [NEW_STUDENT]}),
-    ("POST", "/api/admin/students/import", {"rows": [NEW_STUDENT]}),
-    ("POST", "/api/admin/students/merge/preview", {"duplicate_id": "2099-0002", "correct_id": "2099-0001"}),
-    ("POST", "/api/admin/students/merge", {"duplicate_id": "2099-0002", "correct_id": "2099-0001"}),
-    ("GET", "/api/admin/programs", None),
-    ("POST", "/api/admin/programs", {"code": "BSN", "name": "New", "outcomes": [{"description": "One"}]}),
-    ("PUT", "/api/admin/programs", {"code": "BSX", "name": "Renamed"}),
-    ("DELETE", "/api/admin/programs", {"code": "BSX"}),
-    ("POST", "/api/admin/program_outcomes", {"program_code": "BSCS", "description": "Three"}),
-    ("PUT", "/api/admin/program_outcomes/order", {"program_code": "BSCS", "ids": [2, 1]}),
-    ("PUT", "/api/admin/program_outcomes/<int:outcome_id>", {"code": "PO2", "description": "Changed"}),
-    ("PUT", "/api/admin/program_outcomes/<int:outcome_id>/status", {"is_active": False}),
-    ("DELETE", "/api/admin/program_outcomes/<int:outcome_id>", {}),
-    ("GET", "/api/admin/program_results", {"program": "BSCS"}),
+    ("GET", f"{A}/users", None),
+    ("POST", f"{A}/users", {"email": "added@g.msuiit.edu.ph"}),
+    ("PUT", f"{A}/users/<int:user_id>/status", {"status": "inactive"}),
+    ("PUT", f"{A}/users/<int:user_id>/role", {"role": "admin"}),
+    ("PUT", f"{A}/users/<int:user_id>/details", {"department_id": 1}),
+    ("GET", f"{A}/students", None),
+    ("PUT", f"{A}/students/<int:student_id>", {**ANA_DETAILS, "first_name": "Anna"}),
+    ("GET", f"{A}/log", None),
+    ("GET", f"{A}/grading_scale", None),
+    ("PUT", f"{A}/grading_scale", {"minimums": NEW_SCALE, "saved_minimums": SCALE}),
+    ("GET", f"{A}/school_years", None),
+    ("POST", f"{A}/school_years", {"academic_year": "2028-2029"}),
+    ("DELETE", f"{A}/school_years", {"academic_year": "2020-2021"}),
+    ("PUT", f"{A}/grading_scale/custom", {"can_customize": False}),
+    ("GET", f"{A}/students/review", None),
+    ("PUT", f"{A}/students/<int:student_id>/review", BEN_DETAILS),
+    ("POST", f"{A}/students/import/preview", {"rows": [NEW_STUDENT]}),
+    ("POST", f"{A}/students/import", {"rows": [NEW_STUDENT]}),
+    ("POST", f"{A}/students/merge/preview", {"duplicate_id": "2099-0002", "correct_id": "2099-0001"}),
+    ("POST", f"{A}/students/merge", {"duplicate_id": "2099-0002", "correct_id": "2099-0001"}),
+    ("GET", f"{A}/programs", None),
+    ("POST", f"{A}/programs", {"code": "BSN", "name": "New", "outcomes": [{"description": "One"}]}),
+    ("POST", f"{PROGRAM}/setup", {"name": "New", "outcomes": [{"description": "One"}]}),
+    ("PUT", PROGRAM, {"name": "Renamed"}),
+    ("DELETE", PROGRAM, None),
+    ("GET", f"{PROGRAM}/results", None),
+    ("GET", f"{A}/general_education", None),
+    ("GET", f"{A}/general_education/results", None),
+    ("POST", f"{A}/outcomes", {"program_id": 1, "description": "Three"}),
+    ("PUT", f"{A}/outcomes/order", {"program_id": 1, "ids": [2, 1]}),
+    ("PUT", OUTCOME, {"code": "PO2", "description": "Changed"}),
+    ("PUT", f"{OUTCOME}/status", {"is_active": False}),
+    ("DELETE", OUTCOME, None),
+    ("GET", f"{A}/courses", None),
+    ("POST", f"{A}/courses", COURSE_FORM),
+    ("GET", COURSE, None),
+    ("PUT", COURSE, COURSE_FORM),
+    ("DELETE", COURSE, None),
+    ("PUT", f"{COURSE}/class_names", {"class_ids": [1]}),
+    ("PUT", f"{COURSE}/learning_outcomes", {"learning_outcomes": [{"description": "One", "outcome_ids": []}], "saved_outcomes": []}),
+    ("POST", f"{COURSE}/programs", LINK),
+    ("PUT", f"{COURSE}/programs/<int:link_id>", {"type": "elective", "curriculum_year": 2024}),
+    ("DELETE", f"{COURSE}/programs/<int:link_id>", None),
+    ("GET", f"{A}/departments", None),
+    ("POST", f"{A}/departments", {"name": "Biology", "college_id": 1}),
+    ("PUT", f"{A}/departments/<int:department_id>", {"name": "Renamed", "college_id": 1}),
+    ("DELETE", f"{A}/departments/<int:department_id>", None),
+    ("POST", f"{A}/colleges", {"code": "CSM", "name": "Science"}),
+    ("PUT", f"{A}/colleges/<int:college_id>", {"code": "CCS", "name": "Renamed"}),
+    ("DELETE", f"{A}/colleges/<int:college_id>", None),
 ]
 AUTH_ROUTES = {
     ("GET", "/api/auth/client_id"), ("POST", "/api/auth/google"), ("GET", "/api/auth/verify"), ("POST", "/api/auth/signout"),
@@ -72,10 +99,16 @@ DECLINED = 6
 
 @pytest.fixture(autouse=True)
 def prepare(two_teachers, monkeypatch):  # noqa: F811
-    execute_query("UPDATE students SET needs_review = true, added_at = now() WHERE student_id = '2099-0002'")
-    execute_query("INSERT INTO offering_schedule VALUES ('2020-2021', 1)")
-    execute_query("INSERT INTO section VALUES ('OLD', 'CS101', 'Deleted', '2026-2027', 1, 1, now())")
-    execute_query("INSERT INTO users (email, status) VALUES ('declined@g.msuiit.edu.ph', 'declined')")
+    execute_query("""
+        UPDATE students SET needs_review = true WHERE id = 2;
+        INSERT INTO terms (academic_year, semester) VALUES ('2020-2021', 1);
+        INSERT INTO classes (course_id, term_id, section_code, teacher_id, deleted_at) VALUES (1, 1, 'OLD', 1, now());
+        INSERT INTO users (email, status) VALUES ('declined@g.msuiit.edu.ph', 'declined');
+        INSERT INTO programs (code) VALUES ('BSNEW');
+        INSERT INTO courses (code, name) VALUES ('UNUSED', 'Not used');
+        INSERT INTO colleges (code, name) VALUES ('CCS', 'Computer Studies'), ('OLD', 'Empty');
+        INSERT INTO departments (name, college_id) VALUES ('Computer Science', 1), ('Empty', 1);
+    """)
     # Emails that are allowed are only counted
     monkeypatch.setattr("resend.Emails.send", lambda *args: {})
     monkeypatch.setattr("resend.Batch.send", lambda *args: {})
@@ -91,21 +124,34 @@ def client_of(app):
     return client_of
 
 
+# What the admin routes use. Some need a record that nothing else uses
+IDS = {"user_id": OTHER_TEACHER, "outcome_id": 2, "student_id": ANA, "program_id": 2, "course_id": 1, "link_id": 1, "department_id": 1, "college_id": 1}
+OTHER_IDS = {
+    ("PUT", f"{A}/students/<int:student_id>/review"): {"student_id": BEN},
+    ("POST", f"{PROGRAM}/setup"): {"program_id": 3},
+    ("DELETE", COURSE): {"course_id": 4},
+    ("DELETE", f"{A}/departments/<int:department_id>"): {"department_id": 2},
+    ("DELETE", f"{A}/colleges/<int:college_id>"): {"college_id": 2},
+}
+
+
 def call(client, method, route, body):
-    route = route.replace("<int:user_id>", str(OTHER_TEACHER)).replace("<int:outcome_id>", "2")
-    if route == "/api/admin/program_results":
-        return client.get(route, query_string=body)
-    if route in ("/api/admin/students/import", "/api/admin/students/merge"):
+    if "<int:class_id>" in route:
+        return send(client, method, route, body, {**THEIRS, "class_id": OLD} if route == RESTORE[1] else THEIRS)
+    address = route
+    for name, number in {**IDS, **OTHER_IDS.get((method, route), {})}.items():
+        address = address.replace(f"<int:{name}>", str(number))
+    if route in (f"{A}/students/import", f"{A}/students/merge"):
         # Only what the preview showed can be confirmed
-        body = {**body, "token": client.post(f"{route}/preview", json=body).json.get("token")}
-    if route in (RESTORE[1], "/api/admin/school_years"):
-        return client.open(route, method=method, json=body)
-    return send(client, method, route, body, CS101)
+        body = {**body, "token": client.post(f"{address}/preview", json=body).json.get("token")}
+    if method == "GET":
+        return client.get(address, query_string=body)
+    return client.open(address, method=method, json=body)
 
 
 def snapshot():
-    users = execute_query("SELECT * FROM users ORDER BY id", fetch=FetchMode.ALL)
-    log = execute_query("SELECT * FROM change_log ORDER BY id", fetch=FetchMode.ALL)
+    users = rows("SELECT * FROM users ORDER BY id")
+    log = rows("SELECT * FROM change_log ORDER BY id")
     return everything(), users, log
 
 
@@ -116,7 +162,6 @@ def test_every_route_is_in_this_file(app):
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in ALL} | AUTH_ROUTES
-    assert len(routes) == 71
 
 
 @pytest.mark.parametrize("method,route,body", ALL)
@@ -160,7 +205,7 @@ def test_the_teacher_of_the_class_has_access(client_of, method, route, body, rol
 
 @pytest.mark.parametrize("method,route,body", ADMIN_ROUTES)
 def test_admins_can_use_admin_routes(client_of, method, route, body):
-    execute_query("INSERT INTO enrolls VALUES ('2099-0001', 'X1', 'MINE', '2026-2027', 1)")  # Ana is shared now
+    enroll(MINE, ANA)  # Ana is shared now
     response = call(client_of(ADMIN), method, route, body)
     assert response.status_code in (200, 201), response.json
     assert "score" not in response.text.replace("score_count", "").replace("duplicate_scores", "").replace("correct_scores", "")

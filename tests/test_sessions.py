@@ -14,7 +14,7 @@ def token_of(client):
 
 def statuses(client, token):
     client.set_cookie("auth_token", token)
-    return client.get("/api/section").status_code, client.get("/api/auth/verify").status_code
+    return client.get("/api/classes").status_code, client.get("/api/auth/verify").status_code
 
 
 def test_signing_out_ends_the_session_on_the_server(teacher):
@@ -37,7 +37,7 @@ def test_expired_logins_are_rejected_and_cleaned_up(anonymous, monkeypatch):
     assert statuses(anonymous, sessions.start_session(TEACHER)) == (401, 401)
     monkeypatch.undo()
     sessions.start_session(TEACHER)
-    assert one("SELECT count(*) FROM login_session") == (1,)
+    assert one("SELECT count(*) FROM login_sessions") == (1,)
 
 
 @pytest.mark.parametrize("change", [{"session_id": None}, {"session_id": "0" * 32}, {"user_id": 2}])

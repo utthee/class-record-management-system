@@ -1,104 +1,119 @@
 """
-Try to reach another teacher's data through every API route.
+Try to reach another teacher's data through every API route, with every kind of ID.
 
 Teacher 1 owns CS101, where Ana is a student. Teacher 2 owns the class MINE.
 """
-
 import pytest
 
-from src.database import FetchMode, execute_query
-from tests.conftest import CS101, assessment, one
+from src.database import execute_query
+from tests.conftest import ANA, CS101, CS102, assessment, class_form, enroll, one, rows, save_score, url
 
-MINE = {"section_code": "X1", "subject_code": "MINE", "academic_year": "2026-2027", "semester": "1st Semester"}
-OLD_NAMES = {"sec_code": "CS3", "sub_code": "CS101", "a_year": "2026-2027", "sem": 1}
-ANA = {
-    "originalId": "2099-0001", "student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
-    "year_level": 3, "program_code": "BSCS", "email": "ana@example.com",
+MINE = 3
+CLASS = "/api/classes/<int:class_id>"
+# The records in CS101 that the routes use, see two_teachers
+THEIRS = {"class_id": CS101, "learning_outcome_id": 2, "assessment_id": 1, "enrollment_id": 1, "outcome_id": 2}
+# The same in MINE
+OWN = {"class_id": MINE, "learning_outcome_id": 3, "assessment_id": 2, "enrollment_id": 2, "outcome_id": 2}
+ANA_DETAILS = {
+    "student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "year_level": 3, "program_code": "BSCS", "email": "ana@example.com",
 }
-TAKE_OVER = {
-    "sectionCodeValue": "X9", "subjectCodeValue": "MINE", "subjectNameValue": "Taken", "academicYearValue": "2026-2027",
-    "semesterValue": "1", "learningOutcomeValues": ["Taken"],
-}
-SCORE = {"asmtId": "Midterm Exam", "asmtScore": 1, "percentage": "1", "student_id": "2099-0001"}
 NEW_STUDENT = {
-    "student_id": "2099-1000", "first_name": "Nina", "last_name": "New", "email": "nina.new@g.msuiit.edu.ph",
+    "student_number": "2099-1000", "first_name": "Nina", "last_name": "New", "email": "nina.new@g.msuiit.edu.ph",
     "program_code": "BSCS", "year_level": "1",
 }
-COPY = {"new_academic_year": "2026-2027", "new_semester": "2", "new_section_code": "X9", "include_asmts": True}
-
-# Every route that works on one class: (method, route, request body)
+COPY = {"academic_year": "2026-2027", "semester": "2", "section_code": "X9", "include_assessments": True}
 NEW_SCALE = [98, 92, 86, 80, 74, 68, 62, 56, 40]
+EMAIL = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
+
+# Every route with a class in its address: (method, route, request body). A name in {} is replaced by an ID
 CLASS_ROUTES = [
-    ("GET", "/api/section/details", None),
-    ("GET", "/api/students", None),
-    ("GET", "/api/class_record", None),
-    ("GET", "/api/achievements", None),
-    ("GET", "/api/section/assessments", None),
-    ("PUT", "/api/section", TAKE_OVER),
-    ("POST", "/api/section/duplicate", COPY),
-    ("GET", "/api/section/contents", None),
-    ("DELETE", "/api/section", {"typed_section_code": "CS3"}),
-    ("DELETE", "/api/section/learning_outcomes", {"code": 2, "description": "Read programs"}),
-    ("PUT", "/api/section/target", {"target": 75}),
-    ("POST", "/api/section/grading_scale/preview", {"minimums": NEW_SCALE}),
-    ("PUT", "/api/section/grading_scale", {"minimums": NEW_SCALE}),
-    ("PUT", "/api/section/learning_outcomes/target", {"code": 2, "description": "Read programs", "target": 80}),
-    ("GET", "/api/section/program_outcomes", None),
-    ("PUT", "/api/section/program_outcomes/link", {
-        "code": 2, "description": "Read programs", "program_outcome_id": 2, "is_linked": True,
-    }),
-    ("POST", "/api/add/student", {"student_id": "2099-0002"}),
-    ("GET", "/api/student/lookup", None),
-    ("POST", "/api/student/create", {"student": {**NEW_STUDENT, "student_id": "2099-1001"}}),
-    ("POST", "/api/import/preview", {"rows": [{"student_id": "2099-0002"}]}),
-    ("POST", "/api/import/student", {"rows": [{"student_id": "2099-0002"}, NEW_STUDENT]}),
-    ("POST", "/api/unenroll", {"student_id": "2099-0001"}),
-    ("PUT", "/api/v2/class_record", SCORE),
-    ("POST", "/api/class_record/review_zeros", {
-        "answer": "missing", "items": [{"student_id": "2099-0001", "title": "Midterm Exam"}],
-    }),
-    ("POST", "/api/section/assessments/add", assessment("Added")),
-    ("PUT", "/api/section/assessments/edit", assessment("Renamed", old_title="Midterm Exam")),
-    ("DELETE", "/api/section/assessments/delete", {"title": "Midterm Exam"}),
+    ("GET", CLASS, None),
+    ("PUT", CLASS, class_form(section_code="X9")),
+    ("DELETE", CLASS, {"typed_section_code": "CS3"}),
+    ("GET", f"{CLASS}/contents", None),
+    ("POST", f"{CLASS}/duplicate", COPY),
+    ("PUT", f"{CLASS}/target", {"target": 75}),
+    ("POST", f"{CLASS}/grading_scale/preview", {"minimums": NEW_SCALE}),
+    ("PUT", f"{CLASS}/grading_scale", {"minimums": NEW_SCALE}),
+    ("GET", f"{CLASS}/outcomes", None),
+    ("DELETE", f"{CLASS}/learning_outcomes/<int:learning_outcome_id>", None),
+    ("PUT", f"{CLASS}/learning_outcomes/<int:learning_outcome_id>/target", {"target": 80}),
+    ("PUT", f"{CLASS}/learning_outcomes/<int:learning_outcome_id>/links/<int:outcome_id>", {"is_linked": True}),
+    ("GET", f"{CLASS}/students", None),
+    ("POST", f"{CLASS}/students", {"student_number": "2099-0002"}),
+    ("GET", f"{CLASS}/students/lookup", None),
+    ("POST", f"{CLASS}/students/new", {"student": {**NEW_STUDENT, "student_number": "2099-1001"}}),
+    ("POST", f"{CLASS}/students/import/preview", {"rows": [{"student_number": "2099-0002"}]}),
+    ("POST", f"{CLASS}/students/import", {"rows": [{"student_number": "2099-0002"}, NEW_STUDENT]}),
+    ("DELETE", f"{CLASS}/enrollments/<int:enrollment_id>", None),
+    ("GET", f"{CLASS}/grades", None),
+    ("GET", f"{CLASS}/outcome_results", None),
+    ("PUT", f"{CLASS}/scores", {"enrollment_id": "{enrollment_id}", "assessment_id": "{assessment_id}", "score": 1}),
+    ("POST", f"{CLASS}/scores/review", {"answer": "missing", "items": [{"enrollment_id": "{enrollment_id}", "assessment_id": "{assessment_id}"}]}),
+    ("GET", f"{CLASS}/assessments", None),
+    ("POST", f"{CLASS}/assessments", assessment("Added", learning_outcome_ids=["{learning_outcome_id}"])),
+    ("PUT", f"{CLASS}/assessments/<int:assessment_id>", assessment("Renamed", learning_outcome_ids=["{learning_outcome_id}"])),
+    ("DELETE", f"{CLASS}/assessments/<int:assessment_id>", None),
 ]
-# These have no class in the request. Each has its own test in this file.
+RESTORE = ("POST", f"{CLASS}/restore", None)  # only for a deleted class
+# These have no class in the address. Each has its own test in this file.
 OTHER_ROUTES = {
-    ("GET", "/api/section"), ("POST", "/api/section"), ("GET", "/api/section/academic_years"),
-    ("GET", "/api/section/deleted"), ("POST", "/api/section/restore"), ("GET", "/api/programs"),
-    ("POST", "/api/edit/student"), ("POST", "/api/student/email_notice/dismiss"),
-    ("POST", "/api/class_record/send_email"), ("POST", "/api/class_record/send_email_batch"),
+    ("GET", "/api/classes"), ("POST", "/api/classes"), ("GET", "/api/classes/find"), ("GET", "/api/classes/deleted"),
+    ("GET", "/api/school_years"), ("GET", "/api/courses"), ("GET", "/api/programs"),
+    ("PUT", "/api/students/<int:student_id>"), ("DELETE", "/api/students/<int:student_id>/email_notice"),
+    ("POST", "/api/emails"), ("POST", "/api/emails/batch"),
 }
+TABLES = (
+    "classes", "learning_outcomes", "assessments", "assessment_learning_outcomes", "students", "enrollments", "scores", "programs", "outcomes",
+    "learning_outcome_links", "deleted_outcome_codes", "school_settings", "courses", "program_courses", "course_learning_outcomes",
+    "course_learning_outcome_links", "terms", "departments", "colleges",
+)
 
 
 @pytest.fixture(autouse=True)
 def two_teachers(clean_database, teacher, other_teacher):
+    """MINE has a student, a learning outcome and an assessment of its own, so every kind of ID exists twice."""
     execute_query("""
-        INSERT INTO learning_outcome VALUES (2, 'CS3', '2026-2027', 1, 'Read programs', 'CS101');
-        INSERT INTO program VALUES ('BSCS', 'Computer Science'), ('BSX', 'Without students');
-        INSERT INTO program_outcome (program_code, code, description, display_order) VALUES
-            ('BSCS', 'PO1', 'Solve problems', 1), ('BSCS', 'PO2', 'Build software', 2), ('BSX', 'PO1', 'Other', 1);
-        INSERT INTO learning_outcome_link VALUES (1, 'CS3', 'CS101', '2026-2027', 1, 1);
+        INSERT INTO learning_outcomes (class_id, number, description) VALUES (1, 2, 'Read programs');
+        UPDATE programs SET name = 'Computer Science';
+        INSERT INTO programs (code, name) VALUES ('BSX', 'Without students');
+        INSERT INTO outcomes (program_id, code, description, display_order) VALUES
+            (1, 'PO1', 'Solve problems', 1), (1, 'PO2', 'Build software', 2), (2, 'PO1', 'Other', 1);
+        INSERT INTO program_courses (program_id, course_id, type, curriculum_year) VALUES (1, 1, 'major', 2023);
+        INSERT INTO learning_outcome_links VALUES (1, 1);
     """)
-    teacher.post("/api/section/assessments/add", json=assessment())
-    teacher.put("/api/v2/class_record", json={**CS101, **SCORE, "asmtScore": 45, "percentage": "27"})
-    form = {**TAKE_OVER, "sectionCodeValue": "X1", "subjectNameValue": "Mine", "learningOutcomeValues": ["Mine"]}
-    assert other_teacher.post("/api/section", json=form).status_code == 201
+    teacher.post(url(CS101, "assessments"), json=assessment())
+    assert save_score(teacher, CS101, "Midterm Exam", 45).status_code == 200
+    added = other_teacher.post("/api/classes", json={**class_form(section_code="X1", learning_outcomes=["Mine", "Mine too"]), "new_course": {"code": "MINE", "name": "Mine"}})
+    assert (added.status_code, added.json["id"]) == (201, MINE)
+    enroll(MINE, 2)
+    assert other_teacher.post(url(MINE, "assessments"), json=assessment("My Exam", learning_outcome_ids=[4])).status_code == 200
 
 
 def everything():
-    tables = ("section", "learning_outcome", "assessment", "assessment_learning_outcome", "students", "enrolls", "takes",
-              "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "school_setting")
-    return {table: sorted(map(str, execute_query(f"SELECT * FROM {table}", fetch=FetchMode.ALL))) for table in tables}
+    return {table: sorted(map(str, rows(f"SELECT to_jsonb(t) FROM {table} t"))) for table in TABLES}
 
 
-def send(client, method, route, body, section):
-    if route == "/api/student/lookup":
-        return client.get(route, query_string={**section, "student_id": "2099-0002"})
-    if route == "/api/section/grading_scale":
+def fill(value, ids):
+    """Replace "{assessment_id}" and so on, everywhere in a body."""
+    if isinstance(value, dict):
+        return {key: fill(item, ids) for key, item in value.items()}
+    if isinstance(value, list):
+        return [fill(item, ids) for item in value]
+    return ids[value[1:-1]] if isinstance(value, str) and value.startswith("{") else value
+
+
+def send(client, method, route, body, ids=THEIRS):
+    address = route
+    for name, number in ids.items():
+        address = address.replace(f"<int:{name}>", str(number))
+    body = fill(body, ids)
+    if address.endswith("/students/lookup"):
+        return client.get(address, query_string={"student_number": "2099-0002"})
+    if route == f"{CLASS}/grading_scale":
         # Only what the preview showed can be saved
-        body = {**body, "token": client.post(f"{route}/preview", json={**body, **section}).json.get("token")}
-    # Some routes read the class from the address and others from the body
-    return client.open(route, method=method, query_string=section, json=body and {**body, **section})
+        body = {**body, "token": client.post(f"{address}/preview", json=body).json.get("token")}
+    return client.open(address, method=method, json=body)
 
 
 def test_every_route_is_checked_here(app):
@@ -108,103 +123,127 @@ def test_every_route_is_checked_here(app):
         if rule.rule.startswith("/api/") and not rule.rule.startswith(("/api/auth/", "/api/admin/"))
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
-    assert routes == {(method, route) for method, route, _ in CLASS_ROUTES} | OTHER_ROUTES
+    assert routes == {(method, route) for method, route, _ in [*CLASS_ROUTES, RESTORE]} | OTHER_ROUTES
 
 
 @pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
-def test_cannot_use_another_teachers_class(other_teacher, method, route, body):
+def test_cannot_use_another_teachers_class(other_teacher, admin, method, route, body):
     before = everything()
-    response = send(other_teacher, method, route, body, CS101)
-    assert (response.status_code, response.json["error"]) == (404, "Section not found.")
+    for client in (other_teacher, admin):
+        response = send(client, method, route, body)
+        assert (response.status_code, response.json["error"]) == (404, "Class not found.")
     assert everything() == before
 
 
 @pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
 def test_the_same_requests_work_for_the_owner(teacher, method, route, body):
     """Shows that the test above was refused because of the owner, not a mistake in the request."""
-    assert send(teacher, method, route, body, CS101).status_code in (200, 201)
+    assert send(teacher, method, route, body).status_code in (200, 201)
 
 
+@pytest.mark.parametrize("theirs", ["learning_outcome_id", "assessment_id", "enrollment_id"])
 @pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
-def test_cannot_mix_your_class_with_theirs(other_teacher, method, route, body):
-    """Name your own class in one place and theirs in the other. Theirs must never be used."""
+def test_cannot_use_their_records_through_your_own_class(other_teacher, method, route, body, theirs):
+    """Your own class in the address does not open the records of another class."""
+    if theirs not in f"{route}{body}":
+        return
     before = everything()
-    for address, extra in ((MINE, CS101), (CS101, MINE), (MINE, OLD_NAMES), (OLD_NAMES, MINE)):
-        if body is None:
-            shown = other_teacher.open(route, method=method, query_string=address, json=extra)
-        else:
-            shown = other_teacher.open(route, method=method, query_string=address, json={**body, **extra})
-        assert "Programming" not in shown.text and "Aquino" not in shown.text
-    after = everything()
-    for table, rows in before.items():
-        # A new student in your own class is fine
-        theirs = [row for row in rows if "MINE" not in row]
-        assert [row for row in after[table] if "MINE" not in row and "nina.new" not in row and "2099-1" not in row] == theirs
+    response = send(other_teacher, method, route, body, {**OWN, theirs: THEIRS[theirs]})
+    # A review of a score that does not exist changes nothing, and says so
+    assert response.status_code in (400, 404) or response.json == {"reviewed": 0}
+    assert "Aquino" not in response.text and "Read programs" not in response.text
+    assert everything() == before
+
+
+@pytest.mark.parametrize("class_id", [0, 99, 2**31, 2**63, "x", "1%20OR%201=1", "-1"])
+def test_ids_that_do_not_exist(teacher, class_id):
+    for method, address in (("GET", url(class_id)), ("DELETE", url(CS101, f"assessments/{class_id}")), ("DELETE", url(CS101, f"enrollments/{class_id}"))):
+        assert teacher.open(address, method=method).status_code in (404, 405)
+    assert one("SELECT count(*) FROM assessments") == (2,)
+
+
+def test_the_database_refuses_a_score_from_two_classes():
+    """Even a mistake in the app could not mix a student of one class with an assessment of another."""
+    import psycopg2
+    for class_id in (CS101, MINE):
+        with pytest.raises(psycopg2.errors.ForeignKeyViolation):
+            execute_query("INSERT INTO scores (enrollment_id, assessment_id, class_id) VALUES (1, 2, %s)", (class_id,))
+        with pytest.raises(psycopg2.errors.ForeignKeyViolation):
+            execute_query("INSERT INTO assessment_learning_outcomes VALUES (1, 3, %s)", (class_id,))
 
 
 def test_lists_only_show_your_own_classes(other_teacher):
-    assert [s["subject_code"] for s in other_teacher.get("/api/section").json["subjects"]] == ["MINE"]
-    assert other_teacher.get("/api/section/academic_years").json["academic_years"] == ["2026-2027"]
+    assert [c["course_code"] for c in other_teacher.get("/api/classes").json["classes"]] == ["MINE"]
+    assert other_teacher.get("/api/school_years").json["academic_years"] == ["2026-2027"]
+
+
+def test_old_links_only_find_your_own_classes(teacher, other_teacher, admin):
+    old = {"academic_year": "2026-2027", "semester": "1", "section_code": "CS3", "course_code": "CS101"}
+    assert teacher.get("/api/classes/find", query_string=old).json == {"id": CS101}
+    for client in (other_teacher, admin):
+        assert client.get("/api/classes/find", query_string=old).status_code == 404
+    for change in ({"semester": "2"}, {"section_code": "X"}, {"course_code": "CS1"}, {"academic_year": ""}):
+        assert teacher.get("/api/classes/find", query_string={**old, **change}).status_code == 404
+    assert teacher.get("/api/classes/find").status_code == 400
 
 
 def test_cannot_create_a_class_over_theirs(other_teacher):
     before = everything()
-    form = {**TAKE_OVER, "sectionCodeValue": "CS3", "subjectCodeValue": "CS101"}
-    assert other_teacher.post("/api/section", json=form).status_code == 409
-    assert other_teacher.put("/api/section", json={**form, **MINE}).status_code == 409
+    form = class_form(section_code="CS3")
+    assert other_teacher.post("/api/classes", json=form).status_code == 409
+    assert other_teacher.put(url(MINE), json=form).status_code == 409
     assert everything() == before
 
 
 def test_cannot_email_their_students(other_teacher):
-    single = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
-    batch = {"emails": [{"to": "ana@example.com", "subject": "Hi", "html": "Hi"}]}
-    assert other_teacher.post("/api/class_record/send_email", json=single).status_code == 403
-    assert other_teacher.post("/api/class_record/send_email_batch", json=batch).status_code == 403
+    assert other_teacher.post("/api/emails", json=EMAIL).status_code == 403
+    assert other_teacher.post("/api/emails/batch", json={"emails": [{"to": "ana@example.com", "subject": "Hi", "html": "Hi"}]}).status_code == 403
 
 
 def test_cannot_edit_their_students(other_teacher):
     before = everything()
-    assert other_teacher.post("/api/edit/student", json={**ANA, "email": "wrong@example.com"}).status_code == 404
+    for student_id in (ANA, 99):
+        assert other_teacher.put(f"/api/students/{student_id}", json={**ANA_DETAILS, "email": "wrong@example.com"}).status_code == 404
     assert everything() == before
 
 
 def test_adding_their_student_does_not_allow_editing(other_teacher):
-    other_teacher.post("/api/add/student", query_string=MINE, json={"student_id": "2099-0001"})
-    assert other_teacher.post("/api/edit/student", json={**ANA, "email": "wrong@example.com"}).status_code == 403
-    assert one("SELECT email FROM students WHERE student_id = '2099-0001'") == ("ana@example.com",)
+    other_teacher.post(url(MINE, "students"), json={"student_number": "2099-0001"})
+    assert other_teacher.put(f"/api/students/{ANA}", json={**ANA_DETAILS, "email": "wrong@example.com"}).status_code == 403
+    assert one("SELECT email FROM students WHERE id = 1") == ("ana@example.com",)
 
 
 def test_cannot_dismiss_a_notice_about_their_students(other_teacher):
-    body = {"student_id": "2099-0001", "email": "ana@example.com"}
-    assert other_teacher.post("/api/student/email_notice/dismiss", json=body).status_code == 404
-    assert one("SELECT count(*) FROM dismissed_email_notice") == (0,)
+    assert other_teacher.delete(f"/api/students/{ANA}/email_notice", json={"email": "ana@example.com"}).status_code == 404
+    assert one("SELECT count(*) FROM dismissed_email_notices") == (0,)
 
 
 def test_shared_students_are_locked_for_both_teachers(teacher, other_teacher):
-    def shared(client, section):
-        return [s["is_shared"] for s in client.get("/api/students", query_string=section).json["students"]]
+    def shared(client, class_id):
+        return next(s["is_shared"] for s in client.get(url(class_id, "students")).json["students"] if s["id"] == ANA)
 
-    assert shared(teacher, CS101) == [False]
-    other_teacher.post("/api/add/student", query_string=MINE, json={"student_id": "2099-0001"})
-    assert shared(teacher, CS101) == shared(other_teacher, MINE) == [True]
+    assert shared(teacher, CS101) is False
+    other_teacher.post(url(MINE, "students"), json={"student_number": "2099-0001"})
+    assert shared(teacher, CS101) is shared(other_teacher, MINE) is True
 
     before = everything()
     for client in (teacher, other_teacher):
-        response = client.post("/api/edit/student", json={**ANA, "first_name": "Changed"})
+        response = client.put(f"/api/students/{ANA}", json={**ANA_DETAILS, "first_name": "Changed"})
         assert response.status_code == 403
         assert "also in another teacher's class" in response.json["error"]
     assert everything() == before
 
     # Two classes of the same teacher do not lock the student
-    other_teacher.post("/api/unenroll", json={**MINE, "student_id": "2099-0001"})
-    teacher.post("/api/add/student", query_string={**CS101, "subject_code": "CS102"}, json={"student_id": "2099-0001"})
-    assert shared(teacher, CS101) == [False]
-    assert teacher.post("/api/edit/student", json={**ANA, "first_name": "Changed"}).status_code == 200
+    [enrollment] = [s["enrollment_id"] for s in other_teacher.get(url(MINE, "students")).json["students"] if s["id"] == ANA]
+    assert other_teacher.delete(url(MINE, f"enrollments/{enrollment}")).status_code == 200
+    teacher.post(url(CS102, "students"), json={"student_number": "2099-0001"})
+    assert shared(teacher, CS101) is False
+    assert teacher.put(f"/api/students/{ANA}", json={**ANA_DETAILS, "first_name": "Changed"}).status_code == 200
 
 
 def test_import_preview_only_shows_the_name_and_id(other_teacher):
-    rows = [{"student_id": "2099-0001", "email": "wrong@g.msuiit.edu.ph"}]
-    preview = other_teacher.post("/api/import/preview", json={**MINE, "rows": rows}).json
+    listed = [{"student_number": "2099-0001", "email": "wrong@g.msuiit.edu.ph"}]
+    preview = other_teacher.post(url(MINE, "students/import/preview"), json={"rows": listed}).json
     assert preview == {"results": [{
-        "status": "existing", "is_different": True, "student": {"student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino"},
+        "status": "existing", "is_different": True, "student": {"student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino"},
     }]}

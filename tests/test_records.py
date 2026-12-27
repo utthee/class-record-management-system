@@ -1,6 +1,6 @@
 import pytest
 
-from tests.conftest import CS101, CS102, assessment, one, SCALE
+from tests.conftest import ANA, BEN, CS101, CS102, SCALE, assessment, class_form, one, rows, save_score, url
 
 
 @pytest.mark.parametrize("title", [
@@ -11,61 +11,58 @@ from tests.conftest import CS101, CS102, assessment, one, SCALE
     "A Very Long Midterm Examination Title That Is More Than Sixty Three Characters",
 ])
 def test_any_title_works_in_the_class_record(teacher, title):
-    assert teacher.post("/api/section/assessments/add", json=assessment(title)).status_code == 200
+    assert teacher.post(url(CS101, "assessments"), json=assessment(title)).status_code == 200
     saved_title = title.title()
 
-    save = teacher.put("/api/v2/class_record", json={
-        **CS101, "asmtId": saved_title, "asmtScore": 45, "percentage": "27.00", "student_id": "2099-0001",
-    })
-    assert save.status_code == 200
+    assert save_score(teacher, CS101, saved_title, 45).status_code == 200
 
-    record = teacher.get("/api/class_record", query_string=CS101).json
+    record = teacher.get(url(CS101, "grades")).json
     assert record["class_records"][0][saved_title] == 45
     assert record["assessments"][saved_title]["max_score"] == 50
 
-    achievement = teacher.get("/api/achievements", query_string=CS101).json["data"][0]
+    achievement = teacher.get(url(CS101, "outcome_results")).json["data"][0]
     assert achievement["clo_info"][0]["average_normalized"] == 90
 
 
 def test_class_record_without_assessments(teacher):
-    assert teacher.get("/api/class_record", query_string=CS101).json == {
+    assert teacher.get(url(CS101, "grades")).json == {
         "class_records": None, "assessments": None,
     }
 
 
 def test_missing_and_zero_are_different(teacher):
     def save(score):
-        body = {**CS101, "asmtId": "Midterm Exam", "asmtScore": score, "percentage": "0.00", "student_id": "2099-0001"}
-        assert teacher.put("/api/v2/class_record", json=body).status_code == 200
-        shown = teacher.get("/api/class_record", query_string=CS101).json["class_records"][0]["Midterm Exam"]
-        return shown, one("SELECT score, needs_review FROM takes")
+        assert save_score(teacher, CS101, "Midterm Exam", score).status_code == 200
+        shown = teacher.get(url(CS101, "grades")).json["class_records"][0]["Midterm Exam"]
+        return shown, one("SELECT score, needs_review FROM scores")
 
-    teacher.post("/api/section/assessments/add", json=assessment())
-    assert one("SELECT score, needs_review FROM takes") == (None, False)  # new cells start empty
+    teacher.post(url(CS101, "assessments"), json=assessment())
+    assert one("SELECT score, needs_review FROM scores") == (None, False)  # new cells start empty
     assert save(0) == (0, (0, False))
     assert save(None) == (None, (None, False))
 
 
 def test_new_students_start_without_scores(teacher):
-    teacher.post("/api/section/assessments/add", json=assessment())
-    teacher.post("/api/add/student", query_string=CS101, json={"student_id": "2099-0002"})
-    assert one("SELECT score FROM takes WHERE student_id = '2099-0002'") == (None,)
+    teacher.post(url(CS101, "assessments"), json=assessment())
+    teacher.post(url(CS101, "students"), json={"student_number": "2099-0002"})
+    assert one("SELECT score FROM scores JOIN enrollments e ON e.id = enrollment_id WHERE student_id = 2") == (None,)
 
 
 def test_saving_an_unknown_assessment_is_an_error(teacher):
-    body = {**CS101, "asmtId": "Nope", "asmtScore": 1, "percentage": "99", "student_id": "2099-0001"}
-    assert teacher.put("/api/v2/class_record", json=body).status_code == 404
+    for ids in ({"enrollment_id": 1, "assessment_id": 99}, {"enrollment_id": 99, "assessment_id": 1}):
+        assert teacher.put(url(CS101, "scores"), json={**ids, "score": 1}).status_code == 404
+    assert teacher.put(url(CS101, "scores"), json={"enrollment_id": "1", "score": 1}).status_code == 400
 
 
 def test_same_section_code_in_two_subjects(teacher):
-    response = teacher.post("/api/add/student", query_string=CS102, json={"student_id": "2099-0001"})
+    response = teacher.post(url(CS102, "students"), json={"student_number": "2099-0001"})
     assert response.status_code == 200
     assert response.json["first_name"] == "Ana"
 
 
 def test_enroll_errors(teacher):
     def enroll(student_id):
-        response = teacher.post("/api/add/student", query_string=CS101, json={"student_id": student_id})
+        response = teacher.post(url(CS101, "students"), json={"student_number": student_id})
         return response.status_code, response.json["error"]
 
     assert enroll("2099-0001") == (409, "Student 2099-0001 is already enrolled.")
@@ -81,99 +78,102 @@ def test_enroll_errors(teacher):
 ])
 def test_edit_student_errors(teacher, change, message):
     body = {
-        "originalId": "2099-0001", "student_id": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
+        "student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino",
         "year_level": 3, "program_code": "", "email": "ana@example.com", **change,
     }
-    assert teacher.post("/api/edit/student", json=body).json["error"] == message
-    assert one("SELECT first_name, email FROM students WHERE student_id = '2099-0001'") == ("Ana", "ana@example.com")
+    assert teacher.put(f"/api/students/{ANA}", json=body).json["error"] == message
+    assert one("SELECT first_name, email FROM students WHERE id = 1") == ("Ana", "ana@example.com")
 
 
-def test_unenroll_reports_when_nothing_was_removed(teacher):
-    body = {**CS101, "student_id": "2099-0001"}
-    assert teacher.post("/api/unenroll", json=body).json == {"success": True}
-    assert teacher.post("/api/unenroll", json=body).status_code == 404
+def test_removing_a_student_takes_the_scores_of_this_class_along(teacher):
+    teacher.post(url(CS101, "assessments"), json=assessment())
+    save_score(teacher, CS101, "Midterm Exam", 45)
+    assert teacher.delete(url(CS101, "enrollments/1")).json == {"success": True}
+    assert teacher.delete(url(CS101, "enrollments/1")).status_code == 404
+    assert rows("SELECT * FROM scores") == rows("SELECT * FROM enrollments") == []
+    assert one("SELECT count(*) FROM students") == (2,)
 
 
 def test_import_students_who_exist(teacher):
-    rows = [{"student_id": "2099-0001"}, {"student_id": "2099-0002"}]
-    assert teacher.post("/api/import/student", json={**CS101, "rows": rows}).json == {"created": 0, "enrolled": 1}
-    assert one("SELECT count(*) FROM enrolls") == (2,)
+    listed = [{"student_number": "2099-0001"}, {"student_number": "2099-0002"}]
+    assert teacher.post(url(CS101, "students/import"), json={"rows": listed}).json == {"created": 0, "enrolled": 1}
+    assert rows("SELECT student_id FROM enrollments ORDER BY 1") == [(ANA,), (BEN,)]
 
 
 def test_edit_and_delete_assessment(teacher):
-    teacher.post("/api/section/assessments/add", json=assessment())
-    assert teacher.post("/api/section/assessments/add", json=assessment()).status_code == 409
-    edited = assessment("Final Exam", old_title="Midterm Exam")
-    assert teacher.put("/api/section/assessments/edit", json=edited).status_code == 200
-    assert teacher.put("/api/section/assessments/edit", json=edited).status_code == 404
+    teacher.post(url(CS101, "assessments"), json=assessment())
+    assert teacher.post(url(CS101, "assessments"), json=assessment()).status_code == 409
+    teacher.post(url(CS101, "assessments"), json=assessment("Quiz"))
+    assert teacher.put(url(CS101, "assessments/1"), json=assessment("Quiz")).status_code == 409
+    assert teacher.put(url(CS101, "assessments/1"), json=assessment("Final Exam")).status_code == 200
+    assert teacher.put(url(CS101, "assessments/99"), json=assessment("Other")).status_code == 404
 
-    listed = teacher.get("/api/section/assessments", query_string=CS101).json["assessments"]
-    assert [(a["title"], a["linked_outcomes"], a["date_taken"]) for a in listed] == [("Final Exam", [1], "2026-10-01")]
+    listed = teacher.get(url(CS101, "assessments")).json["assessments"]
+    assert [(a["title"], a["learning_outcome_ids"], a["date_given"]) for a in listed] == [("Final Exam", [1], "2026-10-01"), ("Quiz", [1], "2026-10-01")]
 
-    delete = {**CS101, "title": "Final Exam"}
-    assert teacher.delete("/api/section/assessments/delete", json=delete).status_code == 200
-    assert teacher.delete("/api/section/assessments/delete", json=delete).status_code == 404
+    save_score(teacher, CS101, "Final Exam", 45)
+    assert teacher.delete(url(CS101, "assessments/1")).status_code == 200
+    assert teacher.delete(url(CS101, "assessments/1")).status_code == 404
+    assert one("SELECT count(*) FROM scores") == (1,)  # of the Quiz, which is not scored yet
 
 
 def test_failed_assessment_is_not_half_saved(teacher):
-    response = teacher.post("/api/section/assessments/add", json=assessment(selectedOutcomes=[1, 99]))
+    response = teacher.post(url(CS101, "assessments"), json=assessment(learning_outcome_ids=[1, 99]))
     assert (response.status_code, response.json["error"]) == (400, "Choose a learning outcome from the list.")
-    assert one("SELECT count(*) FROM assessment") == (0,)
+    assert one("SELECT count(*) FROM assessments") == (0,)
 
 
 def test_title_that_is_too_long(teacher):
-    response = teacher.post("/api/section/assessments/add", json=assessment("A" * 101))
+    response = teacher.post(url(CS101, "assessments"), json=assessment("A" * 101))
     assert (response.status_code, response.json["message"]) == (400, "Title can't be longer than 100 characters.")
 
 
-def section_form(**changes):
-    return {
-        "sectionCodeValue": "CS4", "subjectCodeValue": "CS101", "subjectNameValue": "Programming",
-        "academicYearValue": "2026-2027", "semesterValue": "1", "learningOutcomeValues": ["One", "Two"], **changes,
-    }
+def test_add_edit_and_read_class(teacher):
+    added = teacher.post("/api/classes", json=class_form())
+    assert (added.status_code, added.json["id"]) == (201, 3)
+    assert teacher.post("/api/classes", json=class_form()).json["code"] == "class_exists"
 
-
-def test_add_edit_and_read_section(teacher):
-    assert teacher.post("/api/section", json=section_form()).status_code == 201
-    assert teacher.post("/api/section", json=section_form()).status_code == 409
-
-    cs4 = {**CS101, "section_code": "CS4"}
-    edited = section_form(sectionCodeValue="CS5", learningOutcomeValues=["One", "Second", "Third"])
-    assert teacher.put("/api/section", json={**cs4, **edited}).status_code == 200
-    assert teacher.get("/api/section/details", query_string=cs4).status_code == 404
-    assert teacher.get("/api/section/details", query_string={**cs4, "section_code": "CS5"}).json == {
-        "subject_name": "Programming", "learning_outcomes": ["One", "Second", "Third"],
-        "outcome_target": 60, "own_targets": [None, None, None],
+    edited = class_form(section_code="CS5", course_name="Programming Lab", learning_outcomes=["One", "Second", "Third"], saved_outcomes=["One", "Two"])
+    assert teacher.put(url(3), json=edited).status_code == 200
+    shown = teacher.get(url(3)).json
+    assert [(o["description"], o["target"]) for o in shown.pop("learning_outcomes")] == [("One", None), ("Second", None), ("Third", None)]
+    assert shown == {
+        "id": 3, "course_id": 1, "course_code": "CS101", "course_name": "Programming Lab", "section_code": "CS5",
+        "academic_year": "2026-2027", "semester": "1st Semester", "outcome_target": 60,
         "grading_scale": {"minimums": SCALE, "school_default": SCALE, "status": "default", "can_change": True},
     }
 
 
-def test_duplicate_section(teacher):
-    teacher.post("/api/section/assessments/add", json=assessment())
-    url = "/api/section/duplicate"
-    copy = {
-        **CS101, "new_academic_year": "2026-2027", "new_semester": "2nd Semester", "new_section_code": "CS3", "include_asmts": True,
-    }
-    assert teacher.post(url, json=copy).status_code == 200
-    assert teacher.post(url, json=copy).status_code == 409
-    copied = teacher.get("/api/section/assessments", query_string={**CS101, "semester": 2}).json
-    assert copied["assessments"][0]["linked_outcomes"] == [1]
+def test_duplicate_class(teacher):
+    teacher.post(url(CS101, "assessments"), json=assessment())
+    copy = {"academic_year": "2026-2027", "semester": "2nd Semester", "section_code": "CS3", "include_assessments": True}
+    response = teacher.post(url(CS101, "duplicate"), json=copy)
+    assert response.status_code == 201
+    assert teacher.post(url(CS101, "duplicate"), json=copy).status_code == 409
+    copied = teacher.get(url(response.json["id"], "assessments")).json
+    assert copied["assessments"][0]["learning_outcome_ids"] == [copied["learning_outcomes"][0]["id"]] != [1]
 
 
-def test_section_list_has_student_counts(teacher, monkeypatch):
-    from src.section import model
+def test_class_list_has_student_counts(teacher, monkeypatch):
+    from src.classes import model
 
     queries = []
     run_query = model.execute_query
     monkeypatch.setattr(model, "execute_query", lambda *a, **k: queries.append(a) or run_query(*a, **k))
 
-    teacher.post("/api/add/student", query_string=CS101, json={"student_id": "2099-0002"})
-    sections = teacher.get("/api/section").json["subjects"]
-
-    assert {s["subject_code"]: s["student_count"] for s in sections} == {"CS101": 2, "CS102": 0}
+    teacher.post(url(CS101, "students"), json={"student_number": "2099-0002"})
+    classes = teacher.get("/api/classes").json["classes"]
+    assert {c["course_code"]: c["student_count"] for c in classes} == {"CS101": 2, "CS102": 0}
     assert len(queries) == 1
-    # The fields that were there before must stay the same
-    assert {k: v for k, v in sections[0].items() if k not in ("student_count", "needs_setup", "high_score_count", "has_custom_scale")} == {
-        "subject_code": "CS101", "section_code": "CS3", "academic_year": "2026-2027",
-        "subject_name": "Programming", "semester": "1st Semester",
+    assert next(c for c in classes if c["id"] == CS101) == {
+        "id": 1, "course_id": 1, "course_code": "CS101", "course_name": "Programming", "section_code": "CS3", "academic_year": "2026-2027",
+        "semester": "1st Semester", "student_count": 2, "needs_setup": False, "high_score_count": 0, "has_custom_scale": False,
     }
+
+
+def test_a_rule_only_the_database_noticed_is_a_clear_error(teacher, monkeypatch):
+    monkeypatch.setattr("src.student.model.clean_details", lambda details: {**details, "program_code": None})
+    details = {"student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "email": "ana@example.com", "year_level": 0}
+    response = teacher.put(f"/api/students/{ANA}", json=details)
+    assert response.status_code == 400 and "not possible" in response.json["message"]
+    assert one("SELECT year_level FROM students WHERE id = 1") == (3,)

@@ -127,7 +127,7 @@ def test_the_clock_of_the_computer_may_be_a_little_off(anonymous, make_token, cl
 
 def refused(client, token):
     response = sign_in(client, token)
-    return response.status_code in (400, 403, 500) and client.get_cookie("auth_token") is None and one("SELECT count(*) FROM login_session") == (0,)
+    return response.status_code in (400, 403, 500) and client.get_cookie("auth_token") is None and one("SELECT count(*) FROM login_sessions") == (0,)
 
 
 @pytest.mark.parametrize("moments", [
