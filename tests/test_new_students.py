@@ -354,10 +354,8 @@ def test_merging_moves_the_classes_and_scores(admin, teacher, two_classes):
     assert [(c["subject_code"], c["duplicate_scores"], c["is_conflict"]) for c in shown.json["classes"]] == [("CS101", 0, False), ("CS102", 1, False)]
     assert shown.json["score_count"] == 1 and shown.json["has_conflict"] is False
     assert not any(secret in shown.text for secret in ("ben@example.com", "45", "Tess") if secret not in shown.json["token"])
-    grade = one("SELECT grade FROM enrolls WHERE student_id = '2099-0002' AND subject_code = 'CS102'")
     assert merge(admin).json == {"score_count": 1, "class_count": 2}
     assert rows("SELECT student_id, subject_code, score FROM takes ORDER BY 2") == [("2099-0001", "CS101", 30), ("2099-0001", "CS102", 45)]
-    assert one("SELECT grade FROM enrolls WHERE student_id = '2099-0001' AND subject_code = 'CS102'") == grade
     assert rows("SELECT student_id FROM students") == [("2099-0001",)]
     [entry] = log()
     assert entry[1:3] == ("merge_student", "2099-0002 into 2099-0001")

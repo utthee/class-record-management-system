@@ -61,7 +61,7 @@ def set_score(client, student, score):
 
 
 def saved_grades():
-    return rows("SELECT student_id, subject_code, grade FROM enrolls ORDER BY 1, 2"), rows("SELECT * FROM takes ORDER BY 1, 2")
+    return rows("SELECT * FROM enrolls ORDER BY 1, 2, 3"), rows("SELECT * FROM takes ORDER BY 1, 2")
 
 
 # ---- One class

@@ -62,7 +62,7 @@ def clean_database():
                 ('CS3', 'CS101', 'Programming', '2026-2027', 1, 1),
                 ('CS3', 'CS102', 'Data Structures', '2026-2027', 1, 1);
             INSERT INTO learning_outcome VALUES (1, 'CS3', '2026-2027', 1, 'Write programs', 'CS101');
-            INSERT INTO enrolls VALUES ('2099-0001', 'CS3', 'CS101', '2026-2027', 1, 0);
+            INSERT INTO enrolls VALUES ('2099-0001', 'CS3', 'CS101', '2026-2027', 1);
         """)
     db.close()
 

@@ -270,7 +270,7 @@ def test_a_class_without_learning_outcomes_keeps_working(teacher):
     # It can be renamed and gets its first learning outcome later
     assert teacher.put("/api/section", json={**CS102, **class_form([], "CS102")}).status_code == 200
     # Scores and grades work without any learning outcome
-    execute_query("INSERT INTO enrolls VALUES ('2099-0001', 'CS3', 'CS102', '2026-2027', 1, 0)")
+    execute_query("INSERT INTO enrolls VALUES ('2099-0001', 'CS3', 'CS102', '2026-2027', 1)")
     created = teacher.post("/api/section/assessments/add", json={**assessment(selectedOutcomes=[]), **CS102})
     assert created.status_code in (200, 201), created.json
     score = {**CS102, "student_id": "2099-0001", "asmtId": "Midterm Exam", "asmtScore": 40}
@@ -407,7 +407,7 @@ def fill_class(count, program_code="BSCS", scores=None, section="CS3", subject="
     for index in range(count):
         student = f"2098-{first + index:04}"
         execute_query("INSERT INTO students VALUES (%s, 'Secret', 'Person', 1, %s, %s)", (student, program_code, f"{student}@example.com"))
-        execute_query("INSERT INTO enrolls VALUES (%s, %s, %s, '2026-2027', %s, 0)", (student, section, subject, term))
+        execute_query("INSERT INTO enrolls VALUES (%s, %s, %s, '2026-2027', %s)", (student, section, subject, term))
         execute_query("""INSERT INTO takes (student_id, section_code, subject_code, academic_year, semester, title, score)
                          VALUES (%s, %s, %s, %s, %s, 'Quiz', %s)
                          ON CONFLICT (student_id, title, section_code, academic_year, semester, subject_code) DO UPDATE SET score = EXCLUDED.score""", (student, *where, scores[index] if scores else 80))

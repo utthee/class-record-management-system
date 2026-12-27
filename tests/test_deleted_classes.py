@@ -127,10 +127,9 @@ def test_grades_can_not_be_emailed_from_a_deleted_class(teacher):
 
 
 def test_commands_leave_deleted_classes_out(app, teacher):
-    execute_query("UPDATE enrolls SET grade = 1")
+    assert "CS101" in app.test_cli_runner().invoke(args=["grade-report"]).output
     delete(teacher)
-    output = app.test_cli_runner().invoke(args=["recalculate-grades"]).output
-    assert "already matches" in output and "CS101" not in output
+    assert "CS101" not in app.test_cli_runner().invoke(args=["grade-report"]).output
 
 
 def test_an_outcome_linked_in_a_deleted_class_stays(teacher, admin):

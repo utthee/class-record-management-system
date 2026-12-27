@@ -17,7 +17,7 @@ def log():
 
 def test_corrects_a_shared_student_and_logs_it(run, app):
     execute_query("UPDATE section SET user_id = 2 WHERE subject_code = 'CS102'")
-    execute_query("INSERT INTO enrolls VALUES ('2099-0001', 'CS3', 'CS102', '2026-2027', 1, 0)")
+    execute_query("INSERT INTO enrolls VALUES ('2099-0001', 'CS3', 'CS102', '2026-2027', 1)")
 
     result = run("--email", "new@example.com", "--last-name", "Reyes")
     assert result.exit_code == 0, result.output

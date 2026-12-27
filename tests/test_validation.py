@@ -17,7 +17,7 @@ def save(client, **changes):
 @pytest.mark.parametrize("score", [0, 0.5, 33.3, 45, 50, 50.0])
 def test_valid_scores(teacher, score):
     assert save(teacher, asmtScore=score)[0] == 200
-    assert one("SELECT score FROM takes") == (score,)
+    assert one("SELECT score::text::float FROM takes") == (score,)
 
 
 @pytest.mark.parametrize("score,message", [

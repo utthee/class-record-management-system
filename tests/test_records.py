@@ -22,7 +22,6 @@ def test_any_title_works_in_the_class_record(teacher, title):
     record = teacher.get("/api/class_record", query_string=CS101).json
     assert record["class_records"][0][saved_title] == 45
     assert record["assessments"][saved_title]["max_score"] == 50
-    assert one("SELECT grade FROM enrolls") == (27.0,)
 
     achievement = teacher.get("/api/achievements", query_string=CS101).json["data"][0]
     assert achievement["clo_info"][0]["average_normalized"] == 90
@@ -51,13 +50,11 @@ def test_new_students_start_without_scores(teacher):
     teacher.post("/api/section/assessments/add", json=assessment())
     teacher.post("/api/add/student", query_string=CS101, json={"student_id": "2099-0002"})
     assert one("SELECT score FROM takes WHERE student_id = '2099-0002'") == (None,)
-    assert one("SELECT grade FROM enrolls WHERE student_id = '2099-0002'") == (None,)
 
 
 def test_saving_an_unknown_assessment_is_an_error(teacher):
     body = {**CS101, "asmtId": "Nope", "asmtScore": 1, "percentage": "99", "student_id": "2099-0001"}
     assert teacher.put("/api/v2/class_record", json=body).status_code == 404
-    assert one("SELECT grade FROM enrolls") == (0,)
 
 
 def test_same_section_code_in_two_subjects(teacher):
@@ -78,7 +75,7 @@ def test_enroll_errors(teacher):
 
 @pytest.mark.parametrize("change,message", [
     ({"first_name": " "}, "First name cannot be empty."),
-    ({"year_level": "x"}, "Year level must be a number."),
+    ({"year_level": "x"}, "Year level must be a number from 1 to 9."),
     ({"email": "ana@example"}, "Enter a complete email address."),
     ({"email": "ben@example.com"}, "Student ID and Email must be unique."),
 ])

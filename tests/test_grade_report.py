@@ -65,7 +65,6 @@ def run(app, clean_database, teacher):
     teacher.post("/api/section/assessments/add", json=assessment("Final", weight=0.4, max_score=100))
     execute_query("UPDATE takes SET score = 80 WHERE title = 'Final'")
     execute_query("UPDATE takes SET score = 0, needs_review = true WHERE title = 'Quiz' AND student_id = '2099-0002'")
-    execute_query("UPDATE enrolls SET grade = 7")
     return lambda *options: app.test_cli_runner().invoke(args=["grade-report", *options])
 
 
@@ -83,7 +82,6 @@ def test_report_explains_and_changes_nothing(run, tmp_path):
         "Missing scores are left out instead of counted as 0: Quiz.",
         "weights add up to 80%",
         "1 old zeros to review",
-        "2 stored percentages are out of date",
         "2 grades checked, 1 changed.",
     ):
         assert text in result.output, text
@@ -97,9 +95,9 @@ def test_report_explains_and_changes_nothing(run, tmp_path):
 
 def test_the_database_refuses_changes_during_the_report(run, monkeypatch):
     def write(cursor, section):
-        cursor.execute("UPDATE enrolls SET grade = 1")
+        cursor.execute("DELETE FROM enrolls")
 
-    monkeypatch.setattr(report, "stored_grades", write)
+    monkeypatch.setattr(report, "read_grades", write)
     before = everything()
     result = run()
     assert result.exit_code == 1 and "read-only transaction" in result.output

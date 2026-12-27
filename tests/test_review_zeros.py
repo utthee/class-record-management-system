@@ -14,7 +14,6 @@ def old_zeros(clean_database, teacher):
     teacher.post("/api/section/assessments/add", json=assessment("Final", weight=0.6, max_score=100))
     execute_query("UPDATE takes SET score = 0, needs_review = true WHERE title = 'Quiz'")
     execute_query("UPDATE takes SET score = 80 WHERE title = 'Final'")
-    execute_query("UPDATE enrolls SET grade = 48")
 
 
 def review(client, answer, *items):
@@ -25,7 +24,7 @@ def review(client, answer, *items):
 
 def quiz(student):
     return one(
-        "SELECT score, needs_review, grade FROM takes JOIN enrolls USING (student_id) WHERE title = 'Quiz' AND student_id = %s",
+        "SELECT score, needs_review FROM takes WHERE title = 'Quiz' AND student_id = %s",
         (student,)
     )
 
@@ -42,9 +41,10 @@ def test_unreviewed_zeros_count_as_zero_and_are_listed(teacher):
 def test_keep_and_mark_as_missing(teacher):
     assert review(teacher, "keep", (ANA, "Quiz")) == (200, 1)
     assert review(teacher, "missing", (BEN, "Quiz")) == (200, 1)
-    assert quiz(ANA) == (0, False, 48)
-    assert quiz(BEN) == (None, False, 80)
+    assert quiz(ANA) == (0, False)
+    assert quiz(BEN) == (None, False)
     ana, ben = records(teacher)
+    assert (ana["percentage"], ben["percentage"]) == ("48.00", "80.00")
     assert (ana["missing"], ana["needs_review"], ben["missing"], ben["needs_review"]) == ([], [], ["Quiz"], [])
 
 
@@ -58,7 +58,7 @@ def test_review_only_touches_old_zeros(teacher):
 @pytest.mark.parametrize("answer,items", [("delete", [(ANA, "Quiz")]), ("keep", []), ("keep", [(None, "Quiz")]), ("keep", [("2099-9999", "Quiz")])])
 def test_mistakes_change_nothing(teacher, answer, items):
     assert review(teacher, answer, *items)[0] in (400, 404)
-    assert quiz(ANA) == quiz(BEN) == (0, True, 48)
+    assert quiz(ANA) == quiz(BEN) == (0, True)
 
 
 def test_typing_a_score_ends_the_review_and_undo_brings_it_back(teacher):

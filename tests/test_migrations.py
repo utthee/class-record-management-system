@@ -12,12 +12,21 @@ MIGRATIONS = sorted(path.name for path in (DATABASE / "rollbacks").glob("*.sql")
 
 
 @pytest.fixture
-def cursor():
+def newest():
     db = psycopg2.connect(host=config.HOST, user=config.USER, password=config.PASSWORD, database=TEST_DATABASE)
     db.autocommit = True
     with db.cursor() as cursor:
         yield cursor
     db.close()
+
+
+@pytest.fixture
+def cursor(newest):
+    """The database as it was after 012, for the tests of the first migrations."""
+    for name in reversed(MIGRATIONS):
+        if name >= "013":
+            run(newest, "rollbacks", name)
+    return newest
 
 
 def structure(cursor):
@@ -45,8 +54,7 @@ def run(cursor, folder, name):
     cursor.execute((DATABASE / folder / name).read_text(encoding="utf-8"))
 
 
-@pytest.fixture
-def scores(cursor):
+def add_scores(cursor):
     """A saved score, an old zero and a missing score, plus a student without a grade."""
     cursor.execute("""
         INSERT INTO public.assessment VALUES
@@ -55,8 +63,12 @@ def scores(cursor):
             ('New', 'CS3', '2026-2027', 1, 'CS101', 50, '2026-10-01', 'x', 'Exam', 0.4);
         UPDATE public.takes SET score = 33.3 WHERE title = 'Quiz';
         UPDATE public.takes SET score = 0, needs_review = true WHERE title = 'Old';
-        UPDATE public.enrolls SET grade = NULL;
     """)
+
+
+@pytest.fixture
+def scores(cursor):
+    add_scores(cursor)
 
 
 def takes(cursor, columns="title, score, needs_review"):
@@ -64,15 +76,17 @@ def takes(cursor, columns="title, score, needs_review"):
     return cursor.fetchall()
 
 
-def test_undo_all_and_repeat(cursor, scores):
+def test_undo_all_and_repeat(newest):
+    cursor = newest
+    add_scores(cursor)
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "012_grading_scales.sql"
+    assert MIGRATIONS[-1] == "019_class_rules.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 
     columns = {row[:2] for row in structure(cursor)}
-    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "removed_benchmark", "school_setting"}
+    assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "removed_benchmark", "school_setting", "removed_data"}
     assert ("takes", "needs_review") not in columns
     assert takes(cursor, "title, score") == [("New", 0), ("Old", 0), ("Quiz", 33.3)]
     # The missing score became 0, but it is listed so nothing is lost
@@ -91,7 +105,7 @@ def test_undo_all_and_repeat(cursor, scores):
     assert structure(cursor) == new
     assert data(cursor)["students"] == students
     # Every zero is kept and marked, because nobody can tell which ones are missing
-    assert takes(cursor) == [("New", 0, True), ("Old", 0, True), ("Quiz", 33.3, False)]
+    assert takes(cursor, "title, score::text, needs_review") == [("New", "0", True), ("Old", "0", True), ("Quiz", "33.3", False)]
 
 
 @pytest.mark.parametrize("damage", [
