@@ -11,6 +11,8 @@ from math import ceil
 
 import xlsxwriter
 
+from ..attendance.attendance_rules import STATUSES
+from ..attendance.model import is_before
 from .grade_rules import EQUALLY, INCOMPLETE
 
 MAROON, TINT, GRAY, LINE, WARN, WARN_TINT, SOFT = "#7D1419", "#FBECED", "#F4F3F5", "#C9C4CB", "#8A4B00", "#FDF1DC", "#625B65"
@@ -121,6 +123,8 @@ def build_workbook(data: dict) -> bytes:
     footer = f"{name}, {term}"
     _write_record(Sheet(book, "Class record", footer), data, name, term)
     _write_summary(Sheet(book, "Summary", footer), data, name, term)
+    if data["sessions"]:
+        _write_attendance(Sheet(book, "Attendance", footer), data, name, term)
     if data["learning_outcomes"]:
         _write_outcomes(Sheet(book, "Outcomes", footer), data)
     return book.finish()
@@ -143,7 +147,7 @@ def weight_format(weight) -> str:
     return "0%" if hundredths % 100 == 0 else "0.0%" if hundredths % 10 == 0 else "0.00%"
 
 
-# ---- Sheet 1
+# ---- Class record
 
 CATEGORY, TITLE, HIGHEST, WEIGHT, FIRST = 3, 4, 5, 6, 7  # rows
 
@@ -152,6 +156,8 @@ def _write_record(page: Sheet, data: dict, name: str, term: str):
     info, students = data["class"], data["students"]
     groups = [category for category in data["categories"] if category["assessments"]]
     items = [item for category in groups for item in category["assessments"]]
+    attendance = next((category for category in data["categories"] if category["is_attendance"]), None)
+    extra = [16] if attendance else []
     # A long title gets a wider column, and a long category at least three lines
     item_widths = {item["id"]: min(26, max(11, len(item["title"]) // 4 + 3, *(len(word) + 2 for word in item["title"].split()))) for item in items}
     for category in groups:
@@ -164,14 +170,14 @@ def _write_record(page: Sheet, data: dict, name: str, term: str):
     number_width = max(15, *(len(student["student_number"]) + 2 for student in students))
     name_width = min(34, max(22, *(len(text) + 2 for text in names)))
     program_width = max(10, *(len(student["program"] or "") + 2 for student in students))
-    page.set_widths([number_width, name_width, program_width, *item_widths.values(), 15, 11, 13, 13])
+    page.set_widths([number_width, name_width, program_width, *item_widths.values(), *extra, 15, 11, 13, 13])
 
     page.text(0, 0, f"{name}: {info['course_name']}", bold=True, font_size=16, font_color=MAROON)
     page.sheet.set_row(0, 24)
     page.text(1, 0, f"{term}. Teacher: {info['teacher']}. {len(students)} {'student' if len(students) == 1 else 'students'}.")
     page.text(2, 0, f"Exported on {datetime.now():%B} {datetime.now().day}, {datetime.now().year}. A blank score is not scored yet. Until every counted score is there, the final grade is {INCOMPLETE}, and the rest is only so far.", font_color=SOFT)
 
-    end = 3 + len(items)
+    end = 3 + len(items) + len(extra)
     head = {**CENTERED, "bg_color": MAROON, "font_color": "#FFFFFF"}
     page.merged(CATEGORY, 0, CATEGORY, 2, "Category", **{**head, "align": "left"})
     for col, text in enumerate(("Student number", "Name", "Program")):
@@ -197,6 +203,13 @@ def _write_record(page: Sheet, data: dict, name: str, term: str):
             else:
                 page.text(WEIGHT, col, "Not counted", **{**CENTERED, "font_color": WARN, "bg_color": WARN_TINT})
             col += 1
+    if attendance:
+        label = f"{attendance['name']} ({float(attendance['weight']) * 100:.4g}%)"
+        page.text(CATEGORY, col, label, **head)
+        category_cells.append((label, extra[0]))
+        page.text(TITLE, col, "Attendance rate", **CENTERED)
+        page.number(HIGHEST, col, 100, num_format='0"%"', **{**CENTERED, "bold": False})
+        page.number(WEIGHT, col, attendance["weight"], num_format=weight_format(attendance["weight"]), **{**CENTERED, "bold": False})
     page.fit_height(CATEGORY, *category_cells)
     page.fit_height(TITLE, *((item["title"], item_widths[item["id"]]) for item in items))
 
@@ -212,6 +225,11 @@ def _write_record(page: Sheet, data: dict, name: str, term: str):
             elif not item["is_counted"]:
                 style |= {"font_color": SOFT, "italic": True}
             page.number(row, col, result.scores.get(item["title"]), **style)
+        if attendance:
+            if result.attendance.is_marked and result.attendance.result is None:
+                page.text(row, end - 1, "Excused", align="right", font_color=SOFT, **CELL)
+            else:
+                page.number(row, end - 1, student["attendance"]["rate"], num_format=PERCENT, **CELL)
         centered = {**CELL, "align": "center"}
         if grade.is_incomplete:
             marked = {**centered, "font_color": WARN, "bg_color": WARN_TINT, "bold": True}
@@ -231,7 +249,7 @@ def _write_record(page: Sheet, data: dict, name: str, term: str):
     page.fit_page(repeated_columns=2)
 
 
-# ---- Sheet 2
+# ---- Summary
 
 def _write_summary(page: Sheet, data: dict, name: str, term: str):
     info, students, categories = data["class"], data["students"], data["categories"]
@@ -265,7 +283,7 @@ def _write_summary(page: Sheet, data: dict, name: str, term: str):
         row += 1
         page.text(row, 0, category["name"], **WRAPPED)
         page.number(row, 1, category["weight"], num_format=weight_format(category["weight"]), **CELL)
-        page.text(row, 2, "Equally" if category["counting"] == EQUALLY else "By points", align="center", **CELL)
+        page.text(row, 2, "From attendance" if category["is_attendance"] else "Equally" if category["counting"] == EQUALLY else "By points", align="center", **CELL)
         page.number(row, 3, len(category["assessments"]), **CELL)
         page.fit_height(row, (category["name"], page.widths[0]))
     total = sum(category["weight"] for category in categories)
@@ -315,7 +333,59 @@ def _find_notes(data: dict) -> list[str]:
     return notes
 
 
-# ---- Sheet 3
+# ---- Attendance
+
+LETTERS = {"present": "P", "late": "L", "absent": "A", "excused": "E"}
+MARKS = {"late": {"bg_color": WARN_TINT, "font_color": WARN}, "absent": {"bg_color": "#FDEAEA", "font_color": "#B3131F", "bold": True}, "excused": {"bg_color": GRAY}}
+LIMIT_TEXTS = {"near": "Near the limit", "at": "At the limit", "over": "Over the limit"}
+
+
+def _write_attendance(page: Sheet, data: dict, name: str, term: str):
+    students, sessions, settings = data["students"], data["sessions"], data["attendance_settings"]
+    limit = settings["absence_limit"]
+    totals = [*((status.title(), 9) for status in STATUSES), ("Not marked", 9), ("Rate", 10), *([("Absence limit", 15)] if limit else [])]
+    names = [full_name(student) for student in students]
+    page.set_widths([
+        max(15, *(len(student["student_number"]) + 2 for student in students)), min(34, max(22, *(len(text) + 2 for text in names))),
+        *(width for _, width in totals), *[8] * len(sessions),
+    ])
+    page.text(0, 0, f"{name}: Attendance", bold=True, font_size=16, font_color=MAROON)
+    page.sheet.set_row(0, 24)
+    page.text(1, 0, f"{term}. {len(sessions)} class {'day' if len(sessions) == 1 else 'days'}.{f' The absence limit is {limit}.' if limit else ''}")
+    page.text(2, 0, "P is Present, L is Late, A is Absent, E is Excused. A dash is not marked, which is not an absence. An empty cell is from before the student joined.", font_color=SOFT)
+    page.text(3, 0, f"The rate counts Present as 100%, Late as {float(settings['late_percent']):g}% and Absent as 0%. Excused and not marked are left out.", font_color=SOFT)
+
+    head, first = 4, 2 + len(totals)
+    page.text(head, 0, "Student number", **HEAD)
+    page.text(head, 1, "Name", **HEAD)
+    for col, (title, _) in enumerate(totals, 2):
+        page.text(head, col, title, **CENTERED)
+    days = [f"{session['held_on']:%b} {session['held_on'].day} {session['label']}".strip() for session in sessions]
+    for col, text in enumerate(days, first):
+        page.text(head, col, text, **CENTERED)
+    page.fit_height(head, *totals, *((text, 8) for text in days))
+
+    for row, (student, text) in enumerate(zip(students, names), head + 1):
+        mine, centered = student["attendance"], {**CELL, "align": "center"}
+        page.text(row, 0, student["student_number"], **CELL)
+        page.text(row, 1, text, **WRAPPED)
+        for col, field in enumerate((*STATUSES, "unmarked"), 2):
+            page.number(row, col, mine[field], **centered)
+        page.number(row, 7, mine["rate"], num_format=PERCENT, bold=True, **centered)
+        if limit:
+            page.text(row, 8, LIMIT_TEXTS.get(mine["warning"], ""), **centered, **({"font_color": WARN, "bg_color": WARN_TINT, "bold": True} if mine["warning"] else {}))
+        for col, session in enumerate(sessions, first):
+            status = mine["marks"].get(session["id"])
+            page.text(row, col, LETTERS[status] if status else "" if is_before(session, mine) else "–", **centered, **MARKS.get(status, {}))
+            if session["id"] in mine["notes"]:
+                page.sheet.write_comment(row, col, mine["notes"][session["id"]], {"author": "", "x_scale": 1.5})
+        page.fit_height(row, (text, page.widths[1]))
+    page.sheet.freeze_panes(head + 1, 2)
+    page.sheet.repeat_rows(head)
+    page.fit_page(repeated_columns=2)
+
+
+# ---- Outcomes
 
 REACHED = (("Reached the target", "right"), ("Students who reached it", "right"), ("Students with a result", "right"))
 

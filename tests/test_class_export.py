@@ -328,3 +328,82 @@ def test_an_export_changes_nothing(scored):
     before = everything()
     download(scored)
     assert everything() == before
+
+
+# ---- Attendance
+
+LETTERS = {"present": "P", "late": "L", "absent": "A", "excused": "E", None: "–"}
+
+
+def compare_attendance(client, book):
+    """Every total, rate and mark in the Attendance sheet is the one of the app."""
+    data = client.get(url(CS101, "attendance")).json
+    in_app = {student["student_number"]: student for student in data["students"]}
+    sheet = book["Attendance"]
+    grid = [[cell.value for cell in row] for row in sheet.iter_rows()]
+    start = next(number for number, row in enumerate(grid) if row[0] == "Student number")
+    first = 9 if data["settings"]["absence_limit"] else 8
+    assert len(grid[start]) == first + len(data["sessions"]) and len(grid) - start - 1 == len(in_app)
+    for row in grid[start + 1:]:
+        mine = in_app[row[0]]
+        assert row[1] == f"{mine['last_name']}, {mine['first_name']}"
+        assert row[2:7] == [mine[field] for field in ("present", "late", "absent", "excused", "unmarked")]
+        assert row[7] is None if mine["rate"] is None else f"{row[7]:.2f}" == mine["rate"]
+        for cell, session in zip(row[first:], data["sessions"], strict=True):
+            before = mine["joined_on"] and session["held_on"] < mine["joined_on"]
+            status = mine["marks"].get(str(session["id"]))
+            assert cell == (None if before and not status else LETTERS[status])
+    return grid, start
+
+
+def test_the_attendance_sheet(scored):
+    execute_query("""
+        UPDATE classes SET absence_limit = 1 WHERE id = 1;
+        UPDATE enrollments SET created_at = '2026-09-01' WHERE id = 1; UPDATE enrollments SET created_at = '2026-10-02' WHERE id = 2;
+        INSERT INTO attendance_sessions (class_id, held_on, label) VALUES (1, '2026-10-01', '=Lab'), (1, '2026-10-02', ''), (1, '2026-10-03', '');
+        INSERT INTO attendance_marks (session_id, enrollment_id, class_id, status, note) VALUES (1, 1, 1, 'late', NULL), (2, 1, 1, 'absent', '=1+1 & <b>'), (2, 2, 1, 'excused', NULL);
+    """)
+    book = compare_with_app(scored, CS101)
+    assert book.sheetnames == ["Class record", "Summary", "Attendance", "Outcomes"]
+    grid, start = compare_attendance(scored, book)
+    assert grid[start][9:] == ["Oct 1 =Lab", "Oct 2", "Oct 3"]
+    assert [row[8:] for row in grid[start + 1:]] == [["At the limit", "L", "A", "–"], [None, None, "E", "–"]]
+    sheet = book["Attendance"]
+    assert [cell.comment.text for row in sheet.iter_rows() for cell in row if cell.comment] == ["=1+1 & <b>"]
+    assert (sheet.freeze_panes, sheet.print_title_rows, sheet.page_setup.orientation) == (f"C{start + 2}", f"${start + 1}:${start + 1}", "landscape")
+    # It does not count, so the class record says nothing about it
+    assert not any("Attendance" in str(cell.value) for row in book["Class record"].iter_rows() for cell in row)
+
+
+def test_attendance_in_the_class_record_if_it_counts(scored):
+    execute_query("""
+        UPDATE grade_categories SET weight = 0.5 WHERE name = 'Exam';
+        INSERT INTO grade_categories (class_id, name, weight, counting, display_order, is_attendance) VALUES (1, 'Attendance', 0.1, 'equal', 9, true);
+        INSERT INTO attendance_sessions (class_id, held_on) VALUES (1, '2026-10-01');
+        INSERT INTO attendance_marks (session_id, enrollment_id, class_id, status) VALUES (1, 1, 1, 'late'), (1, 2, 1, 'excused');
+    """)
+    book = open_file(scored)
+    students, columns = read_record(book)
+    assert columns["Attendance rate"] == ("Attendance (10%)", 100, 0.1)
+    app = {row["student_number"]: row for row in scored.get(url(CS101, "grades")).json["class_records"]}
+    ana, ben = students
+    assert (ana["Attendance rate"], ben["Attendance rate"]) == (50, "Excused")
+    assert f"{ana['Percentage']:.2f}" == app["2099-0001"]["percentage"] and f"{ana['Final grade']:.2f}" == app["2099-0001"]["final_grade"]
+    assert ["Attendance", 0.1, "From attendance", 0] in find_table(book["Summary"], "Category")
+
+
+def test_attendance_of_200_students_and_60_class_days(scored):
+    execute_query("""
+        INSERT INTO students (student_number, first_name, last_name, year_level, email) SELECT '2030-' || lpad(g::text, 4, '0'), 'F' || g, 'L' || g, 1, g || '@example.com' FROM generate_series(1, 198) g;
+        INSERT INTO enrollments (class_id, student_id) SELECT 1, id FROM students WHERE student_number LIKE '2030-%%';
+        INSERT INTO attendance_sessions (class_id, held_on, label) SELECT 1, date '2026-08-10' + g / 2, CASE WHEN g %% 2 = 0 THEN 'Lecture' ELSE 'Lab' END FROM generate_series(0, 59) g;
+        SELECT setseed(0.5);
+        INSERT INTO attendance_marks (session_id, enrollment_id, class_id, status)
+            SELECT s.id, e.id, 1, (ARRAY['present', 'present', 'present', 'late', 'absent', 'excused'])[1 + floor(random() * 6)::int]
+            FROM attendance_sessions s CROSS JOIN enrollments e WHERE e.class_id = 1 AND random() > 0.1;
+    """)
+    book = open_file(scored)
+    compare_attendance(scored, book)
+    sheet = book["Attendance"]
+    assert (sheet.max_row, sheet.max_column) == (205, 68)
+    assert (sheet.page_setup.scale, sheet.print_title_cols) == (60, "$A:$B")

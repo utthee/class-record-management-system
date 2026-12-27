@@ -6,6 +6,7 @@ import re
 import unicodedata
 from decimal import Decimal
 
+from ..attendance.model import read_sessions, read_settings, read_students
 from ..classes.class_fields import SEMESTERS
 from ..database import db_cursor
 from ..outcomes.class_outcomes import read_class_outcomes
@@ -61,8 +62,10 @@ def read_class(class_id: int) -> dict:
         lo_results = read_outcome_results(cursor, class_id)
         learning_outcomes = read_targets(cursor, class_id)["learning_outcomes"]
         class_outcomes = read_class_outcomes(cursor, class_id)
+        attendance = {student["student_id"]: student for student in read_students(cursor, class_id)}
+        sessions, attendance_settings = read_sessions(cursor, class_id), read_settings(cursor, class_id)
 
-    students = [{**student, "result": grades[student["id"]], "outcomes": lo_results[student["id"]]} for student in sorted(students, key=_by_name)]
+    students = [{**student, "result": grades[student["id"]], "outcomes": lo_results[student["id"]], "attendance": attendance[student["id"]]} for student in sorted(students, key=_by_name)]
     return {
         "class": {**info, "semester": SEMESTERS[info["semester"]], "teacher": details["teacher"]},
         "categories": categories,
@@ -71,6 +74,8 @@ def read_class(class_id: int) -> dict:
         "scale": _count_grades(details["grading_scale"], students),
         "learning_outcomes": add_class_results(learning_outcomes, list(lo_results.values())),
         "class_outcomes": class_outcomes,
+        "sessions": sessions,
+        "attendance_settings": attendance_settings,
     }
 
 
