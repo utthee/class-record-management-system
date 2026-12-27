@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 
 from src.utils.grades import average_result, compute_grade, exact_percentage, find_final_grade
-from tests.conftest import SCALE
+from tests.conftest import SCALE, one_each
 
 
 @pytest.fixture(autouse=True)
@@ -20,8 +20,14 @@ def setup(quiz, final):
 NORMAL, UNDER, OVER = setup(0.4, 0.6), setup(0.4, 0.4), setup(0.7, 0.6)
 
 
+def compute(scores, assessments):
+    items, categories = one_each(assessments)
+    return compute_grade(scores, items, SCALE, categories)
+
+
 def grade(scores, assessments=NORMAL, scale=SCALE):
-    result = compute_grade(scores, assessments, scale)
+    items, categories = one_each(assessments)
+    result = compute_grade(scores, items, scale, categories)
     return str(result.percentage), str(result.final_grade)
 
 
@@ -47,13 +53,13 @@ def test_approved_change_round_before_finding_the_final_grade():
 
 def test_approved_change_missing_scores_are_left_out():
     # The original code counted the missing quiz as 0: 48.00 and 5.00
-    result = compute_grade({"Quiz": None, "Final": 80}, NORMAL, SCALE)
+    result = compute({"Quiz": None, "Final": 80}, NORMAL)
     assert (str(result.percentage), str(result.final_grade)) == ("80.00", "1.75")
     assert bool(result.missing) and result.missing == ("Quiz",)
 
 
 def test_a_real_zero_is_not_missing():
-    result = compute_grade({"Quiz": 0, "Final": 80}, NORMAL, SCALE)
+    result = compute({"Quiz": 0, "Final": 80}, NORMAL)
     assert (str(result.percentage), str(result.final_grade)) == ("48.00", "5.00")
     assert not bool(result.missing)
 
@@ -66,7 +72,7 @@ def test_missing_scores_keep_the_total_weight(assessments, percentage):
 
 @pytest.mark.parametrize("scores,assessments", [({}, NORMAL), ({"Quiz": None, "Final": None}, NORMAL), ({}, {})])
 def test_no_grade_when_nothing_is_scored(scores, assessments):
-    result = compute_grade(scores, assessments, SCALE)
+    result = compute(scores, assessments)
     assert result.percentage is None and result.final_grade is None
     assert bool(result.missing) == bool(assessments)
 
@@ -124,7 +130,7 @@ def test_a_true_62_is_not_lost_to_calculation_errors():
     rows = [(7.5, 15, 0.17), (6, 10, 0.24), (8.5, 15, 0.03), (12.5, 20, 0.16), (14.5, 25, 0.05), (7, 10, 0.35)]
     scores = {str(i): score for i, (score, _, _) in enumerate(rows)}
     assessments = {str(i): {"max_score": maximum, "weight": weight} for i, (_, maximum, weight) in enumerate(rows)}
-    assert exact_percentage(scores, assessments) == 62
+    assert exact_percentage(scores, *one_each(assessments)) == 62
     assert grade(scores, assessments) == ("62.00", "2.50")
 
 
@@ -136,7 +142,7 @@ def test_unrounded_result_matches_the_original_formula():
         assessments = {str(i): {"max_score": maximum, "weight": weight} for i, (maximum, weight) in enumerate(rows)}
         scores = {title: random.randint(0, a["max_score"] * 4) / 4 for title, a in assessments.items()}
         original = sum(scores[t] / a["max_score"] * 100 * a["weight"] for t, a in assessments.items())
-        assert float(exact_percentage(scores, assessments)) == pytest.approx(original, abs=1e-9)
+        assert float(exact_percentage(scores, *one_each(assessments))) == pytest.approx(original, abs=1e-9)
 
 
 def test_learning_outcome_average_leaves_out_missing_scores():

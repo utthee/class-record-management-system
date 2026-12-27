@@ -14,7 +14,7 @@ def get_class_record(class_id: int, user_id: int) -> dict:
     with db_cursor(as_dict=True) as cursor:
         # The grades and the scale that is printed with them must be from the same moment
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        cursor.execute("SELECT id, title, weight, max_score FROM assessments WHERE class_id = %s ORDER BY date_given, title", (class_id,))
+        cursor.execute("SELECT id, title, max_score FROM assessments WHERE class_id = %s ORDER BY date_given, title", (class_id,))
         assessments = cursor.fetchall()
         if not assessments:
             return {"class_records": None, "assessments": None}
@@ -36,7 +36,7 @@ def get_class_record(class_id: int, user_id: int) -> dict:
             for student in students if student["id"] in grades
         ] or None,
         "assessments": {
-            assessment["title"]: {"id": assessment["id"], "weight": assessment["weight"], "max_score": assessment["max_score"]}
+            assessment["title"]: {"id": assessment["id"], "max_score": assessment["max_score"]}
             for assessment in assessments
         },
         "grading_scale": grading_scale,
@@ -95,13 +95,13 @@ def review_zeros(class_id: int, answer, items) -> int:
 
 
 def read_outcome_results(cursor, class_id: int) -> dict[int, dict[int, Decimal | None]]:
-    """The result of every student, by ID, per number of a learning outcome that has an assessment."""
+    """The result of every student, by ID, per number of a learning outcome that has an assessment that counts."""
     outcomes = {}
     for row in fetch_dicts(
         cursor,
         "SELECT lo.number, a.title, a.max_score FROM assessment_learning_outcomes l "
         "JOIN learning_outcomes lo ON lo.id = l.learning_outcome_id JOIN assessments a ON a.id = l.assessment_id "
-        "WHERE lo.class_id = %s ORDER BY lo.number, a.title",
+        "WHERE lo.class_id = %s AND a.is_counted ORDER BY lo.number, a.title",
         (class_id,)
     ):
         outcomes.setdefault(row["number"], {})[row["title"]] = {"max_score": row["max_score"]}

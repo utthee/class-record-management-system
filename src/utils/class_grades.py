@@ -49,6 +49,18 @@ def get_class_label(cursor, class_id: int) -> str:
     return class_label(get_class_info(cursor, class_id))
 
 
+def read_categories(cursor, class_id: int) -> list[dict]:
+    return fetch_dicts(cursor, "SELECT id, name, weight, counting FROM grade_categories WHERE class_id = %s ORDER BY display_order, id", (class_id,))
+
+
+def read_counted(cursor, class_id: int) -> tuple[dict[str, dict], dict[int, dict]]:
+    """What a grade is computed from: the assessments that count, by title, and the categories, by ID."""
+    assessments = fetch_dicts(
+        cursor, "SELECT title, max_score, category_id FROM assessments WHERE class_id = %s AND is_counted ORDER BY date_given, title", (class_id,)
+    )
+    return {row["title"]: row for row in assessments}, {row["id"]: row for row in read_categories(cursor, class_id)}
+
+
 def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict[int, StudentScores]:
     """
     Compute the grade of every student in a class, or of one enrollment. The result is by the ID of the
@@ -59,10 +71,7 @@ def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict
     if not found:
         return {}
     scale = found[0]["grading_scale"]
-    assessments = {
-        row["title"]: row
-        for row in fetch_dicts(cursor, "SELECT title, max_score, weight FROM assessments WHERE class_id = %s ORDER BY date_given, title", (class_id,))
-    }
+    assessments, categories = read_counted(cursor, class_id)
     students = {}
     for row in fetch_dicts(
         cursor,
@@ -78,7 +87,7 @@ def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict
             needs_review.append(row["title"])
 
     return {
-        student: StudentScores(scores, needs_review, compute_grade(scores, assessments, scale))
+        student: StudentScores(scores, needs_review, compute_grade(scores, assessments, scale, categories))
         for student, (scores, needs_review) in students.items()
     }
 
@@ -93,7 +102,7 @@ def find_high_scores(cursor, class_id: int) -> list[dict]:
         cursor,
         "SELECT st.student_number, a.title, s.score, a.max_score, "
         "ARRAY(SELECT lo.number FROM assessment_learning_outcomes l JOIN learning_outcomes lo ON lo.id = l.learning_outcome_id "
-        "WHERE l.assessment_id = a.id ORDER BY 1) AS learning_outcomes "
+        "WHERE l.assessment_id = a.id AND a.is_counted ORDER BY 1) AS learning_outcomes "
         "FROM assessments a JOIN scores s ON s.assessment_id = a.id JOIN enrollments e ON e.id = s.enrollment_id "
         "JOIN students st ON st.id = e.student_id "
         "WHERE a.class_id = %s AND s.score > a.max_score ORDER BY a.date_given, a.title, st.student_number",
@@ -103,11 +112,12 @@ def find_high_scores(cursor, class_id: int) -> list[dict]:
 
 def describe(result: StudentScores) -> dict:
     """The grade as it is sent to the browser. Percentages are text, so 80.00 keeps its zeros."""
-    percentage, final_grade, missing = result.grade
+    percentage, final_grade, missing, _ = result.grade
     return {
         "percentage": None if percentage is None else str(percentage),
         "final_grade": None if final_grade is None else str(final_grade),
         "missing": list(missing),
+        "is_incomplete": result.grade.is_incomplete,
         "needs_review": result.needs_review,
     }
 

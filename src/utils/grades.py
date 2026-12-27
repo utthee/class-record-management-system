@@ -1,9 +1,12 @@
 """
 The grade rules. This is the only place that computes a percentage or final grade.
 
-- Missing scores (None) are left out, and the grade is marked incomplete. The
-  rest is scaled up to the total weight of all assessments.
+- A class has categories with a weight, and every assessment is in one of them. The result of a
+  category comes from its scored assessments, by points or equally.
+- Missing scores (None) are left out, and the grade is marked incomplete. So is a category without
+  any score. The rest is scaled up to the total weight of all categories.
 - Weights are added as they are, even when they do not total 100%.
+- An assessment that is not counted never gets here, see read_counted in class_grades.py.
 - The percentage is rounded half up to two decimals before finding the final grade.
 
 Fractions keep every step exact, so a true 62 can never become 61.999.
@@ -18,11 +21,20 @@ from typing import Mapping, NamedTuple, Sequence
 PASSING_GRADES = tuple(Decimal(grade) for grade in ("1.00", "1.25", "1.50", "1.75", "2.00", "2.25", "2.50", "2.75", "3.00"))
 FAILING_GRADE = Decimal("5.00")
 
+# How the assessments of a category count
+BY_POINTS = "points"  # all points earned, divided by all points possible
+EQUALLY = "equal"  # the average of the percentages
+
 
 class Grade(NamedTuple):
     percentage: Decimal | None
     final_grade: Decimal | None
     missing: tuple[str, ...]  # titles of the assessments without a score
+    waiting: tuple[str, ...]  # names of the categories without any assessment that counts
+
+    @property
+    def is_incomplete(self) -> bool:
+        return bool(self.missing or self.waiting)
 
 
 def _exact(number) -> Fraction:
@@ -30,15 +42,29 @@ def _exact(number) -> Fraction:
     return Fraction(str(number))
 
 
-def exact_percentage(scores: Mapping, assessments: Mapping) -> Fraction | None:
+def _in_category(assessments: Mapping, category_id) -> dict:
+    return {title: item for title, item in assessments.items() if item["category_id"] == category_id}
+
+
+def _find_result(scores: Mapping, assessments: Mapping, counting: str) -> Fraction | None:
+    """The result of one student in one category, where 1 is 100%. None if nothing in it is scored."""
+    scored = [(_exact(scores[title]), _exact(item["max_score"])) for title, item in assessments.items() if scores.get(title) is not None]
+    if not scored:
+        return None
+    if counting == EQUALLY:
+        return sum(score / highest for score, highest in scored) / len(scored)
+    return sum(score for score, _ in scored) / sum(highest for _, highest in scored)
+
+
+def exact_percentage(scores: Mapping, assessments: Mapping, categories: Mapping) -> Fraction | None:
     """The percentage before rounding, or None if nothing is scored yet."""
     earned = scored_weight = total_weight = Fraction(0)
-    for title, assessment in assessments.items():
-        weight = _exact(assessment["weight"])
+    for key, category in categories.items():
+        weight = _exact(category["weight"])
         total_weight += weight
-        score = scores.get(title)
-        if score is not None:
-            earned += _exact(score) / _exact(assessment["max_score"]) * 100 * weight
+        result = _find_result(scores, _in_category(assessments, key), category["counting"])
+        if result is not None:
+            earned += result * 100 * weight
             scored_weight += weight
 
     if scored_weight == 0:
@@ -75,14 +101,26 @@ def average_result(scores: Mapping, assessments: Mapping) -> Decimal | None:
     return round_half_up(sum(results) / len(results)) if results else None
 
 
-def compute_grade(scores: Mapping, assessments: Mapping, scale: Sequence[Decimal]) -> Grade:
+def find_shares(assessments: Mapping, categories: Mapping) -> dict[str, Fraction]:
+    """How much of the final grade each assessment is, where 1 is 100%, once everything is scored."""
+    shares = {}
+    for key, category in categories.items():
+        items = _in_category(assessments, key)
+        sizes = {title: Fraction(1) if category["counting"] == EQUALLY else _exact(item["max_score"]) for title, item in items.items()}
+        shares |= {title: _exact(category["weight"]) * size / sum(sizes.values()) for title, size in sizes.items()}
+    return shares
+
+
+def compute_grade(scores: Mapping, assessments: Mapping, scale: Sequence[Decimal], categories: Mapping) -> Grade:
     """
-    Compute the grade of one student. `scores` has a score or None per title,
-    `assessments` has a max_score and weight per title, and `scale` is the one of the class.
+    Compute the grade of one student. `scores` has a score or None per title, `assessments` has a max_score
+    and category_id per title, `scale` is the one of the class, and `categories` has a name, weight and
+    counting per ID.
     """
     missing = tuple(title for title in assessments if scores.get(title) is None)
-    exact = exact_percentage(scores, assessments)
+    waiting = tuple(category["name"] for key, category in categories.items() if not _in_category(assessments, key))
+    exact = exact_percentage(scores, assessments, categories)
     if exact is None:
-        return Grade(None, None, missing)
+        return Grade(None, None, missing, waiting)
     percentage = round_half_up(exact)
-    return Grade(percentage, find_final_grade(percentage, scale), missing)
+    return Grade(percentage, find_final_grade(percentage, scale), missing, waiting)

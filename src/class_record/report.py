@@ -12,15 +12,18 @@ import click
 
 from config import DATABASE
 from ..database import db_cursor
-from ..utils.class_grades import all_classes, fetch_dicts, find_high_scores, read_grades
-from ..utils.grades import compute_grade, exact_percentage, find_final_grade
+from ..utils.class_grades import all_classes, fetch_dicts, find_high_scores, read_counted, read_grades
+from ..utils.grades import compute_grade, exact_percentage, find_final_grade, find_shares
 from ..utils.maintainer import maintainer_command
 
 _CENT = Decimal("0.01")
 
 
 def old_percentage(scores, assessments) -> float:
-    """The original formula from the browser, with its tiny calculation errors."""
+    """
+    The original formula from the browser, with its tiny calculation errors. `weight` is the share of an
+    assessment in the final grade.
+    """
     # Browsers add whole-number titles first, then the rest in alphabetical order
     numbers = sorted((title for title in assessments if title.isdecimal() and str(int(title)) == title), key=int)
     others = sorted(title for title in assessments if title not in numbers)
@@ -42,9 +45,9 @@ def _plain(value) -> str:
     return f"{float(value):.6f}".rstrip("0").rstrip(".")
 
 
-def explain(scores, assessments, scale) -> list[str]:
+def explain(scores, assessments, scale, categories) -> list[str]:
     """Say why the grade is different. An empty list means that nothing changed."""
-    grade = compute_grade(scores, assessments, scale)
+    grade = compute_grade(scores, assessments, scale, categories)
     reasons = []
     if grade.missing:
         titles = ", ".join(grade.missing)
@@ -55,8 +58,8 @@ def explain(scores, assessments, scale) -> list[str]:
 
     # What is left with missing scores counted as 0 comes from rounding
     filled = {title: scores.get(title) or 0 for title in assessments}
-    before, new = old_grade(filled, assessments, scale), compute_grade(filled, assessments, scale)
-    exact = exact_percentage(filled, assessments)
+    before, new = old_grade(filled, assessments, scale), compute_grade(filled, assessments, scale, categories)
+    exact = exact_percentage(filled, assessments, categories)
     if exact is not None and before[0] != str(new.percentage):
         reasons.append(f"The exact result is {_plain(exact)}, and half now always rounds up: {before[0]} becomes {new.percentage}.")
     if exact is not None and before[1] != str(new.final_grade):
@@ -98,9 +101,9 @@ def grade_report(csv_path):
 
         for row in all_classes(cursor):
             name = _class_name(row)
-            assessments = {
-                item["title"]: item for item in fetch_dicts(cursor, "SELECT title, max_score, weight FROM assessments WHERE class_id = %s", (row["id"],))
-            }
+            assessments, categories = read_counted(cursor, row["id"])
+            for title, share in find_shares(assessments, categories).items():
+                assessments[title]["weight"] = share
             students = fetch_dicts(
                 cursor,
                 "SELECT st.id, student_number, last_name, first_name FROM students st JOIN enrollments e ON e.student_id = st.id "
@@ -115,22 +118,22 @@ def grade_report(csv_path):
                 result = grades[student["id"]]
                 who = (student["student_number"], student["last_name"], student["first_name"])
                 before = old_grade(result.scores, assessments, scale)
-                percentage, final_grade, missing = result.grade
-                reasons = explain(result.scores, assessments, scale) if assessments else []
+                percentage, final_grade, *_ = result.grade
+                reasons = explain(result.scores, assessments, scale, categories) if assessments else []
                 old_zeros += len(result.needs_review)
                 too_high += sum(
-                    score is not None and score > assessments[title]["max_score"] for title, score in result.scores.items()
+                    score is not None and score > assessments[title]["max_score"] for title, score in result.scores.items() if title in assessments
                 )
                 if reasons:
                     lines.append(
                         f"  {who[0]} {who[2]} {who[1]}: {_show(*before)} -> {_show(percentage, final_grade)}"
-                        f"{', Incomplete' if missing else ''}"
+                        f"{', Incomplete' if result.grade.is_incomplete else ''}"
                     )
                     lines += [f"      {reason}" for reason in reasons]
                     changed_total += 1
                 rows.append((
                     row["academic_year"], row["semester"], row["course_code"], row["section_code"], *who,
-                    *(before if assessments else ("", "")), percentage, final_grade, "yes" if missing else "no",
+                    *(before if assessments else ("", "")), percentage, final_grade, "yes" if result.grade.is_incomplete else "no",
                     "yes" if reasons else "no", " ".join(reasons), len(result.needs_review)
                 ))
 
@@ -139,7 +142,7 @@ def grade_report(csv_path):
             for line in lines:
                 click.echo(line)
 
-            weight = round(sum(a["weight"] for a in assessments.values()) * 100, 2)
+            weight = round(sum(category["weight"] for category in categories.values()) * 100, 2)
             if assessments and weight != 100:
                 notes.append(f"{name}: weights add up to {float(weight):g}%.")
             if old_zeros:

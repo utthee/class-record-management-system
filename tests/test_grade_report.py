@@ -7,7 +7,7 @@ from src.class_record import report
 from src.class_record.report import explain, old_grade
 from src.database import FetchMode, execute_query
 from src.utils.grades import compute_grade
-from tests.conftest import CS101, SCALE, assessment, url
+from tests.conftest import CS101, SCALE, assessment, one_each, url
 
 
 def setup(quiz, final):
@@ -46,9 +46,10 @@ def test_every_difference_is_explained():
             title: None if random.random() < 0.05 else random.randint(0, a["max_score"] * 4) / 4
             for title, a in assessments.items()
         }
-        new = compute_grade(scores, assessments, SCALE)
+        items, categories = one_each(assessments)
+        new = compute_grade(scores, items, SCALE, categories)
         is_different = old_grade(scores, assessments, SCALE) != (str(new.percentage), str(new.final_grade)) or bool(new.missing)
-        assert bool(explain(scores, assessments, SCALE)) == is_different, (scores, assessments)
+        assert bool(explain(scores, items, SCALE, categories)) == is_different, (scores, assessments)
         explained += is_different
     assert explained > 1000
 
