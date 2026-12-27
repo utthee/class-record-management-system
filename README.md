@@ -16,7 +16,8 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 
 ## Main features
 
-* **Classes.** Create, edit and duplicate classes. A deleted class can be restored with everything in it.
+* **Classes.** Create, edit and duplicate classes. Choose a course from the list, or add a new one. A deleted class can be
+  restored with everything in it.
 * **Students.** Add students by ID or import a CSV file. Students who are not in the system yet are created on the way.
 * **Classwork.** Add exams, quizzes, projects and other assessments, each with a highest score and a weight.
 * **Grades.** Type scores in a grid like a spreadsheet, with paste, fill and undo. Every score is saved right away.
@@ -24,8 +25,10 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 * **Reports.** Print a report of grades, or email students their own grade. Both show the grading scale.
 * **Learning outcomes.** See how many students reached each learning outcome (LO) of a class.
 * **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
-* **Admin area.** Approve teachers, manage programs, students, school years and the school grading scale, and read the
-  change log.
+* **General education.** GE courses have their own outcomes, for the students of every program.
+* **Courses.** Each course has a department, its programs, and learning outcomes that new classes start with.
+* **Admin area.** Approve teachers, manage courses, programs, departments, students, school years and the school grading
+  scale, and read the change log.
 
 It works on computers, tablets and phones, and with a keyboard.
 
@@ -37,14 +40,17 @@ People sign in with their school Google account (`@g.msuiit.edu.ph`). Someone ne
 | --- | --- | --- |
 | Manage their own classes, students, scores and grades | Yes | Yes |
 | Create students who are not in the system yet, for their own classes | Yes | Yes |
-| Link the LOs of their own classes to POs | Yes | Yes |
+| Add a course that is not in the list yet | Yes | Yes |
+| Link the LOs of their own classes to POs or GE outcomes | Yes | Yes |
 | Change the grading scale of their own classes, if admins allow it | Yes | Yes |
 | Approve, decline, deactivate and add teachers, and change roles | No | Yes |
 | Correct students who are in the classes of several teachers | No | Yes |
 | Review students that teachers added, merge duplicates and import the official student list | No | Yes |
 | Add and remove school years | No | Yes |
 | Change the school default scale, and turn custom scales on or off | No | Yes |
-| Manage programs and their POs, and see totals per program | No | Yes |
+| Correct courses, link them to programs, and set their default LOs | No | Yes |
+| Manage colleges and departments | No | Yes |
+| Manage programs, their POs and the GE outcomes, and see totals per program | No | Yes |
 | Read the change log | No | Yes |
 | Open the classes, scores or grades of another teacher | No | No, only totals per program |
 
@@ -87,6 +93,17 @@ only show who reached an LO. They never change a score, percentage or final grad
 **Program outcomes.** A student's result for a PO is the average of the linked LOs that have a result. A student reaches a
 PO with 60%, and only counts for the POs of their own program. Admins see totals only, and groups of fewer than 5 students
 are hidden.
+
+**General education.** GE outcomes work like POs, but they belong to no program. Every student of a GE course counts for them,
+and admins can look at the students of one program.
+
+**Which outcomes a class shows.** A class of a GE course shows the GE outcomes. Any other class shows the POs of the programs
+that its course is linked to. An admin makes these links in Admin, Courses. The app suggests programs, but never links one by
+itself. A course without a program is marked "Needs setup", and its classes and grades keep working. A GE course can also be
+linked to a program, if it supports the POs of that program.
+
+**Default LOs.** An admin can give a course default LOs with links to outcomes. A new class starts with a copy. The teacher
+can change it, and a later change to the course never changes an existing class.
 
 ## Install and run
 
@@ -211,6 +228,9 @@ To try it out, create a class for a school year from the sample data, then add t
 shows every change before it is saved. Teachers can also add single students, or a CSV file, in People. Those students
 wait under "Needs review" in Admin, but can already be graded.
 
+**Courses and departments.** Teachers add missing courses while they create a class. An admin checks them under "Needs
+attention" in Admin, Courses. Colleges and departments are in Admin, Settings.
+
 **School years.** An admin adds the next one in Admin, Settings. The app fills it in and reminds admins when the current
 one is missing. A year that any class uses, even a deleted one, can't be removed.
 
@@ -318,20 +338,25 @@ psql -h localhost -U postgres -d mcs -f database/checks/status.sql
 Run the files in `database/migrations` that are missing, one by one and in order, for example:
 
 ```bash
-psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/019_class_rules.sql
+psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/028_remove_replaced_tables.sql
 ```
 
-The last three make the database refuse impossible data. If yours already has some, that file stops and changes nothing. This
-lists what to fix, and the other files can still be run:
+Files 017 to 019 make the database refuse impossible data. If yours already has some, that file stops and changes nothing.
+This lists what to fix. If only 018 stops, continue with 019 and 020, because 020 corrects the students:
 
 ```bash
 psql -h localhost -U postgres -d mcs -f database/checks/problems.sql
 ```
 
+Files 021 to 028 move everything into the current tables, and belong together. The last one compares every row before it
+removes the old tables. What an admin has to check afterwards, such as a course with two names, is under "Needs attention" in
+Admin, Courses.
+
 Then build the screens again, see step 3. Each one after 001 can be undone with the file of the same name in
 `database/rollbacks`, the newest first. A database made from `schema.sql` already has all of them.
 
-After you write a new migration, change `schema.sql` too. `tests/test_schema.py` checks that both give exactly the same tables.
+After you write a new migration, change `schema.sql` and the diagram in `docs/database.md` too. `tests/test_schema.py` checks
+both.
 
 ### Where the rules are
 
@@ -341,18 +366,24 @@ After you write a new migration, change `schema.sql` too. `tests/test_schema.py`
 * **Program outcomes:** `src/utils/program_outcomes.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives each PO
   its code. Codes only change when an admin edits them, and deleted ones are not reused.
 * **Targets of learning outcomes:** `src/utils/targets.py`. An empty target uses the one of the class.
-* **Access:** every route has `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused.
-* **Deleted classes:** only marked in `section.deleted_at`. New queries on `section` need `deleted_at IS NULL`.
-  `get_owned_section` and `lock_section` already check it. Students of a deleted class still count as shared.
+* **Outcomes of a class:** `src/classes/outcomes.py` decides which ones are shown. GE outcomes are in the same table as POs,
+  without a program.
+* **Access:** every route has `@for_everyone`, `@for_teachers` or `@for_admins`. A route without one is refused. For every
+  address with a `class_id`, `src/utils/access.py` first checks that it is a class of this teacher. An ID in the rest of the
+  address or in the data must be looked up together with that `class_id`. `tests/test_other_teachers.py` tries every route.
+* **Deleted classes:** only marked in `classes.deleted_at`. New queries on `classes` need `deleted_at IS NULL`. The check in
+  `src/utils/access.py` and `lock_class` already do it. Students of a deleted class still count as shared.
 * **New students:** `src/student/new_students.py` has the checks for IDs, emails, programs and possible duplicates. A
   teacher only ever sees the name and ID of a student who is not in their class. Reviewing, importing the official list
   and merging are in `src/admin/students.py`.
-* **Tables:** scores and weights are exact decimals, so never convert them to `float` to compute. Rows that a migration
-  removed are kept in the `removed_data` table. The app does not use it.
+* **Tables:** [docs/database.md](docs/database.md) has a diagram of every table and says what can be deleted. Scores and
+  weights are exact decimals, so never convert them to `float` to compute. Rows that a migration removed or corrected are
+  kept in the `removed_data` table. The app does not use it.
 * **Change log:** admin actions, changed grading scales, created or corrected students, and deleted or restored classes, are
   in the `change_log` table. Nobody can edit it.
 
-To try POs with sample data, run `database/sample_program_outcomes.sql` on a database that is not named `mcs`.
+To try POs and GE outcomes with sample data, run `database/sample_program_outcomes.sql` on a database that is not named
+`mcs`.
 
 ### Commands
 
@@ -378,4 +409,4 @@ Made by Group 9 for CSC181:
 Design and diagrams:
 
 * Initial Design Link - [Figma](https://www.figma.com/design/WDhl0eEPd8RUWWzEwg2LP1/WEBAPP?node-id=0-1&t=dEA2kCbQilpG3vVg-1)
-* ERD Links, from the start of the project. The current tables are in `database/schema.sql` - [Lucidchart](https://lucid.app/lucidchart/72331971-adcc-440c-83fa-7f3552e6fd61/edit?viewport_loc=985%2C892%2C2558%2C1226%2C0_0&invitationId=inv_16319316-f61b-4081-aa98-3f6e5a192d19), [Mermaid](https://www.mermaidchart.com/d/b8d652ff-2b7f-4553-89fb-6793d4b8f612)
+* Database diagram - [docs/database.md](docs/database.md)
