@@ -54,8 +54,7 @@ export default function AdminLayout() {
           ))}
         </ul>
       </nav>
-      {/* Students has a top row with buttons, which stays at the edges */}
-      <TabPage isWide={pathname === "/admin/students"}><Outlet /></TabPage>
+      <TabPage><Outlet /></TabPage>
     </div>
   );
 }

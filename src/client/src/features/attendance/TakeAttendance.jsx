@@ -6,6 +6,7 @@ import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { EmptyState } from "../../components/ui/States";
+import { Centered } from "../../components/ui/TabPage";
 import { cn } from "../../lib/cn";
 import { count } from "../../lib/count";
 import { matchesStudent } from "../../lib/students";
@@ -57,16 +58,16 @@ export default function TakeAttendance({ book, sessions, session, students, limi
   };
 
   return (
-    <div className="mx-auto max-w-[59rem]">
+    <Centered>
       <div className="flex items-center sm:gap-1">
-        <IconButton icon={ChevronLeft} label="Class day before" aria-disabled={at === 0} className="sm:-ml-2 aria-disabled:opacity-40" onClick={() => at > 0 && onSession(sessions[at - 1].id)} />
         <Select
           aria-label="Class day"
-          className="h-11 min-w-0 flex-1 rounded-full border-line-strong font-semibold max-sm:order-first sm:max-w-sm"
+          className="h-11 min-w-0 flex-1 rounded-full border-line-strong font-semibold sm:max-w-sm"
           value={String(session.id)}
           onChange={(value) => onSession(Number(value))}
           options={[...sessions].reverse().map((item) => ({ value: String(item.id), label: sessionName(item) }))}
         />
+        <IconButton icon={ChevronLeft} label="Class day before" aria-disabled={at === 0} className="aria-disabled:opacity-40" onClick={() => at > 0 && onSession(sessions[at - 1].id)} />
         <IconButton icon={ChevronRight} label="Next class day" aria-disabled={at === sessions.length - 1} className="aria-disabled:opacity-40" onClick={() => at < sessions.length - 1 && onSession(sessions[at + 1].id)} />
         <Menu
           trigger={<IconButton icon={EllipsisVertical} label="Options for this class day" className="-mr-2" />}
@@ -80,7 +81,7 @@ export default function TakeAttendance({ book, sessions, session, students, limi
       </div>
 
       {/* Below the header on phones, and below the tabs */}
-      <div className="sticky top-30 z-10 -mx-(--edge) mt-4 flex items-center justify-between gap-4 border-b border-line bg-sheet px-(--edge) py-2 sm:-mx-10 sm:px-10 lg:top-14">
+      <div className="sticky top-30 z-10 -mx-(--edge) mt-4 flex items-center justify-between gap-4 border-b border-line bg-sheet px-(--edge) py-2 lg:top-14">
         <DayTotals book={book} session={session} students={students} />
         <div className="shrink-0"><SaveStatus book={book} noun="mark" isShort /></div>
       </div>
@@ -98,6 +99,6 @@ export default function TakeAttendance({ book, sessions, session, students, limi
           onClose={() => setNoteFor(null)}
         />
       )}
-    </div>
+    </Centered>
   );
 }
