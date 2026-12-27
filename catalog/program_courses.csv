@@ -1,0 +1,546 @@
+﻿program,program_name,course,type,curriculum_year,track,term,source
+BSCS,Bachelor of Science in Computer Science,CCC100,major,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CCC101,major,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,MAT051,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC105,ge,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,FIL101,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,PED001,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,NST001,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CCC102,major,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,MAT061,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,MAT101,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC103,ge,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,FIL102,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,PED002,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,NST002,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CCC121,major,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,STT101,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC130,major,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC142,major,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC106,ge,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,HIS003,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,PED003,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CCC151,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC112,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC124,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC186,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC102,ge,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC109,ge,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,PED004,service,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CCC181,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC145,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC155,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC171,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC181,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,FPE101,ge,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC113,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC133,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC161,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC175,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC194,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC101,ge,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC104,ge,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC197,major,2018,,"Year 3, summer",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC193,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC198,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC107,ge,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC109,major,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC199,major,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,GEC108,ge,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC153,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC157,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC172,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC173,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC183,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC184,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC185,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSCS,Bachelor of Science in Computer Science,CSC188,elective,2018,,Elective,https://drive.google.com/file/d/1wv0COVkT-tDjNc0Ika481vGVzK-kY0Nb/view
+BSIT,Bachelor of Science in Information Technology,GEC101,ge,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC102,ge,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,MAT104,service,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC104,ge,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,CCC100,major,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,CCC101,major,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,PED001,service,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,NST001,service,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC103,ge,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC105,ge,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC106,ge,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,FPE101,ge,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,MAT051,service,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,CCC102,major,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,PED002,service,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,NST002,service,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC107,ge,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC108,ge,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,MAT061,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,CCC121,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE131,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,PED003,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,GEC109,ge,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE112,major,,Network track,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE114,major,,Database track,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,STT071,service,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,STT071.1,service,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE125,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE132,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,CCC151,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,PED004,service,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,HIS003,service,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,FIL101,service,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE133,major,,Network track,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE152,major,,Database track,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ISY108,service,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,CCC181,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE191,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE198,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,FIL102,service,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE153,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE182,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE193,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE192,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE199,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ENT101,service,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE183,major,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE184,major,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE185,major,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITE197,major,,,"Year 4, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD100,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD101,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD102,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD103,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD104,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD105,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD106,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD107,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD108,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD109,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD110,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD111,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD112,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD113,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD114,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITD115,elective,,,"Elective, database systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN100,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN101,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN102,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN103,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN104,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN105,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN106,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN107,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN108,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN109,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN110,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN111,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN112,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN113,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+BSIT,Bachelor of Science in Information Technology,ITN114,elective,,,"Elective, network systems track",https://ccs.msuiit.edu.ph/programs/information-technology/it-plan-of-study
+,Bachelor of Science in Information Systems,CCC100,major,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,CCC101,major,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC101,ge,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC104,ge,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY101,major,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY102,major,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,PED001,service,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,NST001,service,,,"Year 1, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,CCC102,major,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,FPE101,ge,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY103,major,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY104,major,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY105,major,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,MAT051,service,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,PED002,service,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,NST002,service,,,"Year 1, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,CCC121,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC102,ge,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY106,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY108,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY113,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,STT071,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,STT071.1,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,PED003,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,CCC151,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC103,ge,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY107,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY109,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY111,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY112,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,PED004,service,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,CCC181,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC106,ge,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC107,ge,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY115,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY116,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY191,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY198,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY114,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY117,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC105,ge,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,FIL101,service,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY192,major,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY199,major,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC108,ge,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,HIS003,service,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,FIL102,service,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,GEC109,ge,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY197,major,,,"Year 4, 2nd semester",https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY120,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY121,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY122,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY123,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY124,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY125,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY126,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY127,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY128,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY129,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY130,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY131,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,ISY132,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+,Bachelor of Science in Information Systems,EMC205,elective,,,Elective,https://ccs.msuiit.edu.ph/programs/information-systems/is-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,CCC100,major,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,CCC101,major,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,CCC102,major,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,GEC101,ge,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,GEC102,ge,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,MAT061,service,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,MAT103,service,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,BCA143,major,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,BCA144,major,,,Term not shown,https://www.msuiit.edu.ph/academics/colleges/ccs/programs/com-apps/bsca-prospectus.pdf
+BSCA,Bachelor of Science in Computer Applications,FIL101,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,MAT071,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA131,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA132,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA133,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,CCC121,major,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,PED003,service,,,"Year 2, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,FPE101,ge,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA141,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,CCC151,major,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,PED004,service,,,"Year 2, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,FIL102,service,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,GEC106,ge,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA151,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA152,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA153,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,CCC181,major,,,"Year 3, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,GEC103,ge,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,GEC107,ge,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,GEC109,ge,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA161,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,HIS003,service,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA198,major,,,"Year 3, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,GEC108,ge,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,GEC105,ge,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA172,major,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BC199,major,,,"Year 4, 1st semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA197,major,,,"Year 4, 2nd semester",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA180,elective,,,"Elective, embedded system track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BC181,elective,,,"Elective, embedded system track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA182,elective,,,"Elective, embedded system track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA183,elective,,,"Elective, embedded system track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA188,elective,,,"Elective, Internet of Things track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BC189,elective,,,"Elective, Internet of Things track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA190,elective,,,"Elective, Internet of Things track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BSCA,Bachelor of Science in Computer Applications,BCA191,elective,,,"Elective, Internet of Things track",https://ccs.msuiit.edu.ph/programs/computer-applications/ca-plan-of-study
+BA HISTORY,Bachelor of Arts in History,GEC101,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC105,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC104,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC102,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,FIL101,service,,,"Year 1, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,PED001,service,,,"Year 1, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,NST001,service,,,"Year 1, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC103,ge,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC109,ge,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HIS003,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,FIL102,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC106,ge,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,PED002,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,NST002,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST050,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST060,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST030,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,FIL103,service,,,"Year 2, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC107,ge,,,"Year 2, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,PED003,service,,,"Year 2, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,SPA101,service,,,"Year 2, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,GEC108,ge,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST040,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST070,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST080,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,FPE101,ge,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,SPA102,service,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,PED004,service,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST100,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST101,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST102,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST104,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST105,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST106,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,SPA103,service,,,"Year 3, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST103,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST107,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST121,major,,"Public History track, Philippine-Asian History track","Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST140,major,,Public History track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST141,major,,Public History track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,CPE100,service,,Education track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,CPE101,service,,Education track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,CPE102,service,,Education track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST134,major,,International track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST130,major,,International track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST133,major,,International track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST120,major,,Philippine-Asian History track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST123,major,,Philippine-Asian History track,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST198,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,SPA104,service,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST142,major,,Public History track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST143,major,,Public History track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,CPE103,service,,Education track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,CPE104,service,,Education track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST132,major,,International track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST131,major,,International track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST124,major,,Philippine-Asian History track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST125,major,,Philippine-Asian History track,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST196,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST199,major,,,"Year 4, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST144,major,,Public History track,"Year 4, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BA HISTORY,Bachelor of Arts in History,HST122,major,,"International track, Philippine-Asian History track","Year 4, 2nd semester",https://drive.google.com/file/d/1nJRAhw5PqsJzoB-YHqBhhnf499ubtNQh/view
+BSEE,Bachelor of Science in Electrical Engineering,MAT060,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,CHM012,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,CHM012.1,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS150.2,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC104,ge,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC101,ge,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC105,ge,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,NST001,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,PED001,service,2018,,"Year 1, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,MAT070,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,PHY052,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,PHY052.1,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE100,major,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC102,ge,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC109,ge,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,FIL103,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,NST002,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,PED002,service,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,FPE101,ge,2018,,"Year 1, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS181,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE130,major,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE130.1,major,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS161,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC106,ge,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC107,ge,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,MEC121,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS185,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,PED003,service,2018,,"Year 2, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE101,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS162,service,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS164,service,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE132,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE132.1,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE134,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE134.1,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE136,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE192,major,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,PED004,service,2018,,"Year 2, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE102,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS167,service,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE180,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE180.1,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS191,service,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE176,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE176.1,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE186,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE193,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE146,major,2018,,"Year 3, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS190,service,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE184,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE184.1,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE144,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE144.1,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE148,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE148.1,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,HIS003,service,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,FIL101,service,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE160,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE160.1,major,2018,,"Year 3, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE197,major,2018,,"Year 3, summer",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS165,service,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE150,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE150.1,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE152,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE152.1,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE154,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE198,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE103,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE178,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE178.1,major,2018,,"Year 4, 1st semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC103,ge,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,GEC108,ge,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE158,major,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE158.2,major,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE199,major,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE196,major,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS193,service,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,ENS195,service,2018,,"Year 4, 2nd semester",https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE127,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE128,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE129,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE155,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE156,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE157,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE151,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE153,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE159,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE105,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE107,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE108,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE110,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE112,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE109,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE111,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE113,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE163,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE164,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE165,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE115,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE117,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BSEE,Bachelor of Science in Electrical Engineering,EEE119,elective,2018,,Elective,https://drive.google.com/file/d/1yK2INWCLNnIQcK7rEVxwj8vqzC6q6xgh/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC101,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC103,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC104,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,MAT039,service,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,FIL101,service,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,FPE101,ge,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET111.1,major,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET113,major,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,PED001,service,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,NST001,service,,,"Year 1, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC105,ge,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC109,ge,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,HIS003,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,MAT040,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET117,major,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET110,major,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET120,major,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET120.1,major,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET121,major,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET121.1,major,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,PED002,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,NST002,service,,,"Year 1, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET112,major,,,"Year 1, summer",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC102,ge,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,CHM018,service,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,CHM018.1,service,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET120,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET130,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET130.1,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET131,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET131.1,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET132,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET132.1,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET133,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET133.1,major,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,PED003,service,,,"Year 2, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC106,ge,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,PHY051,service,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,PHY051.1,service,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,ENS191,service,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET140,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET140.1,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET141,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET141.1,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET142,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET142.1,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET143,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET143.1,major,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,PED004,service,,,"Year 2, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC107,ge,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,FIL103,service,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,ENS192,service,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET119,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET150,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET150.1,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET151,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET151.1,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET152,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET152.1,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET153,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET153.1,major,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BMT110,service,,,"Year 3, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BMT130,service,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EEE192,service,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,GEC108,ge,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET118.1,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET198,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET160,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET160.1,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET161,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET161.1,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET162,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET116,major,,,"Year 3, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,ENS193,service,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,BET195,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET199,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET170,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET170.1,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET171,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET171.1,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET172,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET172.1,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET173,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET174,major,,,"Year 4, 1st semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BET-EET,Bachelor of Engineering Technology major in Electrical Engineering Technology,EET197,major,,,"Year 4, 2nd semester",https://drive.google.com/file/d/1jCd2jYELK4S5-VZvDdN8xq2zvQxt5Mzc/view
+BS PHYSICS,Bachelor of Science in Physics,GEC103,ge,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC105,ge,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,HIS003,service,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,MAT051,service,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY071,major,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY071.1,major,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PED001,service,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,NST001,service,,,"Year 1, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC101,ge,,,"Year 1, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC102,ge,,,"Year 1, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,MAT061,service,,,"Year 1, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY081,major,,,"Year 1, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY081.1,major,,,"Year 1, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PED002,service,,,"Year 1, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,NST002,service,,,"Year 1, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC106,ge,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,MAT071,service,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY091,major,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY091.1,major,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY121,major,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,MAT151,service,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,ENS181,service,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PED003,service,,,"Year 2, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,FPE101,ge,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC109,ge,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY122,major,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY123,major,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY133,major,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY133.1,major,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY151,major,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PED004,service,,,"Year 2, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,FIL101,service,,,"Year 3, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY124,major,,,"Year 3, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY131,major,,,"Year 3, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY141,major,,,"Year 3, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY161,major,,,"Year 3, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY161.2,major,,,"Year 3, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC104,ge,,,"Year 3, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY157,major,,,"Year 3, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY132,major,,,"Year 3, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY142,major,,,"Year 3, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY153,major,,,"Year 3, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY184,major,,,"Year 3, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY197,major,,,"Year 3, summer",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC108,ge,,,"Year 4, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY158,major,,,"Year 4, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY143,major,,,"Year 4, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY183,major,,,"Year 4, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY198,major,,,"Year 4, 1st semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,GEC107,ge,,,"Year 4, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,FIL102,service,,,"Year 4, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
+BS PHYSICS,Bachelor of Science in Physics,PHY199,major,,,"Year 4, 2nd semester",https://physics.msuiit.edu.ph/programs/undergraduate-programs
