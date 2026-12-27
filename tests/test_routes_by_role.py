@@ -73,6 +73,8 @@ ADMIN_ROUTES = [
     ("PUT", f"{OUTCOME}/status", {"is_active": False}),
     ("DELETE", OUTCOME, None),
     ("GET", f"{A}/courses", None),
+    ("POST", f"{A}/courses/merge/preview", {"duplicate_id": 4, "correct_id": 1}),
+    ("POST", f"{A}/courses/merge", {"duplicate_id": 4, "correct_id": 1}),
     ("POST", f"{A}/courses", COURSE_FORM),
     ("GET", COURSE, None),
     ("PUT", COURSE, COURSE_FORM),
@@ -141,7 +143,7 @@ def call(client, method, route, body):
     address = route
     for name, number in {**IDS, **OTHER_IDS.get((method, route), {})}.items():
         address = address.replace(f"<int:{name}>", str(number))
-    if route in (f"{A}/students/import", f"{A}/students/merge"):
+    if route in (f"{A}/students/import", f"{A}/students/merge", f"{A}/courses/merge"):
         # Only what the preview showed can be confirmed
         body = {**body, "token": client.post(f"{address}/preview", json=body).json.get("token")}
     if method == "GET":
