@@ -59,7 +59,7 @@ export default function App() {
   }, [navigate]);
 
   if (session.status === "out") return <Navigate to="/login" replace state={{ notice: session.notice }} />;
-  if (session.status === "error") return <main><ErrorState message={session.message} onRetry={check} /></main>;
+  if (session.status === "error") return <main><ErrorState as="h1" message={session.message} onRetry={check} /></main>;
   if (session.status === "checking") {
     return (
       <div className="grid min-h-dvh place-items-center">

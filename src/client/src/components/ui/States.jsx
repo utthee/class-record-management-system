@@ -15,10 +15,12 @@ export function EmptyState({ icon: Icon, title, text, action, className, as: Hea
   );
 }
 
-export function ErrorState({ message, onRetry }) {
+/** With as="h1" if it is all that a page shows. */
+export function ErrorState({ message, onRetry, as }) {
   return (
     <div role="alert">
       <EmptyState
+        as={as}
         icon={CloudOff}
         title="This page could not load"
         text={message}

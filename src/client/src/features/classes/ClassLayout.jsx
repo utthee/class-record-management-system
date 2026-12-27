@@ -33,7 +33,7 @@ export default function ClassLayout() {
   }, [details]);
 
   if (id === null) return <NotFoundPage />;
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (error) return <ErrorState as="h1" message={error.message} onRetry={reload} />;
 
   const cover = listed?.cover ?? PLAIN_COVER;
   return (

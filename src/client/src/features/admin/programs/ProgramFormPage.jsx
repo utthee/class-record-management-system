@@ -75,7 +75,7 @@ function ProgramForm({ id, code = "" }) {
 /** Set up a program that students already use. */
 function SetupForm({ programId }) {
   const { data, error, isLoading, reload } = useApi(`admin/programs/${programId}/setup`, async () => findProgram((await api.get("/api/admin/programs")).programs, programId) ?? "missing");
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (error) return <ErrorState as="h1" message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="mt-10 space-y-4"><Skeleton count={4} className="h-16" label="Loading the program" /></div>;
   // Someone else may have finished it, or the page was opened from the history
   if (data === "missing") return <Navigate to="/admin/programs" replace />;

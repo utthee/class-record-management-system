@@ -61,6 +61,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Messages slide in without fading, because half-visible text is hard to read */
+[data-sonner-toast] {
+  transition-property: transform, height, box-shadow !important;
+}
+
+[data-sonner-toast] > * {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

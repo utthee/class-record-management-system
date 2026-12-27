@@ -28,7 +28,7 @@ export default function ClassStudentImportPage() {
     document.title = "Import students | Class Record System";
   }, []);
 
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (error) return <ErrorState as="h1" message={error.message} onRetry={reload} />;
   if (!classInfo) return <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div>;
   return (
     <ImportPage

@@ -12,7 +12,7 @@ export default function OldClassLink({ tab }) {
   const params = useParams();
   const query = oldClassQuery(params);
   const { data, error, reload } = useApi(JSON.stringify(query), () => api.get("/api/classes/find", query));
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (error) return <ErrorState as="h1" message={error.message} onRetry={reload} />;
   if (!data) return <div className="p-6 sm:p-10"><Skeleton className="h-80" label="Opening the class" /></div>;
   return <Navigate to={classUrl(data, tab ?? (params["*"] || "overview"))} replace />;
 }
