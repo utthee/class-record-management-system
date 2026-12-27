@@ -10,7 +10,7 @@ import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import { groupByType } from "../../lib/assessments";
+import { groupByCategory } from "../../lib/assessments";
 import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { loadReport } from "../../lib/gradeReport";
@@ -36,14 +36,15 @@ import { useGridSelection } from "./useGridSelection";
 const DONE = { paste: "Pasted", clear: "Cleared", fill: "Filled" };
 
 async function loadGrades(section) {
-  const [record, { assessments }] = await Promise.all([
+  const [record, { assessments, categories }] = await Promise.all([
     api.get(classApi(section, "grades")),
     api.get(classApi(section, "assessments")),
   ]);
-  if (!record.assessments || !record.class_records) return { assessments, students: [], book: null };
+  if (!record.assessments || !record.class_records) return { assessments, categories, students: [], book: null };
   const enrollments = new Map(record.class_records.map((row) => [row.student_number, row.enrollment_id]));
   return {
     assessments,
+    categories,
     students: sortStudents(record.class_records),
     book: new ScoreBook({
       rows: record.class_records,
@@ -60,7 +61,7 @@ const VIEWS = [
   { id: "programs", label: "Program outcomes", short: "PO results" },
 ];
 
-function Gradebook({ section, details, assessments, students, book, reload, reloadDetails }) {
+function Gradebook({ section, details, assessments, categories, students, book, reload, reloadDetails }) {
   const { user, classes } = useSession();
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
@@ -77,12 +78,12 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
     knownCount.current = highCount;
   }, [highCount, reloadClasses]);
   const [search, setSearch] = useState("");
-  const [type, setType] = useState("all");
+  const [category, setCategory] = useState("all");
   const [pendingClear, setPendingClear] = useState(null);
   const [blockedAction, setBlockedAction] = useState(null);
 
-  const allGroups = useMemo(() => groupByType(assessments), [assessments]);
-  const groups = useMemo(() => allGroups.filter(({ name }) => type === "all" || name === type), [allGroups, type]);
+  const allGroups = useMemo(() => groupByCategory({ categories, assessments }), [categories, assessments]);
+  const groups = useMemo(() => allGroups.filter((group) => category === "all" || String(group.category.id) === category), [allGroups, category]);
   const columns = useMemo(
     () => groups.flatMap(({ items }) => items.map((item, index) => ({ ...item, isGroupEnd: index === items.length - 1 }))),
     [groups],
@@ -125,7 +126,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
   const editScore = (studentId, title) => {
     setView("scores");
     changeFilter(setSearch)("");
-    setType("all");
+    setCategory("all");
     const row = students.findIndex(({ student_number }) => student_number === studentId);
     const col = allGroups.flatMap(({ items }) => items).findIndex((item) => item.title === title);
     // Wait until the filters are cleared, so the cell exists
@@ -149,7 +150,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
   const warningsFor = (list) => {
     const ids = new Set(list.map(({ student_number }) => student_number));
     return gradeWarnings({
-      assessments,
+      categories,
       incomplete: [...ids].filter((id) => book.getRow(id).isIncomplete).length,
       oldZeros: book.getOldZeros().filter(({ studentId }) => ids.has(studentId)).length,
       highScores: book.getHighScores().filter(({ student_number }) => ids.has(student_number)).length,
@@ -214,10 +215,10 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
             </div>
           </div>
           <Select
-            aria-label="Assessment type"
-            value={type}
-            onChange={changeFilter(setType)}
-            options={[{ value: "all", label: "All types" }, ...allGroups.map(({ name, plural }) => ({ value: name, label: plural }))]}
+            aria-label="Category"
+            value={category}
+            onChange={changeFilter(setCategory)}
+            options={[{ value: "all", label: "All categories" }, ...allGroups.map(({ category: { id, name } }) => ({ value: String(id), label: name }))]}
           />
           <SaveStatus book={book} onReview={showFirstInvalid} />
           <div className="hidden gap-3 sm:flex lg:ml-auto">
@@ -226,7 +227,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
           </div>
         </div>
 
-        <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice assessments={assessments} /></div>
+        <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice section={section} categories={categories} /></div>
         {highCount > 0 && <div className="px-4 pt-4 sm:px-0"><HighScoreNotice scores={book.getHighScores()} nameOf={nameOf} onCorrect={correct} /></div>}
         {oldZeroCount > 0 && (
           <div className="px-4 pt-4 sm:px-0">
@@ -300,7 +301,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
         />
       )}
       {printWarnings && <PrintDialog warnings={printWarnings} onPrint={openReport} onClose={() => setPrintWarnings(null)} />}
-      {report && <PrintReport section={section} subjectName={details.course_name} students={report.students} minimums={report.minimums} teacher={user.name} onDone={finishPrint} />}
+      {report && <PrintReport section={section} subjectName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
     </div>
   );

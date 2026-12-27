@@ -2,7 +2,7 @@ import { Mail } from "lucide-react";
 import { memo, useMemo, useSyncExternalStore } from "react";
 import Avatar from "../../components/ui/Avatar";
 import { IconButton } from "../../components/ui/Button";
-import { percent } from "../../lib/assessments";
+import { percent, shareText } from "../../lib/assessments";
 import { cn } from "../../lib/cn";
 import { FINAL_GRADE, finalGrade } from "../../lib/labels";
 import ScoreCell from "./ScoreCell";
@@ -68,9 +68,12 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
 
   const headerCell = "border-b border-line bg-ground";
   const groupHeaders = useMemo(
-    () => groups.map(({ name, plural, items }) => (
-      <th key={name} scope="colgroup" colSpan={items.length} className="sticky top-0 z-[3] h-10 border-r border-b border-line border-r-line-strong/50 bg-ground px-2.5 text-left text-sm font-bold text-(--cover)">
-        <span className="sticky left-37 sm:left-58.5">{plural}</span>
+    () => groups.map(({ category, items }) => (
+      <th key={category.id} scope="colgroup" colSpan={items.length} className="sticky top-0 z-[3] h-10 border-r border-b border-line border-r-line-strong/50 bg-ground px-2.5 text-left text-sm font-bold text-(--cover)">
+        {/* A long name must not make its columns wider */}
+        <span title={category.name} style={{ maxWidth: `${items.length * 6.25 - 1.25}rem` }} className="sticky left-37 flex w-fit gap-1.5 sm:left-58.5">
+          <span className="truncate">{category.name}</span><span className="tabular font-normal">{percent(category.weight)}</span>
+        </span>
       </th>
     )),
     [groups],
@@ -109,7 +112,7 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
               >
                 <span className="line-clamp-2 font-semibold break-words" title={column.title}>{column.title}</span>
                 <span className="tabular mt-1 block text-sm font-normal text-ink-soft">out of {column.max_score}</span>
-                <span className="tabular block text-sm font-normal text-ink-soft">{percent(column.weight)}</span>
+                <span className="tabular block text-sm font-normal text-ink-soft">{shareText(column)}</span>
               </th>
             ))}
           </tr>
