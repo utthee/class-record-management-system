@@ -14,12 +14,6 @@ from .attendance_rules import STATUSES, Attendance, find_warning
 
 LABEL_LENGTH, NOTE_LENGTH, LARGEST_SAVE = 50, 200, 1000
 
-# When a student was added after the first ones, or nothing. Who was there from the start can also be
-# marked for class days from before the class was in the app
-JOINED_ON = (
-    "CASE WHEN e.created_at::date > (SELECT min(created_at::date) FROM enrollments WHERE class_id = e.class_id) THEN e.created_at::date END AS joined_on"
-)
-
 
 def read_settings(cursor, class_id: int) -> dict:
     [found] = fetch_dicts(cursor, "SELECT late_percent, absence_limit FROM classes WHERE id = %s", (class_id,))
@@ -35,7 +29,7 @@ def read_students(cursor, class_id: int, enrollment_ids: list[int] | None = None
     settings, sessions = read_settings(cursor, class_id), read_sessions(cursor, class_id)
     students = fetch_dicts(
         cursor,
-        f"SELECT e.id AS enrollment_id, st.id AS student_id, student_number, first_name, last_name, {JOINED_ON} "
+        "SELECT e.id AS enrollment_id, st.id AS student_id, student_number, first_name, last_name, e.joined_on "
         "FROM enrollments e JOIN students st ON st.id = e.student_id WHERE e.class_id = %(class)s AND (%(some)s::integer[] IS NULL OR e.id = ANY(%(some)s)) "
         "ORDER BY last_name, first_name, student_number", {"class": class_id, "some": enrollment_ids}
     )
@@ -67,7 +61,7 @@ def _sum_up(student: dict, marks: dict, sessions: list[dict], settings: dict) ->
 
 
 def is_before(session: dict, student: dict) -> bool:
-    """If the student joined the class after this class day."""
+    """If the student joined the class after this class day. Without a date, they were there from the start."""
     return student["joined_on"] is not None and session["held_on"] < student["joined_on"]
 
 

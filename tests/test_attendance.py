@@ -194,15 +194,49 @@ def test_many_saves_at_once_lose_nothing(app, two):
     assert all(status == "late" and note.startswith("Note") for status, note in rows("SELECT status, note FROM attendance_marks")) and one("SELECT count(*) FROM attendance_marks") == (2,)
 
 
-def test_students_who_joined_later(two):
-    """A class day from before they joined is not waiting for a mark, but the teacher can still give one."""
-    execute_query("UPDATE enrollments SET created_at = '2026-10-10' WHERE id = 1; UPDATE enrollments SET created_at = '2026-10-15' WHERE id = 2")
-    early, same, late = add_day(two, "2026-10-05"), add_day(two, "2026-10-15"), add_day(two, "2026-10-20")
-    assert (shown(two)["joined_on"], shown(two)["unmarked"]) == (None, 3)  # there from the start, also for earlier days
+def join(client, joined_on, enrollment_id=BEN_IN):
+    return client.put(url(CS101, f"enrollments/{enrollment_id}"), json={"joined_on": joined_on})
+
+
+def test_everybody_is_there_from_the_start(two):
+    """Ben was added to the app weeks after Ana. That says nothing about when he joined the class."""
+    execute_query("UPDATE enrollments SET created_at = '2026-08-10' WHERE id = 1; UPDATE enrollments SET created_at = '2026-12-15' WHERE id = 2")
+    add_day(two, "2026-10-05"), add_day(two, "2026-10-20")
+    assert [(shown(two, student)["joined_on"], shown(two, student)["unmarked"]) for student in (ANA_IN, BEN_IN)] == [(None, 2)] * 2
+
+
+def test_a_student_who_joined_late(two):
+    """A class day from before the date is not waiting for a mark, but the teacher can still give one. The day itself counts."""
+    early, *_ = [add_day(two, f"2026-10-{day}") for day in ("05", "15", "20")]
+    assert join(two, "2026-10-15").status_code == 200
     assert (shown(two, BEN_IN)["joined_on"], shown(two, BEN_IN)["unmarked"]) == ("2026-10-15", 2)
+    assert (shown(two)["joined_on"], shown(two)["unmarked"]) == (None, 3)
+    people = {student["enrollment_id"]: student["joined_on"] for student in two.get(url(CS101, "students")).json["students"]}
+    assert people == {ANA_IN: None, BEN_IN: "2026-10-15"}
     mark(two, early, ben="absent")
     assert (shown(two, BEN_IN)["absent"], shown(two, BEN_IN)["unmarked"]) == (1, 2)
-    assert same != late
+    assert join(two, None).status_code == 200
+    assert (shown(two, BEN_IN)["joined_on"], shown(two, BEN_IN)["unmarked"]) == (None, 2)
+
+
+def test_a_joining_date_never_changes_a_mark_or_a_grade(two):
+    days = [add_day(two, f"2026-10-0{number}") for number in range(1, 5)]
+    for day, status in zip(days, ("absent", "late", "present")):
+        mark(two, day, ana=status, ben=status)
+    confirmed(two, weight=0.2, keep_total=True)
+    before, saved = grades(two), rows("SELECT * FROM attendance_marks ORDER BY 1, 2")
+    totals = {field: value for field, value in shown(two, BEN_IN).items() if field not in ("joined_on", "unmarked")}
+    for joined_on in ("2026-10-04", "2026-10-05", "2030-01-01", None):
+        assert join(two, joined_on).status_code == 200
+        assert grades(two) == before and rows("SELECT * FROM attendance_marks ORDER BY 1, 2") == saved
+        assert {field: shown(two, BEN_IN)[field] for field in totals} == totals
+
+
+@pytest.mark.parametrize("body,status", [({}, 400), ({"joined_on": ""}, 400), ({"joined_on": "Oct 5"}, 400), ({"joined_on": "2026-02-30"}, 400), ({"joined_on": 5}, 400), ({"joined_on": "2026-10-05"}, 404)])
+def test_a_wrong_joining_date_is_refused(two, body, status):
+    enrollment = BEN_IN if status == 400 else 99
+    assert two.put(url(CS101, f"enrollments/{enrollment}"), json=body).status_code == status
+    assert rows("SELECT joined_on FROM enrollments WHERE joined_on IS NOT NULL") == []
 
 
 def test_the_absence_limit_only_warns(two):

@@ -49,6 +49,7 @@ CLASS_ROUTES = [
     ("POST", f"{CLASS}/students/new", {"student": {**NEW_STUDENT, "student_number": "2099-1001"}}),
     ("POST", f"{CLASS}/students/import/preview", {"rows": [{"student_number": "2099-0002"}]}),
     ("POST", f"{CLASS}/students/import", {"rows": [{"student_number": "2099-0002"}, NEW_STUDENT]}),
+    ("PUT", f"{CLASS}/enrollments/<int:enrollment_id>", {"joined_on": "2026-10-20"}),
     ("DELETE", f"{CLASS}/enrollments/<int:enrollment_id>", None),
     ("GET", f"{CLASS}/grades", None),
     ("GET", f"{CLASS}/outcome_results", None),

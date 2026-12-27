@@ -31,6 +31,13 @@ def remove_student(class_id, enrollment_id):
     return jsonify({"success": True})
 
 
+@students_bp.route("/api/classes/<int:class_id>/enrollments/<int:enrollment_id>", methods=["PUT"])
+@for_teachers
+def edit_enrollment(class_id, enrollment_id):
+    model.set_joined_on(class_id, enrollment_id, request.get_json())
+    return jsonify({"success": True})
+
+
 # ---- A student. These check that the student is in a class of this teacher
 
 @students_bp.route("/api/students/<int:student_id>", methods=["PUT"])

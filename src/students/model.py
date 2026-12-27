@@ -7,6 +7,7 @@ from ..grades.class_grades import fetch_dicts, lock_class
 from ..outcomes.program_outcome_rules import clean_program
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
+from ..utils.validation import read_date
 
 STUDENT_FIELDS = {
     "student_number": "Student ID",
@@ -52,7 +53,7 @@ def get_class_students(user_id: int, class_id: int) -> list[dict]:
     class counts too, because it can be restored.
     """
     return execute_query(
-        f"SELECT st.id, e.id AS enrollment_id, st.student_number, st.first_name, st.last_name, st.year_level, p.code AS program_code, st.email, "
+        f"SELECT st.id, e.id AS enrollment_id, st.student_number, st.first_name, st.last_name, st.year_level, p.code AS program_code, st.email, e.joined_on::text, "
         f"{EMAIL_NOTICE}, EXISTS (SELECT 1 FROM enrollments o JOIN classes cl ON cl.id = o.class_id WHERE o.student_id = st.id AND cl.teacher_id <> %s) AS is_shared "
         f"FROM {STUDENTS} JOIN enrollments e ON e.student_id = st.id WHERE e.class_id = %s",
         (user_id, user_id, class_id), FetchMode.ALL, as_dict=True
@@ -71,6 +72,21 @@ def remove_from_class(class_id: int, enrollment_id: int):
         cursor.execute("DELETE FROM scores WHERE enrollment_id = %s", (enrollment_id,))
         cursor.execute("DELETE FROM attendance_marks WHERE enrollment_id = %s", (enrollment_id,))
         cursor.execute("DELETE FROM enrollments WHERE id = %s", (enrollment_id,))
+
+
+def set_joined_on(class_id: int, enrollment_id: int, data: dict):
+    """
+    When a student joined the class late, or None for from the start. Class days before it are not waiting for a
+    mark. The marks that are there already stay and count, so no grade changes.
+    """
+    if "joined_on" not in data:
+        raise ApiError("Choose a date.")
+    joined_on = None if data["joined_on"] is None else read_date(data["joined_on"])
+    with db_cursor() as cursor:
+        lock_class(cursor, class_id)
+        cursor.execute("UPDATE enrollments SET joined_on = %s WHERE id = %s AND class_id = %s", (joined_on, enrollment_id, class_id))
+        if cursor.rowcount == 0:
+            raise ApiError("This student is not in this class anymore.", 404)
 
 
 def enroll(cursor, class_id: int, student_ids: list[int]):
