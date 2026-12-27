@@ -1,6 +1,6 @@
 import pytest
 
-from src.class_record import controller
+from src.grades import controller
 from src.utils import email_service
 
 

@@ -10,7 +10,7 @@ they are easy to change.
 2. How is a PO result of a student calculated?
    It is the average of the student's results for the linked learning outcomes (LOs).
    Every linked LO counts the same. An LO without a scored assessment is left out, just
-   like a missing score in a grade. The LO results come from grades.py.
+   like a missing score in a grade. The LO results come from grade_rules.py.
 
 3. Do links have a level, such as Introduced or Demonstrated?
    No. An LO is linked to a PO or it is not.
@@ -29,7 +29,7 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Iterable, Mapping, NamedTuple
 
-from .grades import round_half_up
+from ..grades.grade_rules import round_half_up
 
 # A student reaches a PO with this result. It is the same everywhere, so classes can be compared.
 TARGET = Decimal(60)

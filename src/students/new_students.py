@@ -11,8 +11,8 @@ from psycopg2.extras import execute_values
 
 from config import SCHOOL_EMAIL_DOMAIN
 from ..database import FetchMode, execute_query
+from ..grades.class_grades import fetch_dicts, lock_class
 from ..utils.change_log import add_to_log
-from ..utils.class_grades import fetch_dicts, lock_class
 from ..utils.errors import ApiError
 from .model import STUDENT_COLUMNS, STUDENTS, enroll, find_programs
 

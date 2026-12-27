@@ -12,7 +12,7 @@ import { scaleErrors, toMinimums, toValues } from "../../lib/gradingScale";
 import { finalGrade } from "../../lib/labels";
 import { useApi } from "../../lib/useApi";
 import { FieldError, useForm } from "../../lib/useForm";
-import ScaleFields from "../scale/ScaleFields";
+import ScaleFields from "../grades/gradingScale/ScaleFields";
 
 function DefaultScaleForm({ minimums }) {
   const navigate = useNavigate();

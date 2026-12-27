@@ -19,19 +19,19 @@ def start_server() -> Flask:
     from .classes.controller import classes_bp
     from .students.controller import students_bp
     from .auth.controller import auth_bp
-    from .class_record.controller import cls_rcd_bp
+    from .grades.controller import grades_bp
     from .admin.controller import admin_bp
 
     server.register_blueprint(assessments_bp)
     server.register_blueprint(classes_bp)
     server.register_blueprint(students_bp)
     server.register_blueprint(auth_bp)
-    server.register_blueprint(cls_rcd_bp)
+    server.register_blueprint(grades_bp)
     server.register_blueprint(admin_bp)
 
     from .admin.commands import import_teachers, make_admin
     from .admin.model import warn_without_admin
-    from .class_record.report import check_scores, grade_report
+    from .grades.grade_report import check_scores, grade_report
     from .students.commands import correct_student
     for command in (import_teachers, make_admin, correct_student, grade_report, check_scores):
         server.cli.add_command(command)

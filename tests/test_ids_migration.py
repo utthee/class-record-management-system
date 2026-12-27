@@ -2,8 +2,8 @@
 import psycopg2
 import pytest
 
-from src.class_record.model import get_outcome_results
-from src.utils.class_grades import all_classes, read_grades
+from src.grades.class_grades import all_classes, read_grades
+from src.grades.model import get_outcome_results
 from tests.conftest import one_each
 from tests.test_migrations import MIGRATIONS, before_ids, drop_saved, newest, redo, run, structure, undo  # noqa: F401 (two are fixtures)
 
@@ -99,7 +99,7 @@ def test_each_one_can_be_undone_on_its_own(old):
 
 def test_grades_and_results_stay_the_same(old):
     """The old tables, computed by hand here, against what the app computes from the new ones."""
-    from src.utils.grades import average_result, compute_grade
+    from src.grades.grade_rules import average_result, compute_grade
 
     def rows(sql, *params):
         return query(old, sql, params)

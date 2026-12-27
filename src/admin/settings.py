@@ -1,9 +1,9 @@
 """Settings of the whole school, for admins."""
 from ..classes.class_fields import CLASS_FIELDS, CLASSES, with_semester_name
 from ..database import db_cursor
+from ..grades.grading_scale import as_numbers, as_text, find_status, read_scale, read_settings
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
-from ..utils.grading_scale import as_numbers, as_text, find_status, read_scale, read_settings
 from .model import lock_admins
 
 

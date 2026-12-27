@@ -6,13 +6,13 @@ from fractions import Fraction
 import psycopg2
 import pytest
 
-from src.class_record.model import get_outcome_results
 from src.database import execute_query
-from src.utils.class_grades import all_classes, read_grades
-from src.utils.grades import compute_grade, find_shares
+from src.grades.class_grades import all_classes, read_grades
+from src.grades.grade_rules import compute_grade, find_shares
+from src.grades.model import get_outcome_results
 from tests.conftest import ANA, BEN, SCALE, assessment, class_form, enroll, one, one_each, rows, save_score, url
 from tests.test_migrations import newest, query_dicts, run  # noqa: F401 (newest is a fixture)
-from tests.test_saved_grades import together
+from tests.test_class_grades import together
 
 SUGGESTED = [("Quizzes", 0.25, "points"), ("Projects", 0.25, "points"), ("Midterm exam", 0.2, "points"), ("Final exam", 0.3, "points")]
 NUMBERS = [Decimal(number) for number in SCALE]

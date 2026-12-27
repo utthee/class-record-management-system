@@ -6,11 +6,11 @@ program_id is None for GE everywhere here. A program that is set up always has a
 """
 from psycopg2.errors import UniqueViolation
 
-from ..class_record.model import read_outcome_results
 from ..classes.class_fields import CLASS_FIELDS, CLASSES
 from ..database import db_cursor
+from ..grades.class_grades import fetch_dicts, find_high_scores
+from ..grades.model import read_outcome_results
 from ..utils.change_log import add_to_log, find_changes
-from ..utils.class_grades import fetch_dicts, find_high_scores
 from ..utils.errors import ApiError
 from ..utils.program_outcomes import (
     CODE_LENGTH, GE, SMALLEST_GROUP, TARGET, ClassResults, describe, next_outcome_code, student_result, summarize, summarize_for_admins, visible_groups,

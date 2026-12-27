@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from src.utils.grades import average_result, compute_grade, exact_percentage, find_final_grade
+from src.grades.grade_rules import average_result, compute_grade, exact_percentage, find_final_grade
 from tests.conftest import SCALE, one_each
 
 

@@ -7,9 +7,9 @@ A class only shows what matters for its course:
 - any other course shows the POs of the programs it is linked to
 Outcomes that an LO of the class is linked to already are always shown, so no link is ever hidden.
 """
-from ..class_record.model import read_outcome_results
 from ..database import db_cursor
-from ..utils.class_grades import fetch_dicts, find_high_scores, lock_class
+from ..grades.class_grades import fetch_dicts, find_high_scores, lock_class
+from ..grades.model import read_outcome_results
 from ..utils.errors import ApiError
 from ..utils.program_outcomes import GE, TARGET, describe, student_result, summarize
 

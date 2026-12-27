@@ -7,10 +7,10 @@ from psycopg2.extras import execute_values
 
 from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 from ..database import FetchMode, db_cursor, execute_query
+from ..grades.class_grades import fetch_dicts
 from ..students.model import STUDENT_COLUMNS, STUDENT_FIELDS, STUDENTS, find_programs, lock_student
 from ..students.new_students import CHANGED, Existing, find_errors, get_program_list, public, read_row, read_rows
 from ..utils.change_log import add_to_log
-from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError
 from .model import lock_admins
 

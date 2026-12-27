@@ -6,8 +6,8 @@ courses and the links to them. A college has its departments, the courses that t
 Only imported records are here: a course that a teacher added is reviewed on its own page.
 """
 from ..database import db_cursor
+from ..grades.class_grades import fetch_dicts
 from ..utils.change_log import add_to_log
-from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError
 from .catalog import FILES, count_items
 from .model import lock_admins

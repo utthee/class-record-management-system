@@ -5,11 +5,11 @@ import { useSession } from "../../app/sessionContext";
 import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { FormError } from "../../components/ui/Field";
-import { gradeEmail } from "../../lib/gradeEmail";
-import { loadReport } from "../../lib/gradeReport";
-import { countOf } from "../../lib/gradeWarnings";
 import { finalGrade } from "../../lib/labels";
 import EmailNotice from "../students/EmailNotice";
+import { gradeEmail } from "./gradeEmail";
+import { loadReport } from "./gradeReport";
+import { countOf } from "./gradeWarnings";
 import WarningList from "./WarningList";
 
 const BATCH_SIZE = 50; // the most Flask accepts at once

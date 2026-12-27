@@ -2,8 +2,8 @@
 from psycopg2.errors import UniqueViolation
 
 from ..database import FetchMode, execute_query
+from ..grades.class_grades import fetch_dicts
 from ..utils.change_log import add_to_log
-from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError
 from ..utils.validation import read_text
 

@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from src.database import db_cursor, execute_query
-from src.utils.class_grades import lock_class
+from src.grades.class_grades import lock_class
 from src.utils.sessions import start_session
 from tests.conftest import ANA, CS101, CS102, TEACHER, assessment, class_form, enroll, one, rows, save_score, score_ids, url
 from tests.test_other_teachers import ANA_DETAILS, CLASS_ROUTES, everything, send

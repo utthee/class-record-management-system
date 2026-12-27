@@ -1,5 +1,5 @@
-import { TextField } from "../../components/ui/Field";
-import { FAILING_GRADE, PASSING_GRADES, rangesOf, scaleErrors, toMinimums } from "../../lib/gradingScale";
+import { TextField } from "../../../components/ui/Field";
+import { FAILING_GRADE, PASSING_GRADES, rangesOf, scaleErrors, toMinimums } from "../../../lib/gradingScale";
 
 /** The lowest percentage of each grade, with the range that it gives while typing. */
 export default function ScaleFields({ form }) {

@@ -1,6 +1,6 @@
-import { cn } from "../../lib/cn";
-import { rangesOf, SCALE_LABELS } from "../../lib/gradingScale";
-import { FINAL_GRADE } from "../../lib/labels";
+import { cn } from "../../../lib/cn";
+import { rangesOf, SCALE_LABELS } from "../../../lib/gradingScale";
+import { FINAL_GRADE } from "../../../lib/labels";
 
 /** Which percentages get which grade. */
 export default function ScaleTable({ minimums, className }) {

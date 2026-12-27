@@ -1,9 +1,9 @@
-"""Applies the grade rules in grades.py to the scores of one class in the database."""
+"""Applies the grade rules in grade_rules.py to the scores of one class in the database."""
 from typing import NamedTuple
 
 from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label
-from .errors import ApiError
-from .grades import Grade, compute_grade
+from ..utils.errors import ApiError
+from .grade_rules import Grade, compute_grade
 
 
 class StudentScores(NamedTuple):

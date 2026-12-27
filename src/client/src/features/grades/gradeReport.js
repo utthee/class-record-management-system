@@ -1,6 +1,6 @@
-import { api } from "../api/client";
-import { classApi } from "./classes";
-import { sortStudents } from "./students";
+import { api } from "../../api/client";
+import { classApi } from "../../lib/classes";
+import { sortStudents } from "../../lib/students";
 
 /**
  * Final grades for printing and email. They are read again from the server, so

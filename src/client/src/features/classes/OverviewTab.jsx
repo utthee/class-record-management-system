@@ -4,9 +4,9 @@ import { groupByType } from "../../lib/assessments";
 import { classApi, classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import CategorySection from "../assessments/CategorySection";
+import ScaleSection from "../grades/gradingScale/ScaleSection";
 import OutcomeTarget, { ClassTarget } from "../outcomes/OutcomeTarget";
 import { useTargetDialogs } from "../outcomes/useTargetDialogs";
-import ScaleSection from "../scale/ScaleSection";
 import SetupNotice from "./SetupNotice";
 import { useClass } from "./useClass";
 

@@ -15,8 +15,8 @@ import re
 
 from ..classes.courses import CODE_LENGTH, NAME_LENGTH
 from ..database import db_cursor
+from ..grades.class_grades import fetch_dicts
 from ..utils.change_log import add_to_log
-from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError
 from .courses import TYPES
 from .model import lock_admins

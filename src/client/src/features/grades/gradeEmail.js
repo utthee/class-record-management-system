@@ -1,6 +1,6 @@
-import { groupByCategory, percent, shareText } from "./assessments.js";
-import { rangesOf, scaleInWords } from "./gradingScale.js";
-import { FINAL_GRADE } from "./labels.js";
+import { groupByCategory, percent, shareText } from "../../lib/assessments.js";
+import { rangesOf, scaleInWords } from "../../lib/gradingScale.js";
+import { FINAL_GRADE } from "../../lib/labels.js";
 
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);

@@ -13,10 +13,10 @@ from decimal import Decimal
 from math import isfinite
 
 from ..database import db_cursor
-from .change_log import add_to_log
+from ..utils.change_log import add_to_log
+from ..utils.errors import ApiError
 from .class_grades import get_class_label, lock_class, read_grades
-from .errors import ApiError
-from .grades import FAILING_GRADE, PASSING_GRADES, find_final_grade
+from .grade_rules import FAILING_GRADE, PASSING_GRADES, find_final_grade
 
 SWITCHED_OFF = "Custom grading scales are turned off. Ask an administrator."
 

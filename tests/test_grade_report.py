@@ -3,10 +3,10 @@ import random
 
 import pytest
 
-from src.class_record import report
-from src.class_record.report import explain, old_grade
 from src.database import FetchMode, execute_query
-from src.utils.grades import compute_grade
+from src.grades import grade_report
+from src.grades.grade_report import explain, old_grade
+from src.grades.grade_rules import compute_grade
 from tests.conftest import CS101, SCALE, assessment, one_each, url
 
 
@@ -98,7 +98,7 @@ def test_the_database_refuses_changes_during_the_report(run, monkeypatch):
     def write(cursor, class_id):
         cursor.execute("DELETE FROM scores")
 
-    monkeypatch.setattr(report, "read_grades", write)
+    monkeypatch.setattr(grade_report, "read_grades", write)
     before = everything()
     result = run()
     assert result.exit_code == 1 and "read-only transaction" in result.output

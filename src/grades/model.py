@@ -2,15 +2,15 @@ from decimal import Decimal
 
 from ..database import db_cursor
 from ..students.model import EMAIL_NOTICE
-from ..utils.class_grades import describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
 from ..utils.errors import ApiError
-from ..utils.grades import average_result
-from ..utils.grading_scale import describe_scale
 from ..utils.targets import read_targets
 from ..utils.validation import read_score
+from .class_grades import describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
+from .grade_rules import average_result
+from .grading_scale import describe_scale
 
 
-def get_class_record(class_id: int, user_id: int) -> dict:
+def get_class_grades(class_id: int, user_id: int) -> dict:
     with db_cursor(as_dict=True) as cursor:
         # The grades and the scale that is printed with them must be from the same moment
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")

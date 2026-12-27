@@ -1,7 +1,7 @@
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation
 
 from ..database import db_cursor
-from ..utils.class_grades import fetch_dicts, lock_class, read_categories
+from ..grades.class_grades import fetch_dicts, lock_class, read_categories
 from ..utils.errors import ApiError
 from .categories import confirm_grades, log_place, read_all_grades, read_place, read_shares
 

@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from src.utils import grading_scale
+from src.grades import grading_scale
 from src.utils.sessions import start_session
 from tests.conftest import ADMIN, ANA, BEN, CS101, CS102, SCALE, TEACHER, add_student, assessment, class_form, enroll, one, rows, save_score, url
 
@@ -37,7 +37,7 @@ def set_default(client, minimums, saved=None):
     return client.put("/api/admin/grading_scale", json={"minimums": minimums, "saved_minimums": saved})
 
 
-def class_record(client, section=CS101):
+def read_class(client, section=CS101):
     return client.get(url(section, "grades")).json
 
 
@@ -75,7 +75,7 @@ def test_saving_changes_every_grade_and_no_percentage_or_score(teacher, graded):
     before = saved_grades()
     assert save(teacher).json == {"changed": 2}
     assert saved_grades() == before
-    record = class_record(teacher)
+    record = read_class(teacher)
     assert [(row["percentage"], row["final_grade"]) for row in record["class_records"]] == [("90.00", "1.25"), ("50.00", "5.00"), (None, None)]
     assert record["grading_scale"] == details(teacher) == {"minimums": CUSTOM, "school_default": SCALE, "status": "custom", "can_change": True}
     assert set_score(teacher, ANA, 55.25).json["final_grade"] == "3.00"  # a new score uses it too
@@ -104,13 +104,13 @@ def test_students_just_below_at_and_above_a_new_cutoff(teacher, graded, position
 
 
 def test_reset_to_the_school_default(teacher, graded):
-    before = class_record(teacher)["class_records"]
+    before = read_class(teacher)["class_records"]
     save(teacher)
     shown = preview(teacher, SCALE).json
     assert shown["is_default"] is True and [(change["old"], change["new"]) for change in shown["changes"]] == [("1.25", "1.50"), ("5.00", "3.00")]
     assert save(teacher, SCALE).status_code == 200
     assert details(teacher)["status"] == "default"
-    assert class_record(teacher)["class_records"] == before
+    assert read_class(teacher)["class_records"] == before
     assert one("SELECT has_custom_scale FROM classes WHERE id = 1") == (False,)
 
 
@@ -164,19 +164,19 @@ def test_nothing_is_saved_if_one_part_fails(teacher, graded, monkeypatch):
         raise RuntimeError
 
     token = preview(teacher).json["token"]
-    before = class_record(teacher)
+    before = read_class(teacher)
     monkeypatch.setattr(grading_scale, "add_to_log", broken)
     assert save(teacher, token=token).status_code == 500
-    assert class_record(teacher) == before
+    assert read_class(teacher) == before
 
 
 # ---- The school default
 
 def test_a_new_default_is_only_for_new_classes(admin, teacher, graded):
-    before = class_record(teacher)["class_records"]
+    before = read_class(teacher)["class_records"]
     save(teacher, section=CS102)
     assert set_default(admin, CUSTOM[:8] + [51]).status_code == 200
-    assert class_record(teacher)["class_records"] == before
+    assert read_class(teacher)["class_records"] == before
     assert (details(teacher)["minimums"], details(teacher)["status"]) == (SCALE, "earlier")
     assert details(teacher, CS102)["status"] == "custom"
     added = teacher.post("/api/classes", json=class_form())
@@ -197,9 +197,9 @@ def test_two_admins_do_not_overwrite_each_other(admin):
 
 def test_the_switch_never_changes_a_scale_or_grade(admin, teacher, graded):
     save(teacher)
-    before = class_record(teacher)["class_records"]
+    before = read_class(teacher)["class_records"]
     assert switch(admin, False).status_code == 200
-    assert class_record(teacher)["class_records"] == before
+    assert read_class(teacher)["class_records"] == before
     assert details(teacher) == {"minimums": CUSTOM, "school_default": SCALE, "status": "custom", "can_change": False}
     for minimums in (SCALE, [96, *CUSTOM[1:]]):  # resetting changes grades too
         assert preview(teacher, minimums).json["code"] == "scales_switched_off"
@@ -211,7 +211,7 @@ def test_the_switch_never_changes_a_scale_or_grade(admin, teacher, graded):
     }]
     switch(admin, False)  # nothing new
     switch(admin, True)
-    assert class_record(teacher)["class_records"] == before and save(teacher, SCALE).status_code == 200
+    assert read_class(teacher)["class_records"] == before and save(teacher, SCALE).status_code == 200
     assert [row[1:] for row in log()[1:3]] == [
         ("allow_custom_scales", "by teachers", {"can_customize_scale": ["on", "off"]}),
         ("allow_custom_scales", "by teachers", {"can_customize_scale": ["off", "on"]}),

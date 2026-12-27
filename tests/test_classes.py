@@ -11,7 +11,7 @@ from tests.conftest import ANA, BEN, CS101, CS102, SCALE, assessment, class_form
     "X') Over (), (Select 1) As \"Y",
     "A Very Long Midterm Examination Title That Is More Than Sixty Three Characters",
 ])
-def test_any_title_works_in_the_class_record(teacher, title):
+def test_any_title_works_in_grades(teacher, title):
     assert teacher.post(url(CS101, "assessments"), json=assessment(title)).status_code == 200
     saved_title = title.title()
 
@@ -25,7 +25,7 @@ def test_any_title_works_in_the_class_record(teacher, title):
     assert achievement["clo_info"][0]["average_normalized"] == 90
 
 
-def test_class_record_without_assessments(teacher):
+def test_grades_without_assessments(teacher):
     assert teacher.get(url(CS101, "grades")).json == {
         "class_records": None, "assessments": None,
     }

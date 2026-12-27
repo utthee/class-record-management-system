@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import Button from "../../components/ui/Button";
-import { classUrl } from "../../lib/classes";
+import Button from "../../../components/ui/Button";
+import { classUrl } from "../../../lib/classes";
 import ScaleTable, { ScaleLabel } from "./ScaleTable";
 
 /** The grading scale in the class Overview. */

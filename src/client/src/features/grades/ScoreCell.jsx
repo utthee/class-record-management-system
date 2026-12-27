@@ -1,7 +1,7 @@
 import { Check, CircleQuestionMark, LoaderCircle, TriangleAlert } from "lucide-react";
 import { memo, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { cn } from "../../lib/cn";
-import { parseScore } from "../../lib/grades";
+import { parseScore } from "./parseScore";
 
 const STATUS_ICONS = {
   waiting: { icon: LoaderCircle, className: "animate-spin text-ink-soft" },

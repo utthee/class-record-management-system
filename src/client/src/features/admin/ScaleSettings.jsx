@@ -8,7 +8,7 @@ import { ErrorState, Skeleton } from "../../components/ui/States";
 import { termLabel } from "../../lib/classes";
 import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
-import ScaleTable from "../scale/ScaleTable";
+import ScaleTable from "../grades/gradingScale/ScaleTable";
 
 /** The school default, who can change a scale, and the classes with their own one. */
 export default function ScaleSettings() {

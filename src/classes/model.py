@@ -2,9 +2,9 @@ from psycopg2.errors import UniqueViolation
 
 from ..assessments.categories import add_suggested
 from ..database import FetchMode, db_cursor, execute_query
-from ..utils.class_grades import fetch_dicts, get_class_info, get_class_label, lock_class
+from ..grades.class_grades import fetch_dicts, get_class_info, get_class_label, lock_class
+from ..grades.grading_scale import describe_scale
 from ..utils.errors import ApiError
-from ..utils.grading_scale import describe_scale
 from .class_fields import CLASS_FIELDS, CLASSES, SEMESTERS, class_label, with_semester_name
 from .courses import copy_default_links, read_course
 

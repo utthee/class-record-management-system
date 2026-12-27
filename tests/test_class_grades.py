@@ -4,8 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from src.class_record import model
 from src.database import execute_query
+from src.grades import model
 from src.utils.sessions import start_session
 from tests.conftest import ANA, BEN, CS101, TEACHER, assessment, one, save_score, url
 
@@ -69,7 +69,7 @@ def test_assessment_changes_update_every_student(teacher):
     assert percentage(teacher) == 80  # its category has no scored work now, so only the Final counts
 
 
-def test_class_record_shows_the_computed_grade(teacher):
+def test_the_class_shows_the_computed_grade(teacher):
     save(teacher, "Quiz", 43)
     ana, ben = teacher.get(url(CS101, "grades")).json["class_records"]
     assert (ana["percentage"], ana["final_grade"], ana["missing"], ana["Quiz"], ana["Final"]) == ("86.00", "1.50", ["Final"], 43, None)

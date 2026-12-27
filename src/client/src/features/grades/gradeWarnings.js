@@ -1,4 +1,4 @@
-import { totalWeight } from "./assessments.js";
+import { totalWeight } from "../../lib/assessments.js";
 
 export const countOf = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 

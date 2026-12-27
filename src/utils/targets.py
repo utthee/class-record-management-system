@@ -6,7 +6,7 @@ class never touches an LO with its own. Targets are only compared with results. 
 change a score, percentage or final grade, and program outcomes have their own target.
 """
 from ..database import db_cursor
-from .class_grades import fetch_dicts, lock_class
+from ..grades.class_grades import fetch_dicts, lock_class
 from .errors import ApiError
 from .validation import read_target
 

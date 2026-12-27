@@ -1,4 +1,4 @@
-import { parseScore } from "./grades.js";
+import { parseScore } from "./parseScore.js";
 
 const SAVED_NOTICE_MS = 2000;
 const keyOf = (studentId, title) => `${studentId}\n${title}`;

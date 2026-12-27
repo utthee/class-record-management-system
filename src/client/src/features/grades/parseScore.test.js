@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { parseScore } from "./grades.js";
+import { parseScore } from "./parseScore.js";
 
 test("parseScore accepts numbers up to the maximum and blanks", () => {
   assert.deepEqual(parseScore(" 43.5 ", 50), { value: 43.5 });

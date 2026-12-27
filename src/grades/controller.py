@@ -2,37 +2,53 @@ from flask import jsonify, request
 
 from config import EMAIL_TEST_MODE
 from src import email_service
-from . import cls_rcd_bp
+from . import grades_bp
 from . import model
+from .grading_scale import preview_scale, save_scale
 from ..students.model import get_taught_emails
 from ..utils.access import for_teachers, get_current_user_id
 from ..utils.email_service import EmailError
 from ..utils.errors import ApiError
 
 
-@cls_rcd_bp.route("/api/classes/<int:class_id>/grades", methods=["GET"])
+@grades_bp.route("/api/classes/<int:class_id>/grades", methods=["GET"])
 @for_teachers
-def class_record(class_id):
-    return jsonify(model.get_class_record(class_id, get_current_user_id()))
+def class_grades(class_id):
+    return jsonify(model.get_class_grades(class_id, get_current_user_id()))
 
 
-@cls_rcd_bp.route("/api/classes/<int:class_id>/scores", methods=["PUT"])
+@grades_bp.route("/api/classes/<int:class_id>/scores", methods=["PUT"])
 @for_teachers
 def save_score(class_id):
     return jsonify({"message": "Data successfully saved!", **model.save_score(class_id, request.get_json())})
 
 
-@cls_rcd_bp.route("/api/classes/<int:class_id>/scores/review", methods=["POST"])
+@grades_bp.route("/api/classes/<int:class_id>/scores/review", methods=["POST"])
 @for_teachers
 def review_old_zeros(class_id):
     data = request.get_json()
     return jsonify({"reviewed": model.review_zeros(class_id, data.get("answer"), data.get("items"))})
 
 
-@cls_rcd_bp.route("/api/classes/<int:class_id>/outcome_results", methods=["GET"])
+@grades_bp.route("/api/classes/<int:class_id>/outcome_results", methods=["GET"])
 @for_teachers
 def outcome_results(class_id):
     return jsonify(model.get_outcome_results(class_id))
+
+
+# ---- The grading scale of a class
+
+@grades_bp.route("/api/classes/<int:class_id>/grading_scale/preview", methods=["POST"])
+@for_teachers
+def preview_grading_scale(class_id):
+    return jsonify(preview_scale(class_id, request.get_json().get("minimums")))
+
+
+@grades_bp.route("/api/classes/<int:class_id>/grading_scale", methods=["PUT"])
+@for_teachers
+def change_grading_scale(class_id):
+    data = request.get_json()
+    return jsonify({"changed": save_scale(class_id, data.get("minimums"), data.get("token"))})
 
 
 # ---- Emails. Only to students in a class of this teacher
@@ -48,9 +64,9 @@ def _sent_message(message):
         return "Test mode is on: sent to the test inbox, not to students."
     return message
 
-@cls_rcd_bp.route("/api/emails", methods=["POST"])
+@grades_bp.route("/api/emails", methods=["POST"])
 @for_teachers
-def send_class_record_email():
+def email_grades():
     data = request.get_json()
     to_email = data.get("to")
     subject = data.get("subject")
@@ -72,9 +88,9 @@ def send_class_record_email():
         raise ApiError(str(e), 502)
     return jsonify({"message": _sent_message(f"Email successfully sent to {to_email}")}), 200
 
-@cls_rcd_bp.route("/api/emails/batch", methods=["POST"])
+@grades_bp.route("/api/emails/batch", methods=["POST"])
 @for_teachers
-def send_class_record_email_batch():
+def email_grades_to_many():
     emails = request.get_json().get("emails")
     if not isinstance(emails, list) or not emails:
         raise ApiError("'emails' must be a non-empty list")

@@ -2,7 +2,7 @@
 Compares the grades before and after the new rules. It only reads data.
 
 "Before" is what the app used to show: missing scores counted as 0, and the final grade
-was found before rounding. "After" comes from src/utils/grades.py. Both use the grading
+was found before rounding. "After" comes from grade_rules.py. Both use the grading
 scale that the class has now, so only the rules are compared.
 """
 import csv
@@ -12,9 +12,9 @@ import click
 
 from config import DATABASE
 from ..database import db_cursor
-from ..utils.class_grades import all_classes, fetch_dicts, find_high_scores, read_counted, read_grades
-from ..utils.grades import compute_grade, exact_percentage, find_final_grade, find_shares
 from ..utils.maintainer import maintainer_command
+from .class_grades import all_classes, fetch_dicts, find_high_scores, read_counted, read_grades
+from .grade_rules import compute_grade, exact_percentage, find_final_grade, find_shares
 
 _CENT = Decimal("0.01")
 

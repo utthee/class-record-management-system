@@ -12,7 +12,6 @@ from .deleted_classes import delete_class, get_contents, get_deleted_classes, re
 from .school_years import current_year, get_school_years
 from ..utils.access import for_deleted_classes, for_teachers, get_current_user_id
 from ..utils.errors import ApiError
-from ..utils.grading_scale import preview_scale, save_scale
 from ..utils.targets import set_class_target, set_outcome_target
 from ..utils.validation import read_text
 
@@ -118,19 +117,6 @@ def class_contents(class_id):
 def change_class_target(class_id):
     set_class_target(class_id, request.get_json().get("target"))
     return jsonify({"message": "Target saved"})
-
-
-@classes_bp.route("/api/classes/<int:class_id>/grading_scale/preview", methods=["POST"])
-@for_teachers
-def preview_grading_scale(class_id):
-    return jsonify(preview_scale(class_id, request.get_json().get("minimums")))
-
-
-@classes_bp.route("/api/classes/<int:class_id>/grading_scale", methods=["PUT"])
-@for_teachers
-def change_grading_scale(class_id):
-    data = request.get_json()
-    return jsonify({"changed": save_scale(class_id, data.get("minimums"), data.get("token"))})
 
 
 # ---- Learning outcomes, and the outcomes that they support

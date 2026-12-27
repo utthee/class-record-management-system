@@ -3,8 +3,8 @@ Deleted classes. A class is only marked as deleted, so nothing in it is lost and
 restored exactly as it was. The access check and lock_class treat it as not found.
 """
 from ..database import FetchMode, db_cursor, execute_query
+from ..grades.class_grades import get_class_info, lock_class
 from ..utils.change_log import add_to_log
-from ..utils.class_grades import get_class_info, lock_class
 from ..utils.errors import ApiError
 from .class_fields import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 

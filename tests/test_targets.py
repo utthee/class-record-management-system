@@ -5,7 +5,7 @@ import psycopg2
 import pytest
 
 from src.database import execute_query
-from src.utils.grades import average_result
+from src.grades.grade_rules import average_result
 from tests.conftest import ANA, BEN, CS101, CS102, add_student, assessment, class_form, enroll, one, rows, save_score, score_ids, url
 
 BAD_TARGETS = [0, 101, -5, 60.5, "60", True, float("nan"), float("inf"), [60], {}]
