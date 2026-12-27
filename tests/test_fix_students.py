@@ -3,7 +3,7 @@ import psycopg2
 import pytest
 
 from tests.test_database_rules import STUDENT_RULES, problems, query, undo
-from tests.test_migrations import newest, run, structure  # noqa: F401 (newest is a fixture)
+from tests.test_migrations import before_ids, newest, run, structure  # noqa: F401 (two are fixtures)
 
 FIX = "020_fix_students.sql"
 BROKEN = """
@@ -18,12 +18,12 @@ BROKEN = """
 
 
 @pytest.fixture
-def before(newest):
+def before(before_ids):
     """The database without 018, like the one that had these students."""
-    undo(newest, FIX)
-    run(newest, "rollbacks", STUDENT_RULES)
-    newest.execute(BROKEN)
-    return newest
+    undo(before_ids, FIX)
+    run(before_ids, "rollbacks", STUDENT_RULES)
+    before_ids.execute(BROKEN)
+    return before_ids
 
 
 def students(cursor):
@@ -58,12 +58,12 @@ def test_a_student_who_was_changed_since_is_kept_by_the_rollback(before):
     assert emails["2003-0001"] == "new@example.com" and emails["2003-0003"] == "asa. dejesus8 @g.msuiit.edu.ph"
 
 
-def test_changes_nothing_where_the_rules_are_on(newest):
-    undo(newest, FIX)
-    saved, old_structure = students(newest), structure(newest)
-    run(newest, "migrations", FIX)
-    assert (students(newest), structure(newest)) == (saved, old_structure)
-    assert query(newest, "SELECT count(*) FROM public.removed_data") == [(0,)]
+def test_changes_nothing_where_the_rules_are_on(before_ids):
+    undo(before_ids, FIX)
+    saved, old_structure = students(before_ids), structure(before_ids)
+    run(before_ids, "migrations", FIX)
+    assert (students(before_ids), structure(before_ids)) == (saved, old_structure)
+    assert query(before_ids, "SELECT count(*) FROM public.removed_data") == [(0,)]
 
 
 def test_a_student_without_an_id_stops_it(before):

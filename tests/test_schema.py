@@ -34,7 +34,7 @@ EVERYTHING = """
 
 
 def build(cursor, *files):
-    cursor.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+    cursor.execute("DROP SCHEMA IF EXISTS replaced CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
     for sql in files:
         cursor.execute(sql)
     cursor.execute("SET search_path TO public")

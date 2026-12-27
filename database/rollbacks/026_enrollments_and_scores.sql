@@ -16,4 +16,9 @@ ALTER TABLE replaced.removed_benchmark SET SCHEMA public;
 ALTER FUNCTION replaced.add_assessment() SET SCHEMA public;
 ALTER FUNCTION replaced.student_enrolls() SET SCHEMA public;
 
+-- 026 needs it when it is run again
+CREATE VIEW replaced.class_ids AS
+SELECT cl.id AS class_id, cl.section_code, upper(c.code) AS subject_code, t.academic_year, t.semester
+FROM public.classes cl JOIN public.courses c ON c.id = cl.course_id JOIN public.terms t ON t.id = cl.term_id;
+
 COMMIT;

@@ -20,13 +20,40 @@ def newest():
     db.close()
 
 
-@pytest.fixture
-def cursor(newest):
-    """The database as it was after 012, for the tests of the first migrations."""
+def undo(cursor, first, last="999"):
+    """Undo every migration from first to last, the newest one first."""
     for name in reversed(MIGRATIONS):
-        if name >= "013":
-            run(newest, "rollbacks", name)
+        if first <= name < last:
+            run(cursor, "rollbacks", name)
+
+
+def redo(cursor, first):
+    for name in MIGRATIONS:
+        if name >= first:
+            run(cursor, "migrations", name)
+
+
+@pytest.fixture
+def before_ids(newest):
+    """The database as it was after 020, before every record had an ID."""
+    undo(newest, "021")
+    drop_saved(newest)
     return newest
+
+
+@pytest.fixture
+def cursor(before_ids):
+    """The database as it was after 012, for the tests of the first migrations."""
+    undo(before_ids, "013", "021")
+    return before_ids
+
+
+def drop_saved(cursor):
+    """Rollbacks keep what the older tables have no place for."""
+    cursor.execute("SELECT string_agg('public.' || tablename, ', ') FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'rollback_%'")
+    [(tables,)] = cursor.fetchall()
+    if tables:
+        cursor.execute(f"DROP TABLE {tables}")
 
 
 def structure(cursor):
@@ -78,12 +105,12 @@ def takes(cursor, columns="title, score, needs_review"):
 
 def test_undo_all_and_repeat(newest):
     cursor = newest
-    add_scores(cursor)
     new = structure(cursor)
+    undo(cursor, "021")
+    add_scores(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "020_fix_students.sql"
-    for name in reversed(MIGRATIONS):
-        run(cursor, "rollbacks", name)
+    assert MIGRATIONS[-1] == "028_remove_replaced_tables.sql"
+    undo(cursor, "001", "021")
 
     columns = {row[:2] for row in structure(cursor)}
     assert not {table for table, _ in columns} & {"login_session", "student_change_log", "change_log", "dismissed_email_notice", "program", "program_outcome", "learning_outcome_link", "deleted_outcome_code", "removed_benchmark", "school_setting", "removed_data"}
@@ -96,13 +123,10 @@ def test_undo_all_and_repeat(newest):
     assert takes(cursor, "DISTINCT ON (title) title, score")[0] == ("New", 0)  # the old default is back
     cursor.execute("DELETE FROM public.enrolls WHERE student_id = '2099-0002'")
 
-    for name in MIGRATIONS:
-        run(cursor, "migrations", name)
-    cursor.execute("DROP TABLE public.rollback_004_missing_scores, public.rollback_005_users, public.rollback_005_change_log, "
-                   "public.rollback_007_program_outcome, public.rollback_007_learning_outcome_link, "
-                   "public.rollback_008_deleted_section, public.rollback_008_deleted_outcome_code, public.rollback_009_outcome_target, public.rollback_011_students, "
-                   "public.rollback_012_grading_scale, public.rollback_012_school_setting")
+    redo(cursor, "001")
+    drop_saved(cursor)
     assert structure(cursor) == new
+    undo(cursor, "021")
     assert data(cursor)["students"] == students
     # Every zero is kept and marked, because nobody can tell which ones are missing
     assert takes(cursor, "title, score::text, needs_review") == [("New", "0", True), ("Old", "0", True), ("Quiz", "33.3", False)]
