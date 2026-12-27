@@ -4,12 +4,13 @@ import { api } from "../../api/client";
 import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { FormError } from "../../components/ui/Field";
+import { classApi } from "../../lib/classes";
 
 const keyOf = ({ studentId, title }) => `${studentId}\n${title}`;
 
 /**
  * Old zeros may be missing scores, because the app used to save both as 0. The
- * teacher decides for each one. `items` is a list of { studentId, title }.
+ * teacher decides for each one. `items` is a list of { studentId, title, enrollment_id, assessment_id }.
  */
 export default function ReviewZerosDialog({ section, items, nameOf, onClose }) {
   const [waiting, setWaiting] = useState(items);
@@ -22,10 +23,9 @@ export default function ReviewZerosDialog({ section, items, nameOf, onClose }) {
     setIsSaving(true);
     setError("");
     try {
-      await api.post("/api/class_record/review_zeros", {
-        ...section,
+      await api.post(classApi(section, "scores/review"), {
         answer: choice,
-        items: chosen.map(({ studentId, title }) => ({ student_id: studentId, title })),
+        items: chosen.map(({ enrollment_id, assessment_id }) => ({ enrollment_id, assessment_id })),
       });
       const done = new Set(chosen.map(keyOf));
       setWaiting((list) => list.filter((item) => !done.has(keyOf(item))));

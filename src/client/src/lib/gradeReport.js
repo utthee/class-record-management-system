@@ -1,4 +1,5 @@
 import { api } from "../api/client";
+import { classApi } from "./classes";
 import { sortStudents } from "./students";
 
 /**
@@ -8,8 +9,8 @@ import { sortStudents } from "./students";
  */
 export async function loadReport(section) {
   const [record, { assessments }] = await Promise.all([
-    api.get("/api/class_record", section),
-    api.get("/api/section/assessments", section),
+    api.get(classApi(section, "grades")),
+    api.get(classApi(section, "assessments")),
   ]);
   if (!record.class_records) throw new Error("This class has no grades to report yet.");
   return { assessments, students: sortStudents(record.class_records), minimums: record.grading_scale.minimums };

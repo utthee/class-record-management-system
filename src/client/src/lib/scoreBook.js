@@ -34,8 +34,8 @@ export class ScoreBook {
     this.#limit = limit;
     for (const row of rows) {
       const scores = Object.fromEntries(Object.keys(assessments).map((title) => [title, row[title] ?? null]));
-      this.#saved.set(row.student_id, scores);
-      this.#setGrade(row.student_id, row);
+      this.#saved.set(row.student_number, scores);
+      this.#setGrade(row.student_number, row);
     }
   }
 
@@ -84,11 +84,11 @@ export class ScoreBook {
     return [...this.#oldZeros].flatMap(([studentId, titles]) => titles.map((title) => ({ studentId, title })));
   }
 
-  /** Saved scores above the highest score, from old records: [{ student_id, title, score, max_score }] */
+  /** Saved scores above the highest score, from old records: [{ student_number, title, score, max_score }] */
   getHighScores() {
-    return [...this.#saved].flatMap(([student_id, scores]) =>
+    return [...this.#saved].flatMap(([student_number, scores]) =>
       Object.entries(scores)
-        .map(([title, score]) => ({ student_id, title, score, max_score: this.#assessments[title].max_score }))
+        .map(([title, score]) => ({ student_number, title, score, max_score: this.#assessments[title].max_score }))
         .filter(({ score, max_score }) => score !== null && score > max_score),
     );
   }
@@ -204,9 +204,9 @@ export class ScoreBook {
     let error = null;
     try {
       const saved = await this.#save({
-        student_id: studentId,
-        asmtId: title,
-        asmtScore: value,
+        studentId,
+        title,
+        score: value,
         // Undo puts an old zero back in the review
         ...(isOldZero && value === 0 && { needs_review: true }),
       });

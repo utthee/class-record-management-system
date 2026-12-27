@@ -32,7 +32,7 @@ const StudentRow = memo(function StudentRow({ book, student, row, columns, activ
           <Avatar firstName={student.first_name} lastName={student.last_name} className="hidden size-10 text-sm sm:grid" />
           <span className="min-w-0 flex-1 leading-tight">
             <span className="line-clamp-2 font-semibold sm:block sm:truncate">{student.last_name}, {student.first_name}</span>
-            <span className="tabular hidden text-sm text-ink-soft sm:block">{student.student_id}</span>
+            <span className="tabular hidden text-sm text-ink-soft sm:block">{student.student_number}</span>
           </span>
           <IconButton icon={Mail} label={`Email grades to ${student.first_name} ${student.last_name}`} onClick={() => onEmail(student)} className="-mr-2 hidden text-ink-soft lg:grid" />
         </span>
@@ -54,7 +54,7 @@ const StudentRow = memo(function StudentRow({ book, student, row, columns, activ
           onDraft={onDraft}
         />
       ))}
-      <Totals book={book} studentId={student.student_id} />
+      <Totals book={book} studentId={student.student_number} />
     </tr>
   );
 });
@@ -120,7 +120,7 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
             const isActiveRow = row === sel.row;
             return (
               <StudentRow
-                key={student.student_id}
+                key={student.student_number}
                 book={book}
                 student={student}
                 row={row}

@@ -16,7 +16,7 @@ export default function HighScoreNotice({ scores, nameOf, onCorrect }) {
       title={`${scores.length} ${isOne ? "score is" : "scores are"} above the highest score.`}
       action={<Button onClick={() => onCorrect(first)}>Correct {isOne ? "score" : "scores"}</Button>}
       list={[
-        ...scores.slice(0, SHOWN).map(({ student_id, title, score, max_score }) => `${nameOf(student_id)}, ${title}: ${score} out of ${max_score}`),
+        ...scores.slice(0, SHOWN).map(({ student_number, title, score, max_score }) => `${nameOf(student_number)}, ${title}: ${score} out of ${max_score}`),
         ...(scores.length > SHOWN ? [`and ${scores.length - SHOWN} more`] : []),
       ]}
     >

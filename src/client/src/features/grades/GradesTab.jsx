@@ -11,7 +11,7 @@ import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByType } from "../../lib/assessments";
-import { classUrl } from "../../lib/classes";
+import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { loadReport } from "../../lib/gradeReport";
 import { gradeWarnings } from "../../lib/gradeWarnings";
@@ -37,17 +37,19 @@ const DONE = { paste: "Pasted", clear: "Cleared", fill: "Filled" };
 
 async function loadGrades(section) {
   const [record, { assessments }] = await Promise.all([
-    api.get("/api/class_record", section),
-    api.get("/api/section/assessments", section),
+    api.get(classApi(section, "grades")),
+    api.get(classApi(section, "assessments")),
   ]);
   if (!record.assessments || !record.class_records) return { assessments, students: [], book: null };
+  const enrollments = new Map(record.class_records.map((row) => [row.student_number, row.enrollment_id]));
   return {
     assessments,
     students: sortStudents(record.class_records),
     book: new ScoreBook({
       rows: record.class_records,
       assessments: record.assessments,
-      save: (score) => api.put("/api/v2/class_record", { ...section, ...score }),
+      save: ({ studentId, title, ...score }) =>
+        api.put(classApi(section, "scores"), { enrollment_id: enrollments.get(studentId), assessment_id: record.assessments[title].id, ...score }),
     }),
   };
 }
@@ -88,13 +90,13 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
   const shown = useMemo(() => students.filter((student) => matchesStudent(student, search)), [students, search]);
 
   const nameOf = (studentId) => {
-    const student = students.find(({ student_id }) => student_id === studentId);
+    const student = students.find(({ student_number }) => student_number === studentId);
     return `${student.first_name} ${student.last_name}`;
   };
 
   const applyMany = (kind, cells) => {
     const undo = book.setScores(
-      cells.map(({ row, col, text }) => ({ studentId: shown[row].student_id, title: columns[col].title, text })),
+      cells.map(({ row, col, text }) => ({ studentId: shown[row].student_number, title: columns[col].title, text })),
     );
     toast(`${DONE[kind]} ${cells.length} ${cells.length === 1 ? "score" : "scores"}`, {
       duration: 15000,
@@ -105,8 +107,8 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
   const grid = useGridSelection({
     rowCount: shown.length,
     colCount: columns.length,
-    readText: (row, col) => (shown[row] && columns[col] ? book.getCell(shown[row].student_id, columns[col].title).text : ""),
-    onCommit: (row, col, text) => book.setScore(shown[row].student_id, columns[col].title, text),
+    readText: (row, col) => (shown[row] && columns[col] ? book.getCell(shown[row].student_number, columns[col].title).text : ""),
+    onCommit: (row, col, text) => book.setScore(shown[row].student_number, columns[col].title, text),
     onChangeMany: (kind, cells) => {
       if (kind === "clear" && cells.length > 1) setPendingClear(cells);
       else applyMany(kind, cells);
@@ -124,7 +126,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
     setView("scores");
     changeFilter(setSearch)("");
     setType("all");
-    const row = students.findIndex(({ student_id }) => student_id === studentId);
+    const row = students.findIndex(({ student_number }) => student_number === studentId);
     const col = allGroups.flatMap(({ items }) => items).findIndex((item) => item.title === title);
     // Wait until the filters are cleared, so the cell exists
     setTimeout(() => {
@@ -136,7 +138,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
     const { studentId, title } = book.getUnsaved().find(({ status }) => status === "invalid");
     editScore(studentId, title);
   };
-  const correct = ({ student_id, title }) => editScore(student_id, title);
+  const correct = ({ student_number, title }) => editScore(student_number, title);
 
   /** Printing and emailing need every score to be saved first. */
   const whenSaved = (label, action) => () => {
@@ -145,15 +147,19 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
   };
 
   const warningsFor = (list) => {
-    const ids = new Set(list.map(({ student_id }) => student_id));
+    const ids = new Set(list.map(({ student_number }) => student_number));
     return gradeWarnings({
       assessments,
       incomplete: [...ids].filter((id) => book.getRow(id).isIncomplete).length,
       oldZeros: book.getOldZeros().filter(({ studentId }) => ids.has(studentId)).length,
-      highScores: book.getHighScores().filter(({ student_id }) => ids.has(student_id)).length,
+      highScores: book.getHighScores().filter(({ student_number }) => ids.has(student_number)).length,
     });
   };
-  const reviewZeros = whenSaved("review old zeros", () => setZerosToReview(book.getOldZeros()));
+  const reviewZeros = whenSaved("review old zeros", () => setZerosToReview(book.getOldZeros().map((item) => ({
+    ...item,
+    enrollment_id: students.find(({ student_number }) => student_number === item.studentId).enrollment_id,
+    assessment_id: assessments.find(({ title }) => title === item.title).id,
+  }))));
 
   const openReport = async () => {
     setPrintWarnings(null);
@@ -294,7 +300,7 @@ function Gradebook({ section, details, assessments, students, book, reload, relo
         />
       )}
       {printWarnings && <PrintDialog warnings={printWarnings} onPrint={openReport} onClose={() => setPrintWarnings(null)} />}
-      {report && <PrintReport section={section} subjectName={details.subject_name} students={report.students} minimums={report.minimums} teacher={user.name} onDone={finishPrint} />}
+      {report && <PrintReport section={section} subjectName={details.course_name} students={report.students} minimums={report.minimums} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(section)} book={book} nameOf={nameOf} />
     </div>
   );

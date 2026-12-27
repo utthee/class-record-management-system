@@ -19,7 +19,7 @@ function setup({ students = ["A"], scores = { Quiz: 25, Final: 50 }, limit } = {
   const db = Object.fromEntries(students.map((id) => [id, { ...scores }]));
   const requests = [];
   const book = new ScoreBook({
-    rows: students.map((id) => ({ student_id: id, ...scores, ...gradeOf(scores) })),
+    rows: students.map((id) => ({ student_number: id, ...scores, ...gradeOf(scores) })),
     assessments: ASSESSMENTS,
     limit,
     save: (payload) =>
@@ -28,8 +28,8 @@ function setup({ students = ["A"], scores = { Quiz: 25, Final: 50 }, limit } = {
         requests.push({
           ...payload,
           ok: async () => {
-            db[payload.student_id][payload.asmtId] = payload.asmtScore;
-            resolve({ score: payload.asmtScore, ...gradeOf(db[payload.student_id]) });
+            db[payload.studentId][payload.title] = payload.score;
+            resolve({ score: payload.score, ...gradeOf(db[payload.studentId]) });
             await tick();
           },
           fail: async () => {
@@ -120,7 +120,7 @@ test("undo works when only some cells were cleared", async () => {
     { studentId: "A", title: "Quiz", text: "" },
     { studentId: "B", title: "Quiz", text: "" },
   ]);
-  assert.equal(requests[0].asmtScore, null);
+  assert.equal(requests[0].score, null);
   await requests[0].ok();
   await requests[1].fail();
   assert.deepEqual([db.A.Quiz, db.B.Quiz], [null, 25]);
@@ -183,14 +183,14 @@ test("a stored score that is out of range is pointed out, not changed", () => {
 });
 
 test("an old zero leaves the review when it changes, and undo brings it back", async () => {
-  const row = { student_id: "A", Quiz: 0, Final: 50, percentage: "30.00", final_grade: "5.00", missing: [], needs_review: ["Quiz"] };
+  const row = { student_number: "A", Quiz: 0, Final: 50, percentage: "30.00", final_grade: "5.00", missing: [], needs_review: ["Quiz"] };
   const sent = [];
   const book = new ScoreBook({
     rows: [row],
     assessments: ASSESSMENTS,
     save: async (payload) => {
       sent.push(payload);
-      return { ...row, score: payload.asmtScore, needs_review: payload.needs_review ? ["Quiz"] : [] };
+      return { ...row, score: payload.score, needs_review: payload.needs_review ? ["Quiz"] : [] };
     },
   });
   assert.deepEqual(book.getOldZeros(), [{ studentId: "A", title: "Quiz" }]);
@@ -201,6 +201,6 @@ test("an old zero leaves the review when it changes, and undo brings it back", a
   assert.deepEqual(book.getOldZeros(), []);
   undo();
   await tick();
-  assert.deepEqual(sent.map(({ asmtScore, needs_review }) => [asmtScore, needs_review]), [[null, undefined], [0, true]]);
+  assert.deepEqual(sent.map(({ score, needs_review }) => [score, needs_review]), [[null, undefined], [0, true]]);
   assert.deepEqual(book.getOldZeros(), [{ studentId: "A", title: "Quiz" }]);
 });

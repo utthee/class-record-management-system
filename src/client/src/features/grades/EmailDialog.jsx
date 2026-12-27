@@ -26,8 +26,8 @@ export default function EmailDialog({ section, details, students, warnings, onCl
   const [error, setError] = useState("");
 
   const withEmail = students.filter(({ email }) => email);
-  const waiting = withEmail.filter(({ student_id }) => !sentIds.includes(student_id));
-  const changedEmails = waiting.filter((student) => student.email_changed_at && !dismissedIds.includes(student.student_id));
+  const waiting = withEmail.filter(({ student_number }) => !sentIds.includes(student_number));
+  const changedEmails = waiting.filter((student) => student.email_changed_at && !dismissedIds.includes(student.student_number));
   const isSingle = students.length === 1;
   const [first] = students;
 
@@ -39,21 +39,21 @@ export default function EmailDialog({ section, details, students, warnings, onCl
     try {
       const report = await loadReport(section);
       const emails = report.students
-        .filter(({ student_id }) => waiting.some((student) => student.student_id === student_id))
+        .filter(({ student_number }) => waiting.some((student) => student.student_number === student_number))
         .map((student) => ({
-          id: student.student_id,
-          ...gradeEmail({ student, assessments: report.assessments, minimums: report.minimums, section, subjectName: details.subject_name, teacher: user.name }),
+          id: student.student_number,
+          ...gradeEmail({ student, assessments: report.assessments, minimums: report.minimums, section, subjectName: details.course_name, teacher: user.name }),
         }));
 
       let message = "";
       if (isSingle) {
         const [{ to, subject, html, text }] = emails;
-        ({ message } = await api.post("/api/class_record/send_email", { to, subject, html_content: html, text_content: text }));
+        ({ message } = await api.post("/api/emails", { to, subject, html_content: html, text_content: text }));
       } else {
         for (let start = 0; start < emails.length; start += BATCH_SIZE) {
           const batch = emails.slice(start, start + BATCH_SIZE);
           const body = { emails: batch.map(({ to, subject, html, text }) => ({ to, subject, html, text })) };
-          ({ message } = await api.post("/api/class_record/send_email_batch", body));
+          ({ message } = await api.post("/api/emails/batch", body));
           // If a later batch fails, trying again must not email these students twice
           setSentIds((ids) => [...ids, ...batch.map(({ id }) => id)]);
         }
@@ -86,10 +86,10 @@ export default function EmailDialog({ section, details, students, warnings, onCl
             <p className="font-semibold">Check {changedEmails.length === 1 ? "this address" : "these addresses"} first. An administrator changed {changedEmails.length === 1 ? "it" : "them"}:</p>
             <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
               {changedEmails.map((student) => (
-                <li key={student.student_id}>
+                <li key={student.student_number}>
                   <p>{student.first_name} {student.last_name}</p>
                   <p className="break-all">{student.email}</p>
-                  <EmailNotice student={student} onDismissed={() => setDismissedIds((ids) => [...ids, student.student_id])} />
+                  <EmailNotice student={student} onDismissed={() => setDismissedIds((ids) => [...ids, student.student_number])} />
                 </li>
               ))}
             </ul>

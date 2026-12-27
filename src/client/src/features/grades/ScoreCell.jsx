@@ -18,7 +18,7 @@ const STATUS_LABELS = { waiting: "saving", saving: "saving", saved: "saved", fai
  * "edit" (typing replaces, arrows move) or "caret" (arrows move in the text).
  */
 function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, hasHandle, showsAbove, isGroupEnd, onDraft }) {
-  const cell = useSyncExternalStore(book.subscribe, () => book.getCell(student.student_id, column.title));
+  const cell = useSyncExternalStore(book.subscribe, () => book.getCell(student.student_number, column.title));
   const cellRef = useRef(null);
   const inputRef = useRef(null);
   const isActive = Boolean(mode);

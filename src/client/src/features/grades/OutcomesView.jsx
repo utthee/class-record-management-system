@@ -1,7 +1,7 @@
 import { Target, TrendingDown, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import { classUrl } from "../../lib/classes";
+import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { showPercent, studentResult, summarizeOutcomes } from "../../lib/outcomes";
 import { count, linkedPrograms } from "../../lib/programOutcomes";
@@ -37,7 +37,7 @@ function StudentTable({ students, outcomes, highScores }) {
         </thead>
         <tbody>
           {students.map((student) => (
-            <tr key={student.student_id}>
+            <tr key={student.student_number}>
               <th scope="row" className={cn(name, "bg-sheet font-medium")}>{student.last_name}, {student.first_name}</th>
               {outcomes.map((outcome) => {
                 const { result, isBelow, isAffected } = studentResult(student, outcome, highScores);
@@ -60,7 +60,7 @@ function StudentTable({ students, outcomes, highScores }) {
 /** Results per learning outcome, from the scores saved on the server. */
 export default function OutcomesView({ section, nameOf, onCorrect, onTargetsChanged }) {
   const { data, error, isLoading, reload } = useApi(classUrl(section, "outcomes"), async () => {
-    const [results, { programs }] = await Promise.all([api.get("/api/achievements", section), api.get("/api/section/program_outcomes", section)]);
+    const [results, { programs }] = await Promise.all([api.get(classApi(section, "outcome_results")), api.get(classApi(section, "outcomes"))]);
     return { ...results, data: sortStudents(results.data), programs };
   });
   const targets = useTargetDialogs({
@@ -102,7 +102,7 @@ export default function OutcomesView({ section, nameOf, onCorrect, onTargetsChan
                 key={code}
                 code={`LO${code}`}
                 description={description}
-                details={data.programs.length > 0 && <p className="text-ink-soft">{linkedPrograms(data.programs, code).join("; ") || "No program outcome linked"}</p>}
+                details={data.programs.length > 0 && <p className="text-ink-soft">{linkedPrograms(data.programs, code).join("; ") || "No outcome linked"}</p>}
                 attainment={attainment}
                 average={average}
                 averageLabel="Class average"

@@ -43,7 +43,7 @@ export default function PrintReport({ section, subjectName, students, minimums, 
           )}
           <div className="mb-3 flex justify-between gap-6">
             <p>
-              <strong>{section.subject_code} {section.section_code}, {subjectName}</strong><br />
+              <strong>{section.course_code} {section.section_code}, {subjectName}</strong><br />
               SY {section.academic_year}, {section.semester}
             </p>
             <p className="whitespace-nowrap">Page {index + 1} of {pages.length}</p>
@@ -56,9 +56,9 @@ export default function PrintReport({ section, subjectName, students, minimums, 
             </thead>
             <tbody>
               {rows.map((student, row) => (
-                <tr key={student.student_id} className="break-inside-avoid">
+                <tr key={student.student_number} className="break-inside-avoid">
                   <td className={cell}>{start + row + 1}</td>
-                  <td className={`${cell} whitespace-nowrap`}>{student.student_id}</td>
+                  <td className={`${cell} whitespace-nowrap`}>{student.student_number}</td>
                   <td className={cell}>{`${student.last_name}, ${student.first_name}`.toUpperCase()}</td>
                   <td className={cell}>{student.percentage ?? "-"}</td>
                   <td className={cell}>{student.final_grade ?? "-"}</td>
