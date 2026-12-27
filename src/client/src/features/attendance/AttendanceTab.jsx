@@ -6,9 +6,9 @@ import { api } from "../../api/client";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import TabPage, { ViewSwitch } from "../../components/ui/TabPage";
 import { percent } from "../../lib/assessments";
 import { classApi, classUrl } from "../../lib/classes";
-import { cn } from "../../lib/cn";
 import { count } from "../../lib/count";
 import { sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
@@ -56,21 +56,9 @@ function Attendance({ classInfo, data, reload }) {
   };
 
   return (
-    <div className={cn("mx-auto px-5 py-6 sm:px-10 sm:py-8", view === "take" && "max-w-5xl")}>
+    <TabPage isWide>
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="View" className="flex rounded-full bg-ground p-1 max-sm:w-full">
-          {VIEWS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              onClick={() => open(id === "results" ? { view: "results" } : {})}
-              className={cn("min-h-10 flex-auto rounded-full px-4 font-semibold whitespace-nowrap sm:px-5", view === id ? "bg-sheet text-(--cover) shadow-sm" : "text-ink-soft hover:text-ink")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <ViewSwitch views={VIEWS} value={view} onChange={(id) => open(id === "results" ? { view: "results" } : {})} />
         <div className="flex flex-wrap gap-3 max-sm:w-full sm:ml-auto">
           <Button icon={Settings2} onClick={() => navigate(classUrl(classInfo, "attendance/settings"))} className="max-sm:flex-1 max-sm:px-3">Settings</Button>
           <Button variant={sessions.length === 0 ? "secondary" : "primary"} icon={CalendarPlus} onClick={whenSaved("add")} className="max-sm:flex-1 max-sm:px-3">Add class day</Button>
@@ -92,7 +80,7 @@ function Attendance({ classInfo, data, reload }) {
         ) : view === "take" ? (
           <TakeAttendance book={book} sessions={sessions} session={session} students={students} limit={settings.absence_limit} onSession={openDay} onEdit={whenSaved("edit")} onDelete={whenSaved("delete")} />
         ) : (
-          <AttendanceResults book={book} sessions={sessions} students={students} settings={settings} onSession={openDay} />
+          <AttendanceResults book={book} sessions={sessions} students={students} settings={settings} peopleUrl={classUrl(classInfo, "people")} onSession={openDay} />
         )}
       </div>
 
@@ -127,7 +115,7 @@ function Attendance({ classInfo, data, reload }) {
         />
       )}
       <LeaveGuard book={book} nameOf={nameOf} what="attendance" />
-    </div>
+    </TabPage>
   );
 }
 
@@ -139,7 +127,7 @@ export default function AttendanceTab() {
   });
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-  if (isLoading) return <div className="mx-auto max-w-5xl space-y-4 p-6 sm:p-10"><Skeleton className="h-11 max-w-md" label="Loading attendance" /><Skeleton count={6} className="h-16" /></div>;
+  if (isLoading) return <TabPage isWide><div className="space-y-4"><Skeleton className="h-11 max-w-md" label="Loading attendance" /><Skeleton count={6} className="h-16" /></div></TabPage>;
   if (data.students.length === 0) {
     return (
       <EmptyState

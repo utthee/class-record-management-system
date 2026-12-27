@@ -22,7 +22,7 @@ function StudentTable({ students, outcomes, highScores }) {
   const cell = "tabular border-b border-line px-4 py-3 text-right whitespace-nowrap";
   const name = "sticky left-0 z-[1] border-b border-r border-line px-4 py-3 text-left";
   return (
-    <div tabIndex={0} role="region" aria-label="Results per student" className="mt-8 max-h-[calc(100dvh-9rem)] overflow-auto border-y border-line sm:rounded-2xl sm:border-x">
+    <div tabIndex={0} role="region" aria-label="Results per student" className="mt-8 max-h-[calc(100dvh-9rem)] overflow-auto border-y border-line max-sm:-mx-(--edge) sm:rounded-2xl sm:border-x">
       <table className="w-full border-separate border-spacing-0">
         <caption className="sr-only">Average result of each student per learning outcome</caption>
         <thead>
@@ -75,7 +75,7 @@ export default function LearningOutcomesView({ classInfo, nameOf, onCorrect, onT
   });
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-  if (isLoading) return <div className="px-4 pt-6 sm:px-0"><Skeleton className="h-96" label="Loading results" /></div>;
+  if (isLoading) return <div className="pt-6"><Skeleton className="h-96" label="Loading results" /></div>;
 
   const outcomes = describeOutcomes(data);
   if (outcomes.length === 0) {
@@ -86,7 +86,7 @@ export default function LearningOutcomesView({ classInfo, nameOf, onCorrect, onT
   const own = outcomes.filter(({ is_own }) => is_own).length;
   return (
     <div className="pt-6">
-      <div className="space-y-6 px-4 sm:px-0">
+      <div className="space-y-6">
         <HighScoreNotice scores={data.high_scores} nameOf={nameOf} onCorrect={onCorrect} />
         <div>
           <ClassTarget target={data.class_target} onChange={targets.openClass} />
@@ -123,7 +123,7 @@ export default function LearningOutcomesView({ classInfo, nameOf, onCorrect, onT
       </div>
 
       {assessed.length > 0 && <StudentTable students={data.data} outcomes={assessed} highScores={data.high_scores} />}
-      <p className="px-4 pt-3 text-ink-soft sm:px-0">Work that is not scored yet is left out.</p>
+      <p className="pt-3 text-ink-soft">Work that is not scored yet is left out.</p>
       {targets.dialog}
     </div>
   );

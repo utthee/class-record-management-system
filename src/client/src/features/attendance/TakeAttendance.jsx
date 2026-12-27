@@ -10,15 +10,17 @@ import { cn } from "../../lib/cn";
 import { count } from "../../lib/count";
 import { matchesStudent } from "../../lib/students";
 import SaveStatus from "../grades/SaveStatus";
-import { forAllPresent, NOT_MARKED, sessionName, STATUSES } from "./attendance";
+import { forAllPresent, isBefore, JOINED_LATER, NOT_MARKED, sessionName, STATUSES } from "./attendance";
 import MarkingList from "./MarkingList";
 import NoteDialog from "./NoteDialog";
 
 /** How many students have each status on this day, with what is on the screen now. */
 function DayTotals({ book, session, students }) {
   const text = useSyncExternalStore(book.subscribe, () => {
-    const marks = students.map(({ enrollment_id }) => book.getMark(session.id, enrollment_id).status);
-    return [...STATUSES.map(({ value, label }) => `${label} ${marks.filter((mark) => mark === value).length}`), `${NOT_MARKED} ${marks.filter((mark) => !mark).length}`].join("|");
+    const marks = students.map((student) => book.getMark(session.id, student.enrollment_id).status ?? (isBefore(session, student) ? JOINED_LATER : NOT_MARKED));
+    const countOf = (mark) => marks.filter((item) => item === mark).length;
+    const later = countOf(JOINED_LATER);
+    return [...STATUSES.map(({ value, label }) => `${label} ${countOf(value)}`), `${NOT_MARKED} ${countOf(NOT_MARKED)}`, ...(later > 0 ? [`${JOINED_LATER} ${later}`] : [])].join("|");
   });
   return (
     <ul aria-label="Totals of this day" className="tabular flex flex-wrap gap-x-4 gap-y-0.5 text-sm sm:text-base">
@@ -57,7 +59,6 @@ export default function TakeAttendance({ book, sessions, session, students, limi
   return (
     <>
       <div className="flex items-center gap-1">
-        <IconButton icon={ChevronLeft} label="Class day before" aria-disabled={at === 0} className="-ml-2 aria-disabled:opacity-40" onClick={() => at > 0 && onSession(sessions[at - 1].id)} />
         <Select
           aria-label="Class day"
           className="h-11 min-w-0 flex-1 rounded-full border-line-strong font-semibold sm:max-w-sm"
@@ -65,6 +66,7 @@ export default function TakeAttendance({ book, sessions, session, students, limi
           onChange={(value) => onSession(Number(value))}
           options={[...sessions].reverse().map((item) => ({ value: String(item.id), label: sessionName(item) }))}
         />
+        <IconButton icon={ChevronLeft} label="Class day before" aria-disabled={at === 0} className="aria-disabled:opacity-40" onClick={() => at > 0 && onSession(sessions[at - 1].id)} />
         <IconButton icon={ChevronRight} label="Next class day" aria-disabled={at === sessions.length - 1} className="aria-disabled:opacity-40" onClick={() => at < sessions.length - 1 && onSession(sessions[at + 1].id)} />
         <Menu
           trigger={<IconButton icon={EllipsisVertical} label="Options for this class day" className="-mr-2" />}
@@ -78,7 +80,7 @@ export default function TakeAttendance({ book, sessions, session, students, limi
       </div>
 
       {/* Below the header on phones, and below the tabs */}
-      <div className="sticky top-30 z-10 -mx-5 mt-4 flex items-center justify-between gap-4 border-b border-line bg-sheet px-5 py-2 sm:-mx-10 sm:px-10 lg:top-14">
+      <div className="sticky top-30 z-10 -mx-(--edge) mt-4 flex items-center gap-x-6 border-b border-line bg-sheet px-(--edge) py-2 max-sm:justify-between lg:top-14">
         <DayTotals book={book} session={session} students={students} />
         <div className="shrink-0"><SaveStatus book={book} noun="mark" isShort /></div>
       </div>

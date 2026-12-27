@@ -31,6 +31,21 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Always leaves room for the scrollbar, so the page does not move when it appears or disappears */
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  /* An open dialog or menu hides the scrollbar. Its room stays, so the page needs no margin instead of it */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+
+  /* Behind a dialog, the empty room is as dark as the page */
+  html:has(body[data-scroll-locked] [data-overlay]) {
+    background: color-mix(in srgb, var(--color-ink) 50%, var(--color-ground));
+  }
+
   /* Keeps the focused field clear of the bars at the top and bottom of a form page */
   html:has([data-form-bar]) {
     scroll-padding: 6rem 0 7rem;

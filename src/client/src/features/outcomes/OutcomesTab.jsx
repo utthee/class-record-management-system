@@ -2,6 +2,7 @@ import { Target } from "lucide-react";
 import { useState } from "react";
 import Notice from "../../components/ui/Notice";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import TabPage from "../../components/ui/TabPage";
 import { classUrl } from "../../lib/classes";
 import { groupKey, listOutcomes, unlinkedOutcomes, NEEDS_SETUP } from "../../lib/programOutcomes";
 import SetupNotice from "../classes/SetupNotice";
@@ -55,11 +56,11 @@ export default function OutcomesTab() {
   const { data, error, isLoading, reload } = useProgramOutcomes(classInfo);
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-  if (isLoading) return <div className="p-6 sm:p-10"><Skeleton className="h-96" label="Loading outcomes" /></div>;
+  if (isLoading) return <TabPage><Skeleton className="h-96" label="Loading outcomes" /></TabPage>;
 
   const hasOutcomes = data.learning_outcomes.length > 0;
   return (
-    <div className="mx-auto max-w-6xl px-5 py-8 sm:px-10 sm:py-10">
+    <TabPage>
       <h2 className="text-2xl font-bold">Link to program outcomes</h2>
       <p className="mt-1 max-w-prose text-ink-soft">Tick the program outcomes that each learning outcome supports. Every tick is saved right away. Grades do not change.</p>
       {!hasOutcomes && <div className="mt-6"><SetupNotice item={classInfo} /></div>}
@@ -67,6 +68,6 @@ export default function OutcomesTab() {
         <EmptyState icon={Target} title={data.needs_setup ? "This course needs setup" : "No program outcomes yet"} text={data.needs_setup ? NEEDS_SETUP : "An admin adds the outcomes. Then you can link them here."} as="h3" />
       )}
       {hasOutcomes && data.programs.length > 0 && <Links key={classUrl(classInfo)} classInfo={classInfo} data={data} />}
-    </div>
+    </TabPage>
   );
 }

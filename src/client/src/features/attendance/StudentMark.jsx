@@ -2,7 +2,7 @@ import { NotebookPen, TriangleAlert } from "lucide-react";
 import { memo, useSyncExternalStore } from "react";
 import { cn } from "../../lib/cn";
 import { shortDate } from "../../lib/dates";
-import { isBefore, NOT_MARKED, STATUSES, warningText } from "./attendance";
+import { isBefore, JOINED_LATER, NOT_MARKED, STATUSES, warningText } from "./attendance";
 
 /** One student on one class day. Only the button with `activeCol` can be reached with Tab, see MarkingList. */
 function StudentMark({ book, session, student, row, activeCol, limit, onStatus, onNote }) {
@@ -18,14 +18,14 @@ function StudentMark({ book, session, student, row, activeCol, limit, onStatus, 
           <div className="min-w-0">
             <p className="leading-snug font-semibold wrap-anywhere md:text-lg">{student.last_name}, {student.first_name}</p>
             <p className="tabular text-sm text-ink-soft">
-              {student.student_number}{joinedLater && `, joined on ${shortDate(student.joined_on)}`}
+              {student.student_number}{joinedLater && `, joined ${shortDate(student.joined_on)}`}
             </p>
             {warning && <p className="flex items-center gap-1.5 text-sm font-semibold text-warn"><TriangleAlert size={16} aria-hidden="true" className="shrink-0" />{warning}</p>}
             {mark.note && <p className="text-sm wrap-anywhere text-ink-soft">Note: {mark.note}</p>}
           </div>
           {mark.state === "failed" && <span className="shrink-0 rounded-full bg-bad-tint px-3 py-1 text-sm font-semibold text-bad">Not saved</span>}
           {mark.state !== "failed" && !mark.status && (
-            <span className="shrink-0 rounded-full border border-dashed border-line-strong px-3 py-0.5 text-sm font-semibold text-ink-soft">{NOT_MARKED}</span>
+            <span className="shrink-0 rounded-full border border-dashed border-line-strong px-3 py-0.5 text-sm font-semibold text-ink-soft">{joinedLater ? JOINED_LATER : NOT_MARKED}</span>
           )}
         </div>
         <div className="mt-2 flex items-center gap-1.5 md:mt-0">

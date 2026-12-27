@@ -7,6 +7,7 @@ import { useSession } from "../../app/sessionContext";
 import { IconButton } from "../../components/ui/Button";
 import Menu from "../../components/ui/Menu";
 import { ErrorState, Skeleton } from "../../components/ui/States";
+import TabPage from "../../components/ui/TabPage";
 import Weave from "../../components/ui/Weave";
 import { classApi, classUrl, readId, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
@@ -23,8 +24,6 @@ export default function ClassLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { itemsFor, dialog } = useClassMenu({ onDeleted: () => navigate("/dashboard", { replace: true }) });
-  // Scores and attendance need the room, so the banner is smaller there
-  const isSmall = /\/(grades|attendance)$/.test(pathname);
   const listed = classes.data?.find((item) => item.id === id);
   const classInfo = details ?? listed;
 
@@ -46,23 +45,23 @@ export default function ClassLayout() {
   return (
     <div style={{ "--cover": cover.base }}>
       <div className="p-3 sm:p-4">
-        <header className={cn("relative flex flex-col justify-end overflow-hidden rounded-3xl bg-(--cover) text-white", !isSmall && "sm:min-h-56")}>
+        <header className="relative flex flex-col justify-end overflow-hidden rounded-3xl bg-(--cover) text-white">
           {/* A strip along the top on phones, a wide panel on the right on larger screens */}
-          <div className={cn("absolute inset-x-0 top-0 sm:inset-y-0 sm:left-auto sm:h-auto sm:w-72 lg:w-96", isSmall ? "h-3" : "h-14")}>
+          <div className="absolute inset-x-0 top-0 h-3 sm:inset-y-0 sm:left-auto sm:h-auto sm:w-72 lg:w-96">
             <Weave cover={cover} />
           </div>
           {classInfo && <Menu
-            trigger={<IconButton icon={EllipsisVertical} label="Class options" className={cn("absolute z-10 bg-sheet text-ink sm:top-4 sm:right-4", isSmall ? "top-5 right-3" : "top-1.5 right-1.5")} />}
+            trigger={<IconButton icon={EllipsisVertical} label="Class options" className="absolute top-5 right-3 z-10 bg-sheet text-ink sm:top-4 sm:right-4" />}
             items={itemsFor(classInfo)}
           />}
-          <div className={cn("relative px-5 pb-5 sm:max-w-[calc(100%-18rem)] sm:px-8 lg:max-w-[calc(100%-24rem)]", isSmall ? "pt-7 pr-16 sm:py-6" : "pt-20 sm:py-8")}>
+          <div className="relative px-5 pt-7 pr-16 pb-5 sm:max-w-[calc(100%-18rem)] sm:px-8 sm:py-6 lg:max-w-[calc(100%-24rem)]">
             {isLoading ? (
-              <div className="h-10 w-72 max-w-full animate-pulse rounded-xl bg-white/25" />
+              <div className="h-[1.25em] w-72 max-w-full animate-pulse rounded-xl bg-white/25 text-2xl sm:text-3xl" />
             ) : (
-              <h1 className={cn("leading-tight font-bold tracking-tight text-balance", isSmall ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl")}>{details.course_name}</h1>
+              <h1 className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{details.course_name}</h1>
             )}
-            <p className={cn(isSmall ? "mt-1" : "mt-2 text-lg")}>{classInfo ? `${classInfo.course_code}, section ${classInfo.section_code}` : "\u00a0"}</p>
-            <p className={cn("mt-1 flex-wrap items-center gap-x-5", isSmall ? "hidden sm:flex" : "flex")}>
+            <p className="mt-1">{classInfo ? `${classInfo.course_code}, section ${classInfo.section_code}` : "\u00a0"}</p>
+            <p className="mt-1 hidden min-h-6 flex-wrap items-center gap-x-5 sm:flex">
               {classInfo && termLabel(classInfo)}
               {listed && (
                 <span className="flex items-center gap-2">
@@ -95,7 +94,7 @@ export default function ClassLayout() {
         </ul>
       </nav>
 
-      {isLoading ? <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div> : <Outlet context={{ classInfo, details, reloadDetails: reload }} />}
+      {isLoading ? <TabPage><Skeleton className="h-80" /></TabPage> : <Outlet context={{ classInfo, details, reloadDetails: reload }} />}
       {dialog}
     </div>
   );

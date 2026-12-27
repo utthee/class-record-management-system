@@ -9,6 +9,7 @@ export const STATUSES = [
   { value: "excused", label: "Excused", key: "E", chosen: "bg-ink-soft text-white", tint: "bg-hover text-ink" },
 ];
 export const NOT_MARKED = "Not marked";
+export const JOINED_LATER = "Joined later"; // on a day from before the student joined, without a mark
 export const statusOf = (value) => STATUSES.find((status) => status.value === value);
 
 const day = (isoDate, options) => new Date(`${isoDate}T00:00`).toLocaleDateString("en-PH", options);
@@ -26,7 +27,7 @@ export function today(now = new Date()) {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
-/** If a student joined the class after this class day. ISO dates can be compared as text. */
+/** If a student joined the class after this class day. Without a date, they were there from the start. ISO dates can be compared as text. */
 export const isBefore = (session, { joined_on }) => joined_on !== null && session.held_on < joined_on;
 
 /**

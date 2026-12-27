@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { NotFoundPage } from "../../app/ErrorPages";
 import { useSession } from "../../app/sessionContext";
 import { isAdmin } from "../../app/user";
+import TabPage from "../../components/ui/TabPage";
 import { cn } from "../../lib/cn";
 
 const TABS = [
@@ -33,8 +34,8 @@ export default function AdminLayout() {
   if (!canSee) return <NotFoundPage />;
   return (
     <div style={{ "--cover": "var(--color-maroon)" }}>
-      <h1 className="px-5 pt-8 pb-3 text-3xl font-bold tracking-tight sm:px-10 sm:pt-10 sm:text-4xl">Admin</h1>
-      <nav ref={tabs} aria-label="Admin pages" className="sticky top-16 z-20 overflow-x-auto border-b border-line bg-sheet px-1 sm:px-4 lg:top-0">
+      <h1 className="px-5 pt-8 pb-3 text-3xl font-bold tracking-tight sm:px-10 lg:px-12 sm:pt-10 sm:text-4xl">Admin</h1>
+      <nav ref={tabs} aria-label="Admin pages" className="sticky top-16 z-20 overflow-x-auto border-b border-line bg-sheet px-1 sm:px-5 lg:top-0 lg:px-7">
         <ul className="flex">
           {TABS.map(({ to, label }) => (
             <li key={to} className="flex-1 sm:flex-none">
@@ -53,7 +54,7 @@ export default function AdminLayout() {
           ))}
         </ul>
       </nav>
-      <div className="mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-8"><Outlet /></div>
+      <TabPage><Outlet /></TabPage>
     </div>
   );
 }

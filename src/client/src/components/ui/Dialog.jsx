@@ -32,7 +32,7 @@ export default function Dialog({ open, onClose, title, description, footer, chil
   return (
     <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 z-50 bg-ink/50" />
+        <Radix.Overlay data-overlay="" className="fixed inset-0 z-50 bg-ink/50" />
         <Radix.Content
           onOpenAutoFocus={start}
           onCloseAutoFocus={finish}

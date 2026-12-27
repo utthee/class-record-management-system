@@ -1,5 +1,6 @@
 import { api } from "../../api/client";
 import { ErrorState, Skeleton } from "../../components/ui/States";
+import TabPage from "../../components/ui/TabPage";
 import { groupByType } from "../../lib/assessments";
 import { classApi, classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
@@ -52,61 +53,63 @@ export default function OverviewTab() {
   ];
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-5 py-8 sm:px-10 sm:py-10 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <section>
-        <h2 className="text-xl font-bold">Learning outcomes</h2>
-        {details.learning_outcomes.length === 0 && <div className="mt-4"><SetupNotice item={classInfo} /></div>}
-        <ul className="mt-2 divide-y divide-line">
-          {outcomes.map((outcome) => (
-            <li key={outcome.code} className="flex gap-4 py-4">
-              <span className="grid h-8 w-12 shrink-0 place-items-center rounded-lg bg-(--cover) text-sm font-bold text-white">LO{outcome.code}</span>
-              <div className="min-w-0 space-y-1">
-                <p className="max-w-prose pt-0.5 text-lg break-words">{outcome.description}</p>
-                <OutcomeTarget outcome={outcome} onChange={() => targets.openOutcome(outcome)} />
-              </div>
-            </li>
-          ))}
-        </ul>
-        {outcomes.length > 0 && <div className="border-t border-line pt-4"><ClassTarget target={classTarget} onChange={targets.openClass} /></div>}
-        {targets.dialog}
-      </section>
-
-      <div className="space-y-12">
+    <TabPage>
+      <div className="grid gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section>
-          <h2 className="text-xl font-bold">Class details</h2>
-          <dl className="mt-4 space-y-3">
-            {facts.map(([label, value]) => (
-              <div key={label} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
-                <dt className="text-ink-soft">{label}</dt>
-                <dd className="font-medium">{value}</dd>
-              </div>
+          <h2 className="text-xl font-bold">Learning outcomes</h2>
+          {details.learning_outcomes.length === 0 && <div className="mt-4"><SetupNotice item={classInfo} /></div>}
+          <ul className="mt-2 divide-y divide-line">
+            {outcomes.map((outcome) => (
+              <li key={outcome.code} className="flex gap-4 py-4">
+                <span className="grid h-8 w-12 shrink-0 place-items-center rounded-lg bg-(--cover) text-sm font-bold text-white">LO{outcome.code}</span>
+                <div className="min-w-0 space-y-1">
+                  <p className="max-w-prose pt-0.5 text-lg break-words">{outcome.description}</p>
+                  <OutcomeTarget outcome={outcome} onChange={() => targets.openOutcome(outcome)} />
+                </div>
+              </li>
             ))}
-          </dl>
+          </ul>
+          {outcomes.length > 0 && <div className="border-t border-line pt-4"><ClassTarget target={classTarget} onChange={targets.openClass} /></div>}
+          {targets.dialog}
         </section>
-        <ScaleSection classInfo={classInfo} scale={details.grading_scale} />
-        {data && <CategorySection classInfo={classInfo} categories={data.categories} />}
-        {isLoading ? (
-          <Skeleton count={2} className="h-44" label="Loading assessments" />
-        ) : (
-          data.assessments.length > 0 && (
-            <>
-              {data.learning_outcomes.length > 0 && (
+
+        <div className="space-y-12">
+          <section>
+            <h2 className="text-xl font-bold">Class details</h2>
+            <dl className="mt-4 space-y-3">
+              {facts.map(([label, value]) => (
+                <div key={label} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
+                  <dt className="text-ink-soft">{label}</dt>
+                  <dd className="font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <ScaleSection classInfo={classInfo} scale={details.grading_scale} />
+          {data && <CategorySection classInfo={classInfo} categories={data.categories} />}
+          {isLoading ? (
+            <Skeleton count={2} className="h-44" label="Loading assessments" />
+          ) : (
+            data.assessments.length > 0 && (
+              <>
+                {data.learning_outcomes.length > 0 && (
+                  <BarList
+                    title="Assessments per learning outcome"
+                    rows={data.learning_outcomes.map(({ id, code }) => ({
+                      label: `LO${code}`,
+                      count: data.assessments.filter(({ is_counted, learning_outcome_ids }) => is_counted && learning_outcome_ids?.includes(id)).length,
+                    }))}
+                  />
+                )}
                 <BarList
-                  title="Assessments per learning outcome"
-                  rows={data.learning_outcomes.map(({ id, code }) => ({
-                    label: `LO${code}`,
-                    count: data.assessments.filter(({ is_counted, learning_outcome_ids }) => is_counted && learning_outcome_ids?.includes(id)).length,
-                  }))}
+                  title="Assessments by type"
+                  rows={groupByType(data.assessments).map(({ plural, items }) => ({ label: plural, count: items.length }))}
                 />
-              )}
-              <BarList
-                title="Assessments by type"
-                rows={groupByType(data.assessments).map(({ plural, items }) => ({ label: plural, count: items.length }))}
-              />
-            </>
-          )
-        )}
+              </>
+            )
+          )}
+        </div>
       </div>
-    </div>
+    </TabPage>
   );
 }

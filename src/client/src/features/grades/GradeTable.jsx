@@ -91,7 +91,7 @@ export default function GradeTable({ book, students, groups, columns, attendance
   );
 
   return (
-    <div className="max-h-[calc(100dvh-9rem)] min-h-64 overflow-auto overscroll-x-contain border-y border-line sm:rounded-2xl sm:border-x">
+    <div className="max-h-[calc(100dvh-9rem)] min-h-64 overflow-auto overscroll-x-contain border-y border-line max-sm:-mx-(--edge) sm:rounded-2xl sm:border-x">
       <table
         role="grid"
         aria-label="Scores"

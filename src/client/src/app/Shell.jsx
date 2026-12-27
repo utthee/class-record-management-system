@@ -37,7 +37,7 @@ export default function Shell() {
 
       <Dialog.Root open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/50 lg:hidden" />
+          <Dialog.Overlay data-overlay="" className="fixed inset-0 z-40 bg-ink/50 lg:hidden" />
           <Dialog.Content
             aria-describedby={undefined}
             onCloseAutoFocus={(e) => {

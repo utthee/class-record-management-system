@@ -9,6 +9,7 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import TabPage from "../../components/ui/TabPage";
 import TypeIcon from "../../components/ui/TypeIcon";
 import { countingName, examsIn, forAssessments, groupByCategory, percent, shareText } from "../../lib/assessments";
 import { longDate } from "../../lib/dates";
@@ -113,7 +114,7 @@ export default function ClassworkTab() {
   );
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-  if (isLoading) return <div className="mx-auto max-w-5xl space-y-4 p-6 sm:p-10"><Skeleton count={5} className="h-20" /></div>;
+  if (isLoading) return <TabPage><div className="space-y-4"><Skeleton count={5} className="h-20" /></div></TabPage>;
 
   const finish = () => {
     setEditing(null);
@@ -179,7 +180,7 @@ export default function ClassworkTab() {
     .map(({ category, items }) => ({ category, items: items.filter((item) => matches(item, category, search)) }))
     .filter(({ items }) => !isSearching || items.length > 0);
   return (
-    <div className="mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-8">
+    <TabPage>
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
         <SearchField label="Search classwork" value={search} onChange={setSearch} className="sm:w-80" />
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -205,6 +206,6 @@ export default function ClassworkTab() {
         />
       ))}
       {dialogs}
-    </div>
+    </TabPage>
   );
 }

@@ -1,0 +1,201 @@
+"""
+Nothing on a page may move when someone switches to another tab or view. These open the built screens in a real
+browser, with a scrollbar that takes room like on Windows, and compare where things are. They are skipped
+without the browser: see Test in the README.
+"""
+from pathlib import Path
+from threading import Thread
+
+import pytest
+from werkzeug.serving import make_server
+
+from src.database import execute_query
+from src.utils.sessions import start_session
+from tests.conftest import ADMIN, CS101, CS102, TEACHER, one
+
+playwright = pytest.importorskip("playwright.sync_api")
+if not (Path(__file__).parent.parent / "src/client/dist/index.html").exists():
+    pytest.skip("Run npm run build first", allow_module_level=True)
+
+DESKTOP, WIDE, TABLET, PHONE = (1440, 900), (1920, 1080), (768, 1024), (390, 844)
+SIZES = pytest.mark.parametrize("size", [DESKTOP, WIDE, TABLET, PHONE], ids=["desktop", "wide", "tablet", "phone"])
+CLASS_TABS = ("overview", "classwork", "people", "attendance", "grades", "outcomes")
+ADMIN_TABS = ("teachers", "students", "courses", "programs", "settings", "log")
+
+# The tabs with their width, and the left edge and the top of what is below them
+PLACES = """() => {
+    const nav = document.querySelector('nav[aria-label="Class pages"], nav[aria-label="Admin pages"]'), page = nav.nextElementSibling, style = getComputedStyle(page), box = page.getBoundingClientRect();
+    const top = nav.getBoundingClientRect();
+    return { tabs: [top.x, top.y + scrollY, top.width], left: box.x + parseFloat(style.paddingLeft), top: box.y + scrollY + parseFloat(style.paddingTop) };
+}"""
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with playwright.sync_playwright() as tool:
+        # Without this, the browser of the tests has no scrollbars
+        for options in ({"channel": "chrome"}, {"channel": "msedge"}, {}):
+            try:
+                found = tool.chromium.launch(ignore_default_args=["--hide-scrollbars"], **options)
+            except playwright.Error:
+                continue
+            yield found
+            found.close()
+            return
+        pytest.skip("There is no Chrome or Edge on this computer")
+
+
+@pytest.fixture(scope="module")
+def address():
+    from run import server as app  # with the screens, which the other tests don't need
+
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+@pytest.fixture
+def open_page(browser, address):
+    """open_page(user, size) is a page where this user is signed in. Nothing outside this computer is loaded."""
+    opened = []
+
+    def open_one(user, size):
+        context = browser.new_context(viewport={"width": size[0], "height": size[1]}, base_url=address, reduced_motion="reduce")
+        context.add_cookies([{"name": "auth_token", "value": start_session(user), "url": address}])
+        context.set_default_timeout(15000)
+        context.route(lambda url: not url.startswith(address), lambda route: route.abort())
+        opened.append(context)
+        return context.new_page()
+
+    yield open_one
+    for context in opened:
+        context.close()
+
+
+@pytest.fixture
+def full_class():
+    """CS101 has 30 students, 20 class days and 6 assessments, so its tables are wide and long. CS102 has one short page."""
+    execute_query("""
+        INSERT INTO students (student_number, first_name, last_name, year_level, program_id, email)
+            SELECT '2098-' || lpad(n::text, 4, '0'), 'First' || n, 'Last' || n, 1, 1, 'n' || n || '@example.com' FROM generate_series(1, 29) n;
+        INSERT INTO enrollments (class_id, student_id) SELECT 1, id FROM students WHERE student_number LIKE '2098%%';
+        INSERT INTO enrollments (class_id, student_id) VALUES (2, 1);
+        INSERT INTO outcomes (program_id, code, description, display_order) VALUES (1, 'PO1', 'Solve problems', 1);
+        INSERT INTO learning_outcome_links SELECT 1, id FROM outcomes;
+        INSERT INTO grade_categories (class_id, name, weight, display_order) VALUES (1, 'Quizzes', 1, 1), (2, 'Quizzes', 1, 1);
+        INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id)
+            SELECT 1, 'Quiz ' || n, 'x', 'Quiz', '2026-10-01', 10, (SELECT id FROM grade_categories WHERE class_id = 1) FROM generate_series(1, 6) n;
+        INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id)
+            SELECT 2, 'Quiz', 'x', 'Quiz', '2026-10-01', 10, id FROM grade_categories WHERE class_id = 2;
+        INSERT INTO attendance_sessions (class_id, held_on) SELECT 1, date '2026-09-01' + n FROM generate_series(1, 20) n;
+        INSERT INTO attendance_sessions (class_id, held_on) VALUES (2, '2026-09-01');
+        INSERT INTO attendance_marks (session_id, enrollment_id, class_id, status) SELECT s.id, e.id, 1, 'present' FROM attendance_sessions s, enrollments e WHERE s.class_id = 1 AND e.class_id = 1
+    """)
+    assert one("SELECT count(*) FROM enrollments WHERE class_id = 1") == (30,)
+
+
+def box(page, name, role="button"):
+    found = page.get_by_role(role, name=name, exact=True).bounding_box()
+    return {key: round(value, 2) for key, value in found.items()}
+
+
+def places(page):
+    page.wait_for_function("!document.querySelector('.animate-pulse')")
+    return page.evaluate(PLACES)
+
+
+@SIZES
+def test_the_attendance_views_have_the_same_top_row_and_left_edge(full_class, open_page, size):
+    for class_id in (CS101, CS102):
+        page = open_page(TEACHER, size)
+        page.goto(f"/classes/{class_id}/attendance")
+        names = ("Take attendance", "Results", "Settings", "Add class day")
+
+        def look():
+            return [box(page, name) for name in names], places(page)
+
+        page.get_by_role("button", name="Mark all present").wait_for()
+        take = look()
+        start = page.get_by_role("combobox", name="Class day", exact=True).bounding_box()["x"]
+        page.get_by_role("button", name="Results", exact=True).click()
+        page.get_by_role("table").wait_for()
+        assert look() == take
+        # The table goes to the edge of the screen on a phone
+        assert page.get_by_role("region", name="Attendance of every student").bounding_box()["x"] == (0 if size == PHONE else start)
+        assert start == take[1]["left"]
+        page.get_by_role("button", name="Take attendance", exact=True).click()
+        page.get_by_role("button", name="Mark all present").wait_for()
+        assert look() == take
+
+
+@SIZES
+def test_the_grade_views_have_the_same_top_row_and_left_edge(full_class, open_page, size):
+    page = open_page(TEACHER, size)
+    page.goto(f"/classes/{CS101}/grades")
+    page.get_by_role("grid").wait_for()
+    views = page.get_by_role("group", name="View").get_by_role("button")
+    found = []
+    for number in (0, 1, 2, 0):
+        views.nth(number).click()
+        found.append((places(page), [views.nth(at).bounding_box() for at in range(3)]))
+    assert found == [found[0]] * 4
+
+
+@SIZES
+@pytest.mark.parametrize("class_id", [CS101, CS102], ids=["long", "short"])
+def test_every_tab_of_a_class_starts_in_the_same_place(full_class, open_page, size, class_id):
+    page = open_page(TEACHER, size)
+    page.goto(f"/classes/{class_id}/overview")
+    found = {}
+    for tab in CLASS_TABS:
+        page.get_by_role("navigation", name="Class pages").get_by_role("link", name=tab.title()).click()
+        page.wait_for_url(f"**/{tab}")
+        found[tab] = places(page)
+    assert found == dict.fromkeys(CLASS_TABS, found["overview"])
+
+
+@SIZES
+def test_every_admin_tab_starts_in_the_same_place(open_page, size):
+    page = open_page(ADMIN, size)
+    page.goto("/admin/teachers")
+    found = {}
+    for tab in ADMIN_TABS:
+        page.locator(f"nav[aria-label='Admin pages'] a[href='/admin/{tab}']").click()
+        page.wait_for_url(f"**/{tab}")
+        found[tab] = places(page)
+    assert found == dict.fromkeys(ADMIN_TABS, found["teachers"])
+
+
+@pytest.mark.parametrize("class_id", [CS101, CS102], ids=["with a scrollbar", "without a scrollbar"])
+def test_opening_a_dialog_or_menu_does_not_move_the_page(full_class, open_page, class_id):
+    page = open_page(TEACHER, (1440, 1400))
+    page.goto(f"/classes/{class_id}/attendance")
+    page.get_by_role("button", name="Mark all present").wait_for()
+    assert page.evaluate("document.documentElement.scrollHeight > innerHeight") == (class_id == CS101)
+    inside = "() => [...document.querySelectorAll('nav[aria-label=\"Class pages\"], [role=group][aria-label=View], main')].map(item => { const { x, width } = item.getBoundingClientRect(); return [x, width]; })"
+    before = page.evaluate(inside)
+    for opener, role in (("Add class day", "button"), ("Options for this class day", "button"), ("Class day", "combobox")):
+        page.get_by_role(role, name=opener, exact=True).click()
+        page.locator("[role=dialog], [role=menu], [role=listbox]").first.wait_for()
+        assert page.evaluate(inside) == before, opener
+        page.keyboard.press("Escape")
+        page.wait_for_function("!document.querySelector('[role=dialog], [role=menu], [role=listbox]')")
+        assert page.evaluate(inside) == before, opener
+
+
+def test_the_printed_attendance_repeats_its_notes_on_every_page(full_class, open_page):
+    """The browser repeats the head of a table on every page. Notes above or below the table are only on one."""
+    execute_query("UPDATE enrollments SET joined_on = '2026-09-10' WHERE id = 5")
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/grades")
+    page.evaluate("() => { window.print = () => {}; }")
+    page.get_by_role("button", name="Print", exact=True).click()
+    page.get_by_role("checkbox", name="Include attendance").check()
+    page.get_by_role("dialog").get_by_role("button", name="Print").click()
+    table = page.locator("#print-report table", has_text="class days, from")
+    table.wait_for(state="attached")
+    head = table.locator("thead").text_content()
+    for text in ("Attendance", "CS101 CS3, Programming", "20 class days", "Present counts 100%, Late 50% and Absent 0%", "Days before a student joined", "Not marked"):
+        assert text in head
+    assert table.locator("tbody tr").count() == 30 and "Joined Sep 10, 2026" in table.locator("tbody").text_content()

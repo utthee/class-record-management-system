@@ -18,6 +18,8 @@ test("Mark all present keeps exceptions and skips who joined later", () => {
   const { marked, skipped } = forAllPresent({ held_on: "2026-10-01" }, students, ({ id }) => marks[id]);
   assert.deepEqual([marked.map(({ id }) => id), skipped.map(({ id }) => id)], [[1, 4], [2]]);
   assert.equal(isBefore({ held_on: "2026-10-15" }, students[1]), false); // the day they joined counts
+  // Without a joining date, a class day from long ago has everybody too
+  assert.equal(forAllPresent({ held_on: "2020-01-01" }, [students[0], students[2]], () => null).marked.length, 2);
 });
 
 test("a warning names the absences and the limit", () => {

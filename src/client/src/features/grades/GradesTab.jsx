@@ -10,6 +10,7 @@ import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import TabPage, { ViewSwitch } from "../../components/ui/TabPage";
 import { groupByCategory } from "../../lib/assessments";
 import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
@@ -204,25 +205,13 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
   };
 
   return (
-    <div className="px-0 py-4 sm:px-6 sm:py-6">
-      <div role="group" aria-label="View" className="mx-4 mb-4 flex rounded-full bg-ground p-1 sm:mx-0 sm:inline-flex">
-        {VIEWS.map(({ id, label, short }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={view === id}
-            onClick={() => setView(id)}
-            className={cn("min-h-10 flex-auto rounded-full px-3 font-semibold sm:px-5 whitespace-nowrap", view === id ? "bg-sheet text-(--cover) shadow-sm" : "text-ink-soft hover:text-ink")}
-          >
-            {short ? <><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span></> : label}
-          </button>
-        ))}
-      </div>
+    <TabPage isWide>
+      <ViewSwitch views={VIEWS} value={view} onChange={setView} />
       {view === "outcomes" && <LearningOutcomesView classInfo={classInfo} nameOf={nameOf} onCorrect={correct} onTargetsChanged={reloadDetails} />}
       {view === "programs" && <ProgramOutcomesView classInfo={classInfo} nameOf={nameOf} onCorrect={correct} />}
-      <div className={cn(view !== "scores" && "hidden")}>
-        <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
-          <div className="flex w-full items-center gap-1 sm:w-64">
+      <div className={cn("mt-4", view !== "scores" && "hidden")}>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full items-center gap-1 sm:w-auto sm:max-w-64 sm:min-w-44 sm:flex-1">
             <SearchField label="Search students" value={search} onChange={changeFilter(setSearch)} className="min-w-0 flex-1" />
             <div className="sm:hidden">
               <Menu
@@ -250,10 +239,10 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
           </div>
         </div>
 
-        <div className="px-4 pt-4 empty:hidden sm:px-0"><WeightNotice classInfo={classInfo} categories={categories} /></div>
-        {highCount > 0 && <div className="px-4 pt-4 sm:px-0"><HighScoreNotice scores={book.getHighScores()} nameOf={nameOf} onCorrect={correct} /></div>}
+        <div className="pt-4 empty:hidden"><WeightNotice classInfo={classInfo} categories={categories} /></div>
+        {highCount > 0 && <div className="pt-4"><HighScoreNotice scores={book.getHighScores()} nameOf={nameOf} onCorrect={correct} /></div>}
         {oldZeroCount > 0 && (
-          <div className="px-4 pt-4 sm:px-0">
+          <div className="pt-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-warn-tint px-4 py-3 text-warn">
               <CircleQuestionMark size={22} aria-hidden="true" className="shrink-0" />
               <p className="min-w-56 flex-1">
@@ -280,7 +269,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
             />
           )}
         </div>
-        <p className="px-4 pt-3 text-ink-soft sm:px-0">Until all counted work is scored, the {finalGrade} is {INCOMPLETE}. The result so far leaves out work that is not scored yet (–). Enter 0 for work that was never submitted.</p>
+        <p className="pt-3 text-ink-soft">Until all counted work is scored, the {finalGrade} is {INCOMPLETE}. The result so far leaves out work that is not scored yet (–). Enter 0 for work that was never submitted.</p>
       </div>
 
       <Dialog
@@ -327,7 +316,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
       {question && <ReportDialog {...question} onConfirm={REPORTS[question.action]} onClose={() => setQuestion(null)} />}
       {report && <PrintReport classInfo={classInfo} courseName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} attendance={report.attendance} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(classInfo)} book={book} nameOf={nameOf} />
-    </div>
+    </TabPage>
   );
 }
 
@@ -336,7 +325,7 @@ export default function GradesTab() {
   const { data, error, isLoading, reload } = useApi(classUrl(classInfo), () => loadGrades(classInfo));
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-  if (isLoading) return <div className="space-y-3 p-6"><Skeleton className="h-11 max-w-md" label="Loading grades" /><Skeleton className="h-96" /></div>;
+  if (isLoading) return <TabPage isWide><div className="space-y-3"><Skeleton className="h-11 max-w-md" label="Loading grades" /><Skeleton className="h-96" /></div></TabPage>;
   if (!data.book) {
     const needsWork = data.assessments.length === 0;
     return (
