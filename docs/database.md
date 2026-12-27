@@ -36,6 +36,9 @@ erDiagram
     grade_categories ||--o{ assessments : contains
     enrollments ||--o{ scores : gets
     assessments ||--o{ scores : "is graded with"
+    classes ||--o{ attendance_sessions : has
+    attendance_sessions ||--o{ attendance_marks : has
+    enrollments ||--o{ attendance_marks : gets
     classes ||--o{ learning_outcomes : has
     assessments ||--o{ assessment_learning_outcomes : measures
     learning_outcomes ||--o{ assessment_learning_outcomes : "is measured by"
@@ -56,6 +59,8 @@ erDiagram
         text custom_name "only if it is not the name of the course"
         int outcome_target
         numeric[] grading_scale
+        numeric late_percent "how much of a class day Late counts"
+        int absence_limit "only a warning"
         time deleted_at "can still be restored"
     }
     students {
@@ -86,12 +91,26 @@ erDiagram
         numeric weight
         text counting "points or equal"
         int display_order
+        bool is_attendance "at most one per class, without assessments"
     }
     scores {
         int enrollment_id PK,FK
         int assessment_id PK,FK
         int class_id FK "the same for both"
         numeric score "empty means missing"
+    }
+    attendance_sessions {
+        int id PK
+        int class_id FK "unique with date and label"
+        date held_on
+        text label "such as Lecture or Lab"
+    }
+    attendance_marks {
+        int session_id PK,FK
+        int enrollment_id PK,FK
+        int class_id FK "the same for both"
+        text status "present, late, absent or excused"
+        text note
     }
     learning_outcomes {
         int id PK
@@ -246,7 +265,7 @@ app has to delete the scores first, in the same step, and only does so after the
 
 | When this is deleted | This happens |
 | --- | --- |
-| A class, enrollment or assessment that has scores | Refused. In the app, a class is only marked as deleted |
+| A class or enrollment with scores or attendance, an assessment with scores, or a class day with marks | Refused. In the app, a class is only marked as deleted |
 | A student who is in a class, a course or term with classes, or a teacher with classes | Refused |
 | A learning outcome that an assessment uses, or a category with assessments | Refused |
 | A program with students or outcomes, or an outcome that is linked | Refused |

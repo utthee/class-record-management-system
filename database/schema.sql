@@ -281,11 +281,15 @@ CREATE TABLE public.classes (
     deleted_at timestamp with time zone,  -- a deleted class can be restored
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    late_percent numeric(5,2) DEFAULT 50 NOT NULL,  -- how much of a class day Late counts
+    absence_limit smallint,  -- only for a warning. Empty means no limit
     CONSTRAINT classes_pkey PRIMARY KEY (id),
     CONSTRAINT classes_key UNIQUE (course_id, term_id, section_code),
     CONSTRAINT classes_names_check CHECK (btrim(section_code) <> '' AND btrim(custom_name) <> ''),
     CONSTRAINT classes_outcome_target_check CHECK (outcome_target BETWEEN 1 AND 100),
     CONSTRAINT classes_grading_scale_check CHECK (public.is_grading_scale(grading_scale)),
+    CONSTRAINT classes_late_percent_check CHECK (late_percent BETWEEN 0 AND 100),
+    CONSTRAINT classes_absence_limit_check CHECK (absence_limit > 0),
     CONSTRAINT classes_course_fkey FOREIGN KEY (course_id) REFERENCES public.courses(id) ON DELETE RESTRICT,
     CONSTRAINT classes_term_fkey FOREIGN KEY (term_id) REFERENCES public.terms(id) ON DELETE RESTRICT,
     CONSTRAINT classes_teacher_fkey FOREIGN KEY (teacher_id) REFERENCES public.users(id) ON DELETE RESTRICT
@@ -346,12 +350,14 @@ CREATE TABLE public.grade_categories (
     display_order integer NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    is_attendance boolean DEFAULT false NOT NULL,  -- its result comes from attendance, and it has no assessments
     CONSTRAINT grade_categories_pkey PRIMARY KEY (id),
     CONSTRAINT grade_categories_class_key UNIQUE (id, class_id),  -- for assessments, which check the class
     CONSTRAINT grade_categories_values_check CHECK (btrim(name) <> '' AND weight > 0 AND counting IN ('points', 'equal')),
     CONSTRAINT grade_categories_class_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX grade_categories_name_key ON public.grade_categories (class_id, lower(name));
+CREATE UNIQUE INDEX grade_categories_attendance_key ON public.grade_categories (class_id) WHERE is_attendance;
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.grade_categories FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 CREATE TABLE public.assessments (
@@ -407,6 +413,39 @@ CREATE TABLE public.scores (
 );
 CREATE INDEX scores_assessment_idx ON public.scores (assessment_id);
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.scores FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- A class day. A class can have several on the same day, with different labels
+CREATE TABLE public.attendance_sessions (
+    id integer GENERATED ALWAYS AS IDENTITY,
+    class_id integer NOT NULL,
+    held_on date NOT NULL,
+    label character varying(50) DEFAULT '' NOT NULL,  -- such as Lecture or Lab, to have two on the same day
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT attendance_sessions_pkey PRIMARY KEY (id),
+    CONSTRAINT attendance_sessions_class_key UNIQUE (id, class_id),  -- for marks, which check the class
+    CONSTRAINT attendance_sessions_label_check CHECK (label = btrim(label)),
+    CONSTRAINT attendance_sessions_class_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE RESTRICT
+);
+CREATE UNIQUE INDEX attendance_sessions_day_key ON public.attendance_sessions (class_id, held_on, lower(label));
+CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.attendance_sessions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- A student without a row, or without a status, is not marked. That is never the same as absent
+CREATE TABLE public.attendance_marks (
+    session_id integer NOT NULL,
+    enrollment_id integer NOT NULL,
+    class_id integer NOT NULL,
+    status character varying(10),
+    note character varying(200),
+    updated_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT attendance_marks_pkey PRIMARY KEY (session_id, enrollment_id),
+    CONSTRAINT attendance_marks_status_check CHECK (status IN ('present', 'late', 'absent', 'excused')),
+    CONSTRAINT attendance_marks_values_check CHECK ((status IS NOT NULL OR note IS NOT NULL) AND btrim(note) <> ''),
+    CONSTRAINT attendance_marks_session_fkey FOREIGN KEY (session_id, class_id) REFERENCES public.attendance_sessions(id, class_id) ON DELETE RESTRICT,
+    CONSTRAINT attendance_marks_enrollment_fkey FOREIGN KEY (enrollment_id, class_id) REFERENCES public.enrollments(id, class_id) ON DELETE RESTRICT
+);
+CREATE INDEX attendance_marks_enrollment_idx ON public.attendance_marks (enrollment_id);
+CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.attendance_marks FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 -- New students and new assessments get empty scores right away
 CREATE FUNCTION public.add_empty_scores() RETURNS trigger

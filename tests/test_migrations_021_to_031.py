@@ -1,5 +1,5 @@
 """
-Migrations 021 to 028 give every record an ID, and 029 and 030 build on them. They must keep every
+Migrations 021 to 028 give every record an ID, and 029 to 031 build on them. They must keep every
 row, score and grade, and guess nothing.
 """
 import psycopg2
@@ -193,7 +193,7 @@ def test_the_old_tables_stay_if_anything_is_different(old, damage, part):
     assert query(old, "SELECT count(*) FROM replaced.takes") == [(7,)]
 
 
-@pytest.mark.parametrize("number", range(21, 31))
+@pytest.mark.parametrize("number", range(21, 32))
 def test_needs_the_earlier_migrations(newest, number):
     names = [name for name in MIGRATIONS if name.startswith(f"0{number}")]
     undo(newest, f"0{number - 1}" if number > 21 else "018")
@@ -228,3 +228,39 @@ def test_what_the_old_tables_have_no_place_for_is_kept(newest):
     undo(newest, "021")
     for table, count in (("021_colleges", 1), ("021_departments", 1), ("022_ge_outcomes", 1), ("024_courses", 2), ("024_program_courses", 1), ("025_ge_links", 1)):
         assert query(newest, f"SELECT count(*) FROM public.rollback_{table}") == [(count,)], table
+
+
+# ---- 031, attendance
+
+def test_attendance_changes_no_grade_and_no_time(newest):
+    newest.execute("""
+        INSERT INTO public.grade_categories (class_id, name, weight, display_order) VALUES (1, 'All', 1, 1);
+        INSERT INTO public.assessments (class_id, title, description, type, date_given, max_score, category_id) VALUES (1, 'Quiz', 'x', 'Quiz', '2026-10-01', 10, 1);
+        UPDATE public.scores SET score = 7;
+    """)
+    undo(newest, "031")
+    times = "SELECT 'class', id, updated_at FROM public.classes UNION ALL SELECT 'category', id, updated_at FROM public.grade_categories ORDER BY 1, 2"
+    before = query(newest, times)
+    redo(newest, "031")
+    assert query(newest, times) == before and len(before) > 1
+    assert query(newest, "SELECT DISTINCT late_percent, absence_limit FROM public.classes") == [(50, None)]
+    assert query(newest, "SELECT DISTINCT is_attendance FROM public.grade_categories") == [(False,)]
+    newest.execute("SET search_path TO public")
+    assert {str(result.grade.percentage) for result in read_grades(newest, 1).values()} == {"70.00"}
+
+
+def test_undoing_attendance_keeps_it_in_other_tables(newest):
+    newest.execute("""
+        INSERT INTO public.attendance_sessions (class_id, held_on, label) VALUES (1, '2026-10-01', 'Lab');
+        INSERT INTO public.attendance_marks (session_id, enrollment_id, class_id, status, note) VALUES (1, 1, 1, 'late', 'Traffic');
+        UPDATE public.classes SET late_percent = 75 WHERE id = 1;
+        INSERT INTO public.grade_categories (class_id, name, weight, display_order, is_attendance) VALUES (1, 'Attendance', 0.1, 9, true);
+    """)
+    undo(newest, "031")
+    assert query(newest, "SELECT label FROM public.rollback_031_sessions") == [("Lab",)]
+    assert query(newest, "SELECT status, note FROM public.rollback_031_marks") == [("late", "Traffic")]
+    assert query(newest, "SELECT class_id, late_percent::text, category_id FROM public.rollback_031_settings") == [(1, "75.00", 1)]
+    # The category stays without work, so the older code shows INC and no final grade
+    assert query(newest, "SELECT name, weight::text FROM public.grade_categories") == [("Attendance", "0.1")]
+    redo(newest, "031")
+    assert query(newest, "SELECT is_attendance FROM public.grade_categories") == [(False,)]

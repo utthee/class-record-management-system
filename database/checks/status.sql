@@ -20,7 +20,8 @@ SELECT
     to_regclass('public.scores') IS NOT NULL AND to_regnamespace('replaced') IS NULL AS "028 done",
     EXISTS (SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'programs' AND column_name = 'source') AS "029 done",
-    to_regclass('public.grade_categories') IS NOT NULL AS "030 done";
+    to_regclass('public.grade_categories') IS NOT NULL AS "030 done",
+    to_regclass('public.attendance_sessions') IS NOT NULL AS "031 done";
 
 \else
 
