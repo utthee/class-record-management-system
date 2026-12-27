@@ -187,6 +187,7 @@ export default function CoursePage() {
           duplicate={course}
           onMerged={(correct) => {
             toast.success(`${course.code} merged into ${correct.code}`);
+            close(); // the page of the other course is the same component
             navigate(courseUrl(correct), { replace: true });
           }}
           onClose={close}

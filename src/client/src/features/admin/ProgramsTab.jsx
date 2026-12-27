@@ -22,8 +22,10 @@ export default function ProgramsTab() {
   if (isLoading) return <div className="space-y-3"><Skeleton count={5} className="h-14" label="Loading programs" /></div>;
 
   const { programs: data, waiting } = loaded;
-  const needSetup = data.filter((program) => program.needs_setup);
-  const ready = data.filter((program) => !program.needs_setup);
+  // Without students, a program that has a name can wait in the normal list
+  const isUrgent = ({ needs_setup, name, student_count }) => needs_setup && (name === null || student_count > 0);
+  const needSetup = data.filter(isUrgent);
+  const ready = data.filter((program) => !isUrgent(program));
   return (
     <>
       {waiting > 0 && (
@@ -36,12 +38,12 @@ export default function ProgramsTab() {
       {needSetup.length > 0 && (
         <section className="mb-10">
           <h2 className={heading}>Needs setup <span className="text-lg font-semibold text-ink-soft">{needSetup.length}</span></h2>
-          <p className="mt-3 max-w-2xl text-ink-soft">These programs have no active outcome yet, so teachers can’t link to them. Classes, scores and grades keep working.</p>
+          <p className="mt-3 max-w-2xl text-ink-soft">Students use these programs, but they have no active outcome yet. Their classes, scores and grades keep working.</p>
           <ul className="mt-1 divide-y divide-line">
             {needSetup.map(({ id, code, name, student_count }) => (
               <li key={id} className="flex items-center gap-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-semibold break-words">{name === null ? code : <Link to={programUrl({ id })} className="underline-offset-4 hover:underline">{code}, {name}</Link>}</p>
+                  <p className="text-lg font-semibold break-words">{code}{name && `, ${name}`}</p>
                   <p className="text-ink-soft">{count(student_count, "student")}</p>
                 </div>
                 <Button icon={Plus} aria-label={`Add outcomes to ${code}`} onClick={() => navigate(programUrl({ id }, name === null ? "/setup" : ""))}>Add outcomes</Button>
