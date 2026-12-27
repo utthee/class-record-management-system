@@ -28,7 +28,7 @@ from pathlib import Path
 
 # ---- This release
 
-BRANCH = "attendance-layout"
+BRANCH = "app-name"
 MIGRATIONS = {}  # name of the file: a query that is true when it is done. This release does not change the database
 # What the migrations add. Everything else in the database has to stay exactly the same
 NEW_TABLES = ()
@@ -544,6 +544,8 @@ class Release:
         checks = {
             "the new screens open": script and (RELEASE / "dist" / script[1].lstrip("/")).exists() and fetch(script[1], port)[0] == 200,
             "Google sign-in has a client ID": "apps.googleusercontent.com" in fetch("/api/auth/client_id", port)[1],
+            "the app has its new name": "<title>Talaan</title>" in fetch("/", port)[1],
+            "the sign-in page can ask for the logo of the school": fetch("/api/school-logo", port)[0] == 200,
             "classes and grades need a login": locked("/api/classes", "/api/classes/1/grades", "/api/classes/1/export", "/api/classes/1/assessments", "/api/courses"),
             "the Admin area needs a login": locked("/api/admin/users", "/api/admin/programs", "/api/admin/grading_scale", "/api/admin/school_years", "/api/admin/courses", "/api/admin/catalog/review"),
             "categories need a login": send("PUT", "/api/classes/1/categories", port) == 401 and send("POST", "/api/classes/1/categories/merge", port) == 401,
