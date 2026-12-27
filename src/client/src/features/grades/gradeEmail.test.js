@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { FULL_NAME } from "../../lib/app.js";
 import { gradeEmail } from "./gradeEmail.js";
 
 const DETAILS = {
@@ -52,4 +53,10 @@ test("shows the attendance rate if attendance counts", () => {
     assert.ok(html.includes("Attendance rate") && html.includes(text), text);
   }
   assert.ok(!email.html.includes("Attendance"));
+});
+
+test("says which app it is from, and leaves room for the logo of the school", () => {
+  assert.ok(email.html.includes(`Sent from ${FULL_NAME}.`));
+  assert.equal(email.html.split("<!--school-logo-->").length, 2);
+  assert.ok(email.html.indexOf("<!--school-logo-->") < email.html.indexOf("<h1"));
 });

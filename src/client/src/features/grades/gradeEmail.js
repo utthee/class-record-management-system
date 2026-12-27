@@ -1,7 +1,11 @@
+import { FULL_NAME } from "../../lib/app.js";
 import { groupByCategory, percent, shareText } from "../../lib/assessments.js";
 import { rangesOf, scaleInWords } from "../../lib/gradingScale.js";
 import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, soFar } from "../../lib/labels.js";
 import { rateText } from "../attendance/attendance.js";
+
+/** Flask puts the logo of the school here before it sends the email, or nothing. See src/school_logo/logo.py. */
+const SCHOOL_LOGO = "<!--school-logo-->";
 
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -57,7 +61,12 @@ export function gradeEmail({ student, assessments, categories, minimums, classIn
 <body style="margin:0;padding:24px 12px;background-color:#f4f3f5;color:#241f26;font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;">
   <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;">
     <tr>
-      <td style="padding:28px 32px;background-color:#a51d22;border-radius:16px 16px 0 0;color:#ffffff;">
+      <td style="padding:16px 32px;">
+        <table role="presentation" cellspacing="0" cellpadding="0"><tr>${SCHOOL_LOGO}<td style="font-size:18px;font-weight:bold;">${e(FULL_NAME)}</td></tr></table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px 32px;background-color:#a51d22;color:#ffffff;">
         <h1 style="margin:0;font-size:26px;line-height:1.25;">${e(courseName)}</h1>
         <p style="margin:6px 0 0;">${e(classInfo.course_code)}, section ${e(classInfo.section_code)}<br>${e(classInfo.semester)}, A.Y. ${e(classInfo.academic_year)}</p>
       </td>
@@ -85,7 +94,7 @@ ${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px
       </td>
     </tr>
   </table>
-  <p style="margin:16px 0 0;text-align:center;color:#625b65;font-size:13px;">Sent from the Class Record System.</p>
+  <p style="margin:16px 0 0;text-align:center;color:#625b65;font-size:13px;">Sent from ${e(FULL_NAME)}.</p>
 </body>
 </html>`;
 

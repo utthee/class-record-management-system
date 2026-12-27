@@ -6,13 +6,14 @@ import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { FormError } from "../../components/ui/Field";
 import { finalGrade } from "../../lib/labels";
+import { loadSchoolLogo } from "../../lib/schoolLogo";
 import EmailNotice from "../students/EmailNotice";
 import { gradeEmail } from "./gradeEmail";
 import { loadReport } from "./gradeReport";
 import { countOf } from "./gradeWarnings";
 import WarningList from "./WarningList";
 
-const BATCH_SIZE = 50; // the most Flask accepts at once
+const BATCH_SIZE = 50; // the most Flask accepts at once. With the logo of the school it is 1, see email_service.py
 
 /**
  * Confirms, then sends. `students` are the rows from the grades table. onClose gets
@@ -50,8 +51,9 @@ export default function EmailDialog({ classInfo, details, students, warnings, on
         const [{ to, subject, html, text }] = emails;
         ({ message } = await api.post("/api/emails", { to, subject, html_content: html, text_content: text }));
       } else {
-        for (let start = 0; start < emails.length; start += BATCH_SIZE) {
-          const batch = emails.slice(start, start + BATCH_SIZE);
+        const size = (await loadSchoolLogo()) ? 1 : BATCH_SIZE;
+        for (let start = 0; start < emails.length; start += size) {
+          const batch = emails.slice(start, start + size);
           const body = { emails: batch.map(({ to, subject, html, text }) => ({ to, subject, html, text })) };
           ({ message } = await api.post("/api/emails/batch", body));
           // If a later batch fails, trying again must not email these students twice
@@ -98,6 +100,7 @@ export default function EmailDialog({ classInfo, details, students, warnings, on
         {withEmail.length < students.length && !isSingle && (
           <p className="rounded-xl bg-warn-tint px-4 py-3 text-warn">{countOf(students.length - withEmail.length)} without an email address will be skipped.</p>
         )}
+        {isSending && sentIds.length > 0 && <p role="status">{sentIds.length} of {withEmail.length} emailed. Keep this window open.</p>}
         {error && sentIds.length > 0 && <p>{countOf(sentIds.length)} already emailed. Send again to reach the rest.</p>}
         <FormError message={error} />
       </div>
