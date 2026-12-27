@@ -28,12 +28,12 @@ from pathlib import Path
 
 # ---- This release
 
-BRANCH = "attendance"
+BRANCH = "attendance-fixes"
 # Name of the file: a query that is true when it is done
-MIGRATIONS = {"031_attendance": "SELECT to_regclass('public.attendance_sessions') IS NOT NULL"}
+MIGRATIONS = {"032_joined_on": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'enrollments' AND column_name = 'joined_on')"}
 # What the migrations add. Everything else in the database has to stay exactly the same
-NEW_TABLES = ("attendance_sessions", "attendance_marks")
-NEW_COLUMNS = {"classes": ["late_percent", "absence_limit"], "grade_categories": ["is_attendance"]}
+NEW_TABLES = ()
+NEW_COLUMNS = {"enrollments": ["joined_on"]}
 # New Python packages: {what the code imports: name and version}. Their files are in release/packages
 PACKAGES = {}
 
@@ -60,6 +60,7 @@ EARLIER_MIGRATIONS = {
     "028_remove_replaced_tables": "SELECT to_regclass('public.scores') IS NOT NULL AND to_regnamespace('replaced') IS NULL",
     "029_catalog": HAS_COLUMN.format("programs", "source"),
     "030_grade_categories": "SELECT to_regclass('public.grade_categories') IS NOT NULL",
+    "031_attendance": "SELECT to_regclass('public.attendance_sessions') IS NOT NULL",
 }
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(errors="replace")  # old Windows consoles can't show every letter
@@ -202,6 +203,7 @@ def structure(database=None):
 
 
 READ = """
+from src.attendance.model import read_students
 from src.grades.class_grades import all_classes, fetch_dicts, read_grades
 from src.grades.model import get_outcome_results
 from src.outcomes.class_outcomes import get_class_outcomes
@@ -215,6 +217,8 @@ with db_cursor() as cursor:
             {numbers[student]: [str(value) for value in result.grade] for student, result in read_grades(cursor, item['id']).items()},
             {row['student_number']: row['clo_info'] for row in outcomes['data']}, get_class_outcomes(item['id'])['programs'],
             {outcome['code']: {'target': outcome['target'], 'result': outcome['result']} for outcome in outcomes['learning_outcomes']},
+            # Who joined late is new, and with it how many days are waiting for a mark
+            {student['student_number']: {key: value for key, value in student.items() if key not in ('joined_on', 'unmarked')} for student in read_students(cursor, item['id'])},
         ]
 """
 
@@ -223,7 +227,7 @@ def compare_results(before, after):
     """What is different in the results of all classes, one line each. Nothing may be."""
     lines = [f"{name}: the class is {'new' if name in after else 'gone'}" for name in sorted(before.keys() ^ after.keys())]
     for name in sorted(before.keys() & after.keys()):
-        for title, was, now in zip(("final grades", "results per student", "program outcomes", "learning outcomes"), before[name], after[name], strict=True):
+        for title, was, now in zip(("final grades", "results per student", "program outcomes", "learning outcomes", "attendance results"), before[name], after[name], strict=True):
             if was != now:
                 changed = sorted(key for key in was.keys() | now.keys() if was.get(key) != now.get(key))
                 lines.append(f"{name}: {title} are different for {', '.join(changed[:5])}{f' and {len(changed) - 5} more' if len(changed) > 5 else ''}")
@@ -466,17 +470,16 @@ class Release:
         different = compare_results(results, after)
         if different:
             raise Stop("A grade or an outcome result would change:\n" + "\n".join(f"    {line}" for line in different))
-        say(f"  Every percentage, final grade and outcome result is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
+        say(f"  Every percentage, final grade, outcome result and attendance rate is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
         self.check_new_records()
         self.check_exports()
         self.compare_structure()
 
     def check_new_records(self):
-        """Attendance starts empty, and counts in no grade."""
-        found = query("SELECT (SELECT count(*) FROM attendance_sessions) + (SELECT count(*) FROM attendance_marks) + (SELECT count(*) FROM grade_categories WHERE is_attendance)")
-        if found[0][0]:
-            raise Stop("Attendance must start empty and turned off, but there is something in it.")
-        say("  Attendance is empty, and turned off in the grade of every class.")
+        """Nobody has a joining date yet, so every student was there from the start."""
+        if query("SELECT count(*) FROM enrollments WHERE joined_on IS NOT NULL")[0][0]:
+            raise Stop("No student may have a joining date yet, but there is one.")
+        say("  Every student counts as there from the start, until a teacher sets a joining date.")
 
     def install_packages(self):
         """From the files in release/, so this works without the internet."""
@@ -552,7 +555,7 @@ class Release:
             "classes and grades need a login": locked("/api/classes", "/api/classes/1/grades", "/api/classes/1/export", "/api/classes/1/assessments", "/api/courses"),
             "the Admin area needs a login": locked("/api/admin/users", "/api/admin/programs", "/api/admin/grading_scale", "/api/admin/school_years", "/api/admin/courses", "/api/admin/catalog/review"),
             "categories need a login": send("PUT", "/api/classes/1/categories", port) == 401 and send("POST", "/api/classes/1/categories/merge", port) == 401,
-            "attendance needs a login": locked("/api/classes/1/attendance") and send("POST", "/api/classes/1/attendance/sessions", port) == send("PUT", "/api/classes/1/attendance/settings", port) == 401,
+            "attendance and joining dates need a login": locked("/api/classes/1/attendance") and send("PUT", "/api/classes/1/enrollments/1", port) == 401 and send("POST", "/api/classes/1/attendance/sessions", port) == send("PUT", "/api/classes/1/attendance/settings", port) == 401,
             "the normal address is closed during the checks": not listeners(PORT),
             "there is an active admin": query("SELECT count(*) FROM users WHERE role = 'admin' AND status = 'active'")[0][0] > 0,
         }

@@ -164,6 +164,7 @@ def one_class():
     return {"CS101/CS3": [
         {"2099-0001": ["90.00", "1.50", "()", "()"], "2099-0002": ["None", "None", "()", "()"]}, {"2099-0001": [{"learning_outcome_code": 1, "average_normalized": 80.0}]},
         {"BSCS PO1": [[1], {"students": 2}]}, {"1": {"target": 60, "result": {"students": 1, "attainment": "100.00"}}},
+        {"2099-0001": {"absent": 1, "rate": "87.50"}},
     ]}
 
 
@@ -173,6 +174,7 @@ def one_class():
     (lambda item: item[1]["2099-0001"][0].update(average_normalized=80.01), "results per student are different for 2099-0001"),
     (lambda item: item[2]["BSCS PO1"][1].update(students=3), "program outcomes are different for BSCS PO1"),
     (lambda item: item[3]["1"]["result"].update(attainment="99.99"), "learning outcomes are different for 1"),
+    (lambda item: item[4]["2099-0001"].update(rate="87.51"), "attendance results are different for 2099-0001"),
 ])
 def test_any_other_result_stops_the_release(change, line):
     after = one_class()
