@@ -66,7 +66,7 @@ def test_assessment_changes_update_every_student(teacher):
     teacher.post(url(CS101, "assessments"), json=assessment("Extra", weight=0.2, max_score=10))
     assert percentage(teacher) == 66.25  # 53 x 100% / 80%, because the new one is not scored yet
     teacher.delete(url(CS101, "assessments/1"))
-    assert percentage(teacher) == 64
+    assert percentage(teacher) == 80  # its category has no scored work now, so only the Final counts
 
 
 def test_class_record_shows_the_computed_grade(teacher):

@@ -11,9 +11,9 @@ from tests.conftest import ANA, CS101, CS102, assessment, class_form, enroll, on
 MINE = 3
 CLASS = "/api/classes/<int:class_id>"
 # The records in CS101 that the routes use, see two_teachers
-THEIRS = {"class_id": CS101, "learning_outcome_id": 2, "assessment_id": 1, "enrollment_id": 1, "outcome_id": 2}
+THEIRS = {"class_id": CS101, "learning_outcome_id": 2, "assessment_id": 1, "enrollment_id": 1, "outcome_id": 2, "category_id": 1, "extra_id": 101}
 # The same in MINE
-OWN = {"class_id": MINE, "learning_outcome_id": 3, "assessment_id": 2, "enrollment_id": 2, "outcome_id": 2}
+OWN = {"class_id": MINE, "learning_outcome_id": 3, "assessment_id": 2, "enrollment_id": 2, "outcome_id": 2, "category_id": 2, "extra_id": 102}
 ANA_DETAILS = {
     "student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "year_level": 3, "program_code": "BSCS", "email": "ana@example.com",
 }
@@ -23,6 +23,10 @@ NEW_STUDENT = {
 }
 COPY = {"academic_year": "2026-2027", "semester": "2", "section_code": "X9", "include_assessments": True}
 NEW_SCALE = [98, 92, 86, 80, 74, 68, 62, 56, 40]
+CATEGORIES = {
+    "categories": [{"id": "{category_id}", "name": "All", "weight": 0.3, "counting": "equal"}, {"id": "{extra_id}", "name": "Extra", "weight": 0.1, "counting": "points"}],
+    "saved_ids": ["{category_id}", "{extra_id}"],
+}
 EMAIL = {"to": "ana@example.com", "subject": "Hi", "html_content": "Hi"}
 
 # Every route with a class in its address: (method, route, request body). A name in {} is replaced by an ID
@@ -51,9 +55,11 @@ CLASS_ROUTES = [
     ("PUT", f"{CLASS}/scores", {"enrollment_id": "{enrollment_id}", "assessment_id": "{assessment_id}", "score": 1}),
     ("POST", f"{CLASS}/scores/review", {"answer": "missing", "items": [{"enrollment_id": "{enrollment_id}", "assessment_id": "{assessment_id}"}]}),
     ("GET", f"{CLASS}/assessments", None),
-    ("POST", f"{CLASS}/assessments", assessment("Added", learning_outcome_ids=["{learning_outcome_id}"])),
-    ("PUT", f"{CLASS}/assessments/<int:assessment_id>", assessment("Renamed", learning_outcome_ids=["{learning_outcome_id}"])),
+    ("POST", f"{CLASS}/assessments", assessment("Added", category_id="{category_id}", learning_outcome_ids=["{learning_outcome_id}"])),
+    ("PUT", f"{CLASS}/assessments/<int:assessment_id>", assessment("Renamed", category_id="{category_id}", learning_outcome_ids=["{learning_outcome_id}"])),
     ("DELETE", f"{CLASS}/assessments/<int:assessment_id>", None),
+    ("PUT", f"{CLASS}/categories", CATEGORIES),
+    ("POST", f"{CLASS}/categories/merge", {"into_id": "{extra_id}", "from_ids": ["{category_id}"]}),
 ]
 RESTORE = ("POST", f"{CLASS}/restore", None)  # only for a deleted class
 # These have no class in the address. Each has its own test in this file.
@@ -66,7 +72,7 @@ OTHER_ROUTES = {
 TABLES = (
     "classes", "learning_outcomes", "assessments", "assessment_learning_outcomes", "students", "enrollments", "scores", "programs", "outcomes",
     "learning_outcome_links", "deleted_outcome_codes", "school_settings", "courses", "program_courses", "course_learning_outcomes",
-    "course_learning_outcome_links", "terms", "departments", "colleges",
+    "course_learning_outcome_links", "terms", "grade_categories", "departments", "colleges",
 )
 
 
@@ -87,6 +93,7 @@ def two_teachers(clean_database, teacher, other_teacher):
     added = other_teacher.post("/api/classes", json={**class_form(section_code="X1", learning_outcomes=["Mine", "Mine too"]), "new_course": {"code": "MINE", "name": "Mine"}})
     assert (added.status_code, added.json["id"]) == (201, MINE)
     enroll(MINE, 2)
+    execute_query("INSERT INTO grade_categories (id, class_id, name, weight, display_order) OVERRIDING SYSTEM VALUE VALUES (101, 1, 'Extra', 0.1, 2), (102, 3, 'Extra', 0.1, 9)")
     assert other_teacher.post(url(MINE, "assessments"), json=assessment("My Exam", learning_outcome_ids=[4])).status_code == 200
 
 
@@ -113,7 +120,11 @@ def send(client, method, route, body, ids=THEIRS):
     if route == f"{CLASS}/grading_scale":
         # Only what the preview showed can be saved
         body = {**body, "token": client.post(f"{address}/preview", json=body).json.get("token")}
-    return client.open(address, method=method, json=body)
+    response = client.open(address, method=method, json=body)
+    if "/categories" in route and response.status_code == 409 and response.json["code"] == "confirm_grades":
+        # Shows the old and new grades first
+        response = client.open(address, method=method, json={**body, "token": response.json["token"]})
+    return response
 
 
 def test_every_route_is_checked_here(app):
@@ -141,7 +152,7 @@ def test_the_same_requests_work_for_the_owner(teacher, method, route, body):
     assert send(teacher, method, route, body).status_code in (200, 201)
 
 
-@pytest.mark.parametrize("theirs", ["learning_outcome_id", "assessment_id", "enrollment_id"])
+@pytest.mark.parametrize("theirs", ["category_id", "learning_outcome_id", "assessment_id", "enrollment_id"])
 @pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
 def test_cannot_use_their_records_through_your_own_class(other_teacher, method, route, body, theirs):
     """Your own class in the address does not open the records of another class."""
@@ -150,7 +161,7 @@ def test_cannot_use_their_records_through_your_own_class(other_teacher, method, 
     before = everything()
     response = send(other_teacher, method, route, body, {**OWN, theirs: THEIRS[theirs]})
     # A review of a score that does not exist changes nothing, and says so
-    assert response.status_code in (400, 404) or response.json == {"reviewed": 0}
+    assert response.status_code in (400, 404) or response.json.get("code") == "categories_changed" or response.json == {"reviewed": 0}
     assert "Aquino" not in response.text and "Read programs" not in response.text
     assert everything() == before
 

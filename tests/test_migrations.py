@@ -77,6 +77,11 @@ def data(cursor):
     return rows
 
 
+def query_dicts(cursor, query) -> list[dict]:
+    cursor.execute(query)
+    return [dict(zip([column.name for column in cursor.description], row)) for row in cursor.fetchall()]
+
+
 def run(cursor, folder, name):
     cursor.execute((DATABASE / folder / name).read_text(encoding="utf-8"))
 
@@ -109,7 +114,7 @@ def test_undo_all_and_repeat(newest):
     undo(cursor, "021")
     add_scores(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "029_catalog.sql"
+    assert MIGRATIONS[-1] == "030_grade_categories.sql"
     undo(cursor, "001", "021")
 
     columns = {row[:2] for row in structure(cursor)}

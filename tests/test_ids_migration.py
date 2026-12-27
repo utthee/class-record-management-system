@@ -4,6 +4,7 @@ import pytest
 
 from src.class_record.model import get_outcome_results
 from src.utils.class_grades import all_classes, read_grades
+from tests.conftest import one_each
 from tests.test_migrations import MIGRATIONS, before_ids, drop_saved, newest, redo, run, structure, undo  # noqa: F401 (two are fixtures)
 
 TABLES = ("students", "section", "learning_outcome", "learning_outcome_link", "enrolls", "assessment", "assessment_learning_outcome", "takes",
@@ -107,12 +108,13 @@ def test_grades_and_results_stay_the_same(old):
     where = "section_code = %s AND subject_code = %s AND academic_year = %s AND semester = %s"
     for *key, scale in rows("SELECT section_code, subject_code, academic_year, semester, grading_scale FROM section WHERE deleted_at IS NULL"):
         assessments = {title: {"max_score": top, "weight": weight} for title, top, weight in rows(f"SELECT title, max_score, weight FROM assessment WHERE {where} ORDER BY date_taken, title", *key)}
+        items, categories = one_each(assessments)
         linked = {}
         for code, title in rows(f"SELECT learning_outcome_code, title FROM assessment_learning_outcome WHERE {where} ORDER BY 1, 2", *key):
             linked.setdefault(code, {})[title] = assessments[title]
         for student, in rows(f"SELECT student_id FROM enrolls WHERE {where}", *key):
             scores = dict(rows(f"SELECT title, score FROM takes WHERE student_id = %s AND {where} ORDER BY title", student, *key))
-            expected[(*key[:2], student)] = compute_grade(scores, assessments, scale)
+            expected[(*key[:2], student)] = compute_grade(scores, items, scale, categories)
             outcomes[(*key[:2], student)] = {code: average_result(scores, items) for code, items in linked.items()}
     assert len(expected) == 4 and str(expected["CS4", "CS101", "2099-0003"].percentage) == "120.00"
 
@@ -188,7 +190,7 @@ def test_the_old_tables_stay_if_anything_is_different(old, damage, part):
     assert query(old, "SELECT count(*) FROM replaced.takes") == [(7,)]
 
 
-@pytest.mark.parametrize("number", range(21, 30))
+@pytest.mark.parametrize("number", range(21, 31))
 def test_needs_the_earlier_migrations(newest, number):
     names = [name for name in MIGRATIONS if name.startswith(f"0{number}")]
     undo(newest, f"0{number - 1}" if number > 21 else "018")

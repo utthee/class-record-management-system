@@ -62,7 +62,6 @@ def test_body_must_be_an_object(teacher, body):
 
 
 HIGHEST = "The highest score must be a whole number from 1 to 999999."
-WEIGHT = "Weight must be a number from 0.01% to 100%."
 
 
 @pytest.mark.parametrize("change,message", [
@@ -75,8 +74,6 @@ WEIGHT = "Weight must be a number from 0.01% to 100%."
     ({"date_given": None}, "Enter a valid date."),
     ({"max_score": 0}, HIGHEST), ({"max_score": -5}, HIGHEST), ({"max_score": 12.7}, HIGHEST),
     ({"max_score": "x"}, HIGHEST), ({"max_score": float("nan")}, HIGHEST), ({"max_score": 10**9}, HIGHEST),
-    ({"weight": 0}, WEIGHT), ({"weight": -1}, WEIGHT), ({"weight": 7}, WEIGHT),
-    ({"weight": "0.3"}, WEIGHT), ({"weight": float("nan")}, WEIGHT), ({"weight": True}, WEIGHT),
     ({"learning_outcome_ids": [99]}, "Choose a learning outcome from the list."),
     ({"learning_outcome_ids": "1"}, "Choose a learning outcome from the list."),
 ])

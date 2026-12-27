@@ -3,6 +3,7 @@ The tests run on a separate PostgreSQL database that is wiped every time.
 Create it once with: createdb -U postgres mcs_test
 """
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,7 @@ os.environ["RESEND_FROM_EMAIL"] = "test@example.com"
 os.environ["EMAIL_TEST_MODE"] = "true"
 
 import psycopg2
+from flask.testing import FlaskClient
 
 import config
 from src import start_server
@@ -38,9 +40,32 @@ def url(class_id, path=""):
     return f"/api/classes/{class_id}{'/' if path else ''}{path}"
 
 
+class Client(FlaskClient):
+    """
+    Most tests only need assessments that count for themselves. If the body of one has a weight and no
+    category_id, it gets its own category with that weight first, as migration 030 does.
+    """
+
+    def open(self, *args, json=None, **kwargs):
+        found = re.fullmatch(r"/api/classes/(\d+)/assessments(/\d+)?", str(args[0])) if args else None
+        if found and isinstance(json, dict) and "weight" in json and "category_id" not in json:
+            name = json["title"].strip() if isinstance(json.get("title"), str) and json["title"].strip() else "Other"
+            # Changing an assessment keeps its category, also with another title
+            category = found[2] and one(
+                "UPDATE grade_categories SET weight = %s WHERE id = (SELECT category_id FROM assessments WHERE class_id = %s AND id = %s) RETURNING id",
+                (json["weight"], found[1], found[2][1:]))
+            category = category or one(
+                "INSERT INTO grade_categories (class_id, name, weight, display_order) VALUES (%s, %s, %s, 1) "
+                "ON CONFLICT (class_id, lower(name)) DO UPDATE SET weight = EXCLUDED.weight RETURNING id", (found[1], name[:100], json["weight"]))
+            json = {**json, "category_id": category[0]}
+        return super().open(*args, json=json, **kwargs)
+
+
 @pytest.fixture(scope="session")
 def app():
-    return start_server()
+    server = start_server()
+    server.test_client_class = Client
+    return server
 
 
 @pytest.fixture(autouse=True)
@@ -123,6 +148,14 @@ def assessment(title="Midterm Exam", **changes):
         "max_score": 50, "type": "Exam", "weight": 0.3,
         "learning_outcome_ids": [1], **changes,
     }
+
+
+def one_each(assessments: dict) -> tuple[dict, dict]:
+    """{title: {max_score, weight}} as assessments and categories, where each one is its own category."""
+    return (
+        {title: {**item, "category_id": title} for title, item in assessments.items()},
+        {title: {"name": title, "weight": item["weight"], "counting": "points"} for title, item in assessments.items()},
+    )
 
 
 SCALE = [98, 92, 86, 80, 74, 68, 62, 56, 50]  # the original grading scale

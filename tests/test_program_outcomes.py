@@ -388,9 +388,11 @@ def test_duplicating_copies_the_links(teacher, bscs):
 
 def add_quiz(class_id, learning_outcome_id, title="Quiz", max_score=100):
     """An assessment for one LO, once per class. Returns its ID."""
+    execute_query("INSERT INTO grade_categories (class_id, name, weight, display_order) VALUES (%s, 'All', 1, 1) ON CONFLICT DO NOTHING", (class_id,))
     execute_query(
-        "INSERT INTO assessments (class_id, title, description, type, date_given, max_score, weight) VALUES (%s, %s, '', 'Quiz', '2026-10-01', %s, 1) "
-        "ON CONFLICT DO NOTHING", (class_id, title, max_score)
+        "INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id) "
+        "SELECT class_id, %s, '', 'Quiz', '2026-10-01', %s, id FROM grade_categories WHERE class_id = %s AND name = 'All' ON CONFLICT DO NOTHING",
+        (title, max_score, class_id)
     )
     assessment_id, = one("SELECT id FROM assessments WHERE class_id = %s AND title = %s", (class_id, title))
     execute_query("INSERT INTO assessment_learning_outcomes VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (assessment_id, learning_outcome_id, class_id))

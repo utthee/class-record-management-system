@@ -134,5 +134,5 @@ def test_removing_a_year_while_a_class_is_created(app, admin, teacher):
         add(admin, "2027-2028")
         removed, created = at_the_same_time(app, (ADMIN, lambda c: remove(c, "2027-2028")), (TEACHER, lambda c: c.post("/api/classes", json=new_class("2027-2028"))))
         assert (removed, created) in ((200, 409), (409, 201))
-        execute_query("DELETE FROM learning_outcomes WHERE class_id > 2; DELETE FROM classes WHERE id > 2")
+        execute_query("DELETE FROM learning_outcomes WHERE class_id > 2; DELETE FROM grade_categories WHERE class_id > 2; DELETE FROM classes WHERE id > 2")
         remove(admin, "2027-2028")
