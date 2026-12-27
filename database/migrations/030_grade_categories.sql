@@ -77,8 +77,8 @@ DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM public.assessments a LEFT JOIN public.grade_categories g ON g.id = a.category_id AND g.class_id = a.class_id AND g.weight = a.weight AND g.counting = 'points'
-        WHERE g.id IS NULL OR (SELECT count(*) FROM public.assessments o WHERE o.category_id = a.category_id) <> 1
-    ) THEN
+        WHERE g.id IS NULL
+    ) OR EXISTS (SELECT 1 FROM public.assessments GROUP BY category_id HAVING count(*) > 1) THEN
         RAISE EXCEPTION 'Nothing was changed. An assessment did not get its own category with the same weight.';
     END IF;
 END;
