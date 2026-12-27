@@ -10,7 +10,9 @@ export function useAddedFocus(count) {
   const before = useRef(count);
 
   useEffect(() => {
-    if (count > before.current) listRef.current?.lastElementChild.querySelector("textarea")?.focus();
+    // Rows can also come from somewhere else, such as the default outcomes of a course. Safari does not focus a clicked button
+    const isAdding = [document.body, addRef.current].includes(document.activeElement);
+    if (count > before.current && isAdding) listRef.current?.lastElementChild.querySelector("textarea")?.focus();
     else if (count < before.current) addRef.current?.focus();
     before.current = count;
   }, [count]);

@@ -1,15 +1,19 @@
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import Button from "../../components/ui/Button";
 import { TextField } from "../../components/ui/Field";
 import SearchField from "../../components/ui/SearchField";
 import { findCourses } from "../../lib/courses";
 
+/** Enter in the search field would send the whole form. */
+const submitNothing = (e) => e.key === "Enter" && e.preventDefault();
+
 /** Chooses a course from the list, or adds one that is not in it. `onChoose` gets the course that was chosen. */
 export default function CoursePicker({ courses, form, canRename, onChoose }) {
   const { values, field, set, errors } = form;
   const [isSearching, setIsSearching] = useState(false);
   const [search, setSearch] = useState("");
+  const [wasChosen, setWasChosen] = useState(false); // so the cursor stays in this part of the form
   const id = useId();
   const course = courses.find((item) => item.id === values.courseId);
 
@@ -18,6 +22,7 @@ export default function CoursePicker({ courses, form, canRename, onChoose }) {
     set("courseName", "");
     setIsSearching(false);
     setSearch("");
+    setWasChosen(true);
     onChoose(item);
   };
   const setNew = (isNew) => () => {
@@ -45,7 +50,7 @@ export default function CoursePicker({ courses, form, canRename, onChoose }) {
       <>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-ground px-4 py-3">
           <p className="min-w-0 flex-1 text-lg break-words"><strong className="font-semibold">{course.code}</strong> {course.name ?? "No official name yet"}</p>
-          <Button aria-label="Change course" onClick={() => setIsSearching(true)}>Change</Button>
+          <Button autoFocus={wasChosen} aria-label="Change course" onClick={() => setIsSearching(true)}>Change</Button>
         </div>
         {(canRename || course.name === null) && (
           <TextField
@@ -63,29 +68,34 @@ export default function CoursePicker({ courses, form, canRename, onChoose }) {
   const { shown, more } = findCourses(courses, search);
   return (
     <>
-      <SearchField label="Find a course by code or name" value={search} onChange={setSearch} />
-      <fieldset aria-describedby={errors.courseId ? `${id}-error` : undefined}>
-        <legend className="sr-only">Courses</legend>
-        <div className="divide-y divide-line rounded-xl border border-line-strong empty:hidden">
-          {shown.map((item) => (
-            <label key={item.id} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-ground">
-              <input
-                type="radio"
-                name={`${id}-course`}
-                checked={item.id === values.courseId}
-                onChange={() => choose(item)}
-                onClick={() => item.id === values.courseId && setIsSearching(false)}
-                aria-invalid={errors.courseId ? true : undefined}
-                className="size-5 shrink-0 accent-maroon"
-              />
-              <span className="min-w-0 break-words"><strong className="font-semibold">{item.code}</strong> {item.name ?? "No official name yet"}</span>
-            </label>
-          ))}
-        </div>
-        {shown.length === 0 && <p role="status" className="text-ink-soft">{courses.length === 0 ? "There are no courses yet. Add the first one." : `No course matches “${search}”.`}</p>}
-        {more > 0 && <p className="mt-1.5 text-sm text-ink-soft">{more} more. Type a code or name to find them.</p>}
+      <div>
+        <SearchField
+          label="Find a course by code or name"
+          value={search}
+          onChange={setSearch}
+          onKeyDown={submitNothing}
+          autoFocus={isSearching}
+          aria-invalid={errors.courseId ? true : undefined}
+          aria-describedby={errors.courseId ? `${id}-error` : undefined}
+        />
         {errors.courseId && <p id={`${id}-error`} className="mt-1.5 text-sm font-semibold text-bad">{errors.courseId}</p>}
-      </fieldset>
+      </div>
+      {shown.length > 0 && (
+        <ul aria-label="Courses" className="divide-y divide-line overflow-hidden rounded-xl border border-line-strong">
+          {shown.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => choose(item)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover focus-visible:-outline-offset-3">
+                <span className="min-w-0 flex-1 break-words"><strong className="font-semibold">{item.code}</strong> {item.name ?? "No official name yet"}</span>
+                {item.id === values.courseId && <Check size={20} aria-label="Chosen" className="shrink-0 text-maroon" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="status" className="text-ink-soft empty:hidden">
+        {shown.length === 0 && (courses.length === 0 ? "There are no courses yet. Add the first one." : `No course matches “${search}”.`)}
+        {more > 0 && `${more} more. Type a code or name to find them.`}
+      </p>
       <div className="flex flex-wrap gap-3">
         <Button icon={Plus} onClick={setNew(true)}>Add a new course</Button>
         {course && <Button onClick={() => setIsSearching(false)}>Keep {course.code}</Button>}

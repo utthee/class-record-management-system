@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { NotFoundPage } from "../../app/ErrorPages";
 import { useSession } from "../../app/sessionContext";
 import { isAdmin } from "../../app/user";
@@ -18,16 +18,23 @@ const TABS = [
 export default function AdminLayout() {
   const { user } = useSession();
   const canSee = isAdmin(user);
+  const { pathname } = useLocation();
+  const tabs = useRef(null);
 
   useEffect(() => {
     if (canSee) document.title = "Admin | Class Record System";
   }, [canSee]);
 
+  // On a phone, the tabs are wider than the screen
+  useEffect(() => {
+    tabs.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname]);
+
   if (!canSee) return <NotFoundPage />;
   return (
     <div style={{ "--cover": "var(--color-maroon)" }}>
       <h1 className="px-5 pt-8 pb-3 text-3xl font-bold tracking-tight sm:px-10 sm:pt-10 sm:text-4xl">Admin</h1>
-      <nav aria-label="Admin pages" className="sticky top-16 z-20 overflow-x-auto border-b border-line bg-sheet px-1 sm:px-4 lg:top-0">
+      <nav ref={tabs} aria-label="Admin pages" className="sticky top-16 z-20 overflow-x-auto border-b border-line bg-sheet px-1 sm:px-4 lg:top-0">
         <ul className="flex">
           {TABS.map(({ to, label }) => (
             <li key={to} className="flex-1 sm:flex-none">

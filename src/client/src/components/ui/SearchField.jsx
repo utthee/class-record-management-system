@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { cn } from "../../lib/cn";
 
-export default function SearchField({ label, value, onChange, className }) {
+export default function SearchField({ label, value, onChange, className, ...props }) {
   return (
     <label className={cn("relative block", className)}>
       <span className="sr-only">{label}</span>
@@ -11,7 +11,8 @@ export default function SearchField({ label, value, onChange, className }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={label}
-        className="h-11 w-full rounded-full border border-line-strong bg-sheet pr-4 pl-11 placeholder:text-ink-soft"
+        className="h-11 w-full rounded-full border border-line-strong bg-sheet pr-4 pl-11 placeholder:text-ink-soft aria-invalid:border-bad"
+        {...props}
       />
     </label>
   );

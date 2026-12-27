@@ -102,7 +102,7 @@ export default function Departments() {
     <>
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <p className="max-w-xl text-ink-soft">A course belongs to the department that offers it. A teacher from any department can teach it.</p>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex shrink-0 flex-wrap gap-3">
           <Button icon={Plus} onClick={() => setDialog({ name: "edit", what: "college" })}>Add college</Button>
           <Button variant="primary" icon={Plus} disabled={colleges.length === 0} onClick={() => setDialog({ name: "edit", what: "department" })}>Add department</Button>
         </div>
