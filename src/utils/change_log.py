@@ -18,6 +18,8 @@ LOGGED_FIELDS = {
     # colleges, departments and courses
     "college", "college_name", "department_name", "course_code", "course_name", "is_ge", "program", "course_type", "curriculum_year",
     "learning_outcomes", "class_names", "program_double", "outcome_code", "description", "is_active", "order",
+    # the catalog of the school, only as numbers of records
+    "catalog_added", "catalog_changed", "catalog_approved",
     # classes
     "class_status", "grading_scale", "can_customize_scale",
     # school years
