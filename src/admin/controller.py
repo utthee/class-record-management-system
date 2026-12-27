@@ -3,8 +3,8 @@ from flask import jsonify, request
 from . import admin_bp
 from . import catalog, catalog_review, courses, departments, merge_courses, model, programs, school_years, settings
 from . import students as student_list
+from ..classes.class_fields import read_semester
 from ..utils.access import for_admins
-from ..utils.general import read_semester
 
 
 @admin_bp.route("/api/admin/users", methods=["GET"])

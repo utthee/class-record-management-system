@@ -4,8 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../../app/sessionContext";
 import { isAdmin } from "../../app/user";
 import Button, { IconButton } from "../../components/ui/Button";
-import Notice from "../../components/ui/Notice";
 import Menu from "../../components/ui/Menu";
+import Notice from "../../components/ui/Notice";
 import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import Weave from "../../components/ui/Weave";
@@ -13,8 +13,8 @@ import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { SCALE_LABELS } from "../../lib/gradingScale";
 import { AdminYearReminder } from "../admin/YearNotice";
-import SetupNotice from "../classroom/SetupNotice";
-import { useClassMenu } from "../classroom/useClassMenu";
+import SetupNotice from "../classes/SetupNotice";
+import { useClassMenu } from "../classes/useClassMenu";
 
 const students = (count) => `${count} ${count === 1 ? "student" : "students"}`;
 

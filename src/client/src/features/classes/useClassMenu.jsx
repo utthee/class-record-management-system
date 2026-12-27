@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { classUrl } from "../../lib/classes";
 import DeleteClassDialog from "./DeleteClassDialog";
-import DuplicateDialog from "./DuplicateDialog";
+import DuplicateClassDialog from "./DuplicateClassDialog";
 
 /** What can be done with a class: `itemsFor(item)` for a Menu, and the dialog that is open. */
 export function useClassMenu({ onDeleted } = {}) {
@@ -18,7 +18,7 @@ export function useClassMenu({ onDeleted } = {}) {
   ];
   const dialog = (
     <>
-      {open?.name === "duplicate" && <DuplicateDialog item={open.item} onClose={close} />}
+      {open?.name === "duplicate" && <DuplicateClassDialog item={open.item} onClose={close} />}
       {open?.name === "delete" && <DeleteClassDialog item={open.item} onDeleted={onDeleted} onClose={close} />}
     </>
   );

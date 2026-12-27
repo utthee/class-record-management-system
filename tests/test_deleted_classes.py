@@ -101,7 +101,7 @@ def test_a_change_that_can_not_be_logged_is_not_saved(teacher, monkeypatch):
     def broken(*args):
         raise RuntimeError
 
-    monkeypatch.setattr("src.classes.deleted.add_to_log", broken)
+    monkeypatch.setattr("src.classes.deleted_classes.add_to_log", broken)
     assert delete(teacher).status_code == 500
     assert listed(teacher) == ["CS101", "CS102"]
 

@@ -1,6 +1,6 @@
 from flask import request, jsonify, make_response
 from . import auth_bp
-from ..auth.model import (
+from .model import (
     verify_google_token,
     sign_in_user,
 )

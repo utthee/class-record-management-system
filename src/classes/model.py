@@ -4,8 +4,8 @@ from ..database import FetchMode, db_cursor, execute_query
 from ..utils.categories import add_suggested
 from ..utils.class_grades import fetch_dicts, get_class_info, get_class_label, lock_class
 from ..utils.errors import ApiError
-from ..utils.general import CLASS_FIELDS, CLASSES, SEMESTERS, class_label, with_semester_name
 from ..utils.grading_scale import describe_scale
+from .class_fields import CLASS_FIELDS, CLASSES, SEMESTERS, class_label, with_semester_name
 from .courses import copy_default_links, read_course
 
 

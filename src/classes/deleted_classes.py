@@ -6,7 +6,7 @@ from ..database import FetchMode, db_cursor, execute_query
 from ..utils.change_log import add_to_log
 from ..utils.class_grades import get_class_info, lock_class
 from ..utils.errors import ApiError
-from ..utils.general import CLASS_FIELDS, CLASSES, class_label, with_semester_name
+from .class_fields import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 
 # How much a class has. A missing score is not counted
 CONTENTS = (

@@ -4,9 +4,8 @@ from . import std_bp
 from . import model
 from .new_students import CLASS_ROWS, check_rows, get_program_list, look_up, read_row, read_rows, save_students
 from ..database import db_cursor
-from ..utils.access import for_teachers
+from ..utils.access import for_teachers, get_current_user_id
 from ..utils.errors import ApiError
-from ..utils.general import get_current_user_id
 
 
 @std_bp.route("/api/classes/<int:class_id>/students", methods=["GET"])

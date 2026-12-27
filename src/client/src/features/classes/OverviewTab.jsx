@@ -3,11 +3,11 @@ import { ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByType } from "../../lib/assessments";
 import { classApi, classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
-import ScaleSection from "../scale/ScaleSection";
-import CategorySection from "./CategorySection";
-import SetupNotice from "./SetupNotice";
+import CategorySection from "../classroom/CategorySection";
 import OutcomeTarget, { ClassTarget } from "../outcomes/OutcomeTarget";
 import { useTargetDialogs } from "../outcomes/useTargetDialogs";
+import ScaleSection from "../scale/ScaleSection";
+import SetupNotice from "./SetupNotice";
 import { useClass } from "./useClass";
 
 /** Rows of { label, count } as simple horizontal bars. */

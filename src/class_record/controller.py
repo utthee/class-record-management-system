@@ -5,10 +5,9 @@ from src import email_service
 from . import cls_rcd_bp
 from . import model
 from ..student.model import get_taught_emails
-from ..utils.access import for_teachers
+from ..utils.access import for_teachers, get_current_user_id
 from ..utils.email_service import EmailError
 from ..utils.errors import ApiError
-from ..utils.general import get_current_user_id
 
 
 @cls_rcd_bp.route("/api/classes/<int:class_id>/grades", methods=["GET"])

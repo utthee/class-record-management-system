@@ -2,7 +2,6 @@ from flask import current_app, g, request
 
 from ..database import FetchMode, execute_query
 from .errors import ApiError
-from .general import get_current_user_id
 from .sessions import read_session
 
 
@@ -32,6 +31,11 @@ def for_deleted_classes(view):
     """The class in the address is one that its teacher deleted."""
     view.is_for_deleted = True
     return view
+
+
+def get_current_user_id() -> int:
+    """The ID of the logged in user. It is set by check_access, which runs before the route."""
+    return g.user["id"]
 
 
 def check_status(status: str):

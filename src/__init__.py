@@ -15,12 +15,12 @@ def start_server() -> Flask:
     server.before_request(check_access)
     server.before_request(require_json_object)
 
-    from .assessment import asmt_bp
-    from .classes import classes_bp
-    from .student import std_bp
-    from .auth import auth_bp
-    from .class_record import cls_rcd_bp
-    from .admin import admin_bp
+    from .assessment.controller import asmt_bp
+    from .classes.controller import classes_bp
+    from .student.controller import std_bp
+    from .auth.controller import auth_bp
+    from .class_record.controller import cls_rcd_bp
+    from .admin.controller import admin_bp
 
     server.register_blueprint(asmt_bp)
     server.register_blueprint(classes_bp)

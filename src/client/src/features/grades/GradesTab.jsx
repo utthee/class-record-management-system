@@ -18,7 +18,7 @@ import { gradeWarnings } from "../../lib/gradeWarnings";
 import { ScoreBook } from "../../lib/scoreBook";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
-import { useClass } from "../classroom/useClass";
+import { useClass } from "../classes/useClass";
 import WeightNotice from "../classroom/WeightNotice";
 import ProgramOutcomesView from "../outcomes/ProgramOutcomesView";
 import EmailDialog from "./EmailDialog";

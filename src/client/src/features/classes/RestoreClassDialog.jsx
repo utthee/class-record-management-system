@@ -5,7 +5,7 @@ import { classUrl, termLabel } from "../../lib/classes";
 import { restoreClass } from "./restoreClass";
 
 /** Offers the deleted class that has the same codes and term as a new one. */
-export default function RestoreDialog({ item, onRestored, onClose }) {
+export default function RestoreClassDialog({ item, onRestored, onClose }) {
   const navigate = useNavigate();
   const { classes } = useSession();
   return (

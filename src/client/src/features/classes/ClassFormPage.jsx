@@ -7,9 +7,9 @@ import { useLeaveGuard } from "../../app/useLeaveGuard";
 import { isAdmin } from "../../app/user";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { SelectField, TextField } from "../../components/ui/Field";
-import OutcomeFields from "../../components/ui/OutcomeFields";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import Notice from "../../components/ui/Notice";
+import OutcomeFields from "../../components/ui/OutcomeFields";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { classApi, classUrl, currentTerm, readId, SEMESTERS } from "../../lib/classes";
 import { courseBody, courseErrors } from "../../lib/courses";
@@ -18,7 +18,7 @@ import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
 import YearNotice from "../admin/YearNotice";
 import CoursePicker from "./CoursePicker";
-import RestoreDialog from "./RestoreDialog";
+import RestoreClassDialog from "./RestoreClassDialog";
 
 function validate(values, courses, canSkipOutcomes) {
   const errors = {
@@ -155,7 +155,7 @@ function ClassForm({ original, courses, years, currentYear }) {
           onClose={() => setDeleting(null)}
         />
       )}
-      {deleted && <RestoreDialog item={deleted} onRestored={guard.allow} onClose={() => setDeleted(null)} />}
+      {deleted && <RestoreClassDialog item={deleted} onRestored={guard.allow} onClose={() => setDeleted(null)} />}
       {guard.dialog}
     </FormBody>
   );

@@ -6,7 +6,7 @@ import pytest
 
 from src.admin import school_years as admin_years
 from src.database import FetchMode, execute_query
-from src.utils.school_years import current_year, is_school_year, next_year
+from src.classes.school_years import current_year, is_school_year, next_year
 from src.utils.sessions import start_session
 from tests.conftest import ADMIN, CS101, TEACHER, class_form, one, url
 

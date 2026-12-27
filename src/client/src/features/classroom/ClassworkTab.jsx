@@ -14,9 +14,9 @@ import { countingName, examsIn, groupByCategory, longDate, percent, shareText } 
 import { classApi, classUrl } from "../../lib/classes";
 import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
+import { useClass } from "../classes/useClass";
 import AssessmentDialog from "./AssessmentDialog";
 import MergeDialog from "./MergeDialog";
-import { useClass } from "./useClass";
 import WeightNotice from "./WeightNotice";
 
 function matches(item, category, search) {

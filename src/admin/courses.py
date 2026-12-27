@@ -10,12 +10,12 @@ Nothing is changed without an admin. A course can need attention for these reaso
 """
 from psycopg2.errors import UniqueViolation
 
+from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 from ..classes.courses import NAME_LENGTH, read_course_code
 from ..database import db_cursor
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError
-from ..utils.general import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 from ..utils.program_outcomes import GE
 from ..utils.validation import read_text
 from .model import lock_admins

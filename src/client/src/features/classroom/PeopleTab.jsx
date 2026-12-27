@@ -14,10 +14,10 @@ import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classApi, classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
+import { useClass } from "../classes/useClass";
 import AddStudentDialog from "../students/AddStudentDialog";
-import { EditStudentDialog, LockedStudentDialog } from "./StudentDialogs";
 import EmailNotice from "./EmailNotice";
-import { useClass } from "./useClass";
+import { EditStudentDialog, LockedStudentDialog } from "./StudentDialogs";
 
 const heading = "border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)";
 

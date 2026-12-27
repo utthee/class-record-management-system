@@ -1,10 +1,10 @@
 """Admins open and remove school years. Teachers create classes only in years that are open."""
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation
 
+from ..classes.school_years import current_year, get_school_years, is_school_year, next_year
 from ..database import FetchMode, db_cursor, execute_query
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
-from ..utils.school_years import current_year, get_school_years, is_school_year, next_year
 from .model import lock_admins
 
 FIRST_YEAR = 2000

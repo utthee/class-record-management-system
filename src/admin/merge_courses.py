@@ -8,11 +8,11 @@ name that it shows now.
 import hashlib
 import json
 
+from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 from ..database import db_cursor
 from ..utils.change_log import add_to_log
 from ..utils.class_grades import fetch_dicts
 from ..utils.errors import ApiError
-from ..utils.general import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 from .courses import TYPES
 from .model import lock_admins
 

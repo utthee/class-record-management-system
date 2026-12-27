@@ -8,10 +8,10 @@ import FormDialog from "../../components/ui/FormDialog";
 import { classApi, classUrl, SEMESTERS } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
-import RestoreDialog from "./RestoreDialog";
+import RestoreClassDialog from "./RestoreClassDialog";
 
 /** Copies a class into another section or term. Students and scores are not copied. */
-export default function DuplicateDialog({ item, onClose }) {
+export default function DuplicateClassDialog({ item, onClose }) {
   const navigate = useNavigate();
   const { classes } = useSession();
   const { data: years } = useApi("years", async () => (await api.get("/api/school_years")).academic_years);
@@ -43,7 +43,7 @@ export default function DuplicateDialog({ item, onClose }) {
     },
   });
 
-  if (deleted) return <RestoreDialog item={deleted} onRestored={onClose} onClose={() => setDeleted(null)} />;
+  if (deleted) return <RestoreClassDialog item={deleted} onRestored={onClose} onClose={() => setDeleted(null)} />;
   return (
     <FormDialog
       title={`Duplicate ${item.course_code} ${item.section_code}`}

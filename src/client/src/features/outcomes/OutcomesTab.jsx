@@ -1,11 +1,11 @@
 import { Target } from "lucide-react";
 import { useState } from "react";
-import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import Notice from "../../components/ui/Notice";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classUrl } from "../../lib/classes";
 import { groupKey, listOutcomes, unlinkedOutcomes, NEEDS_SETUP } from "../../lib/programOutcomes";
-import SetupNotice from "../classroom/SetupNotice";
-import { useClass } from "../classroom/useClass";
+import SetupNotice from "../classes/SetupNotice";
+import { useClass } from "../classes/useClass";
 import CodeChip from "./CodeChip";
 import LinkGrid from "./LinkGrid";
 import LinkList from "./LinkList";

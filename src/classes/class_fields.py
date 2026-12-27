@@ -1,6 +1,5 @@
-from flask import g
-
-from .errors import ApiError
+"""The fields and names of a class, for queries, messages and the change log."""
+from ..utils.errors import ApiError
 
 SEMESTERS = {1: "1st Semester", 2: "2nd Semester", 3: "Summer Term"}
 
@@ -19,11 +18,6 @@ def with_semester_name(row) -> dict:
 def class_label(row) -> str:
     """The name of a class in messages and the change log. row has the fields of CLASS_FIELDS."""
     return f"{row['course_code']} {row['section_code']}, {SEMESTERS[int(row['semester'])]} {row['academic_year']}"
-
-
-def get_current_user_id() -> int:
-    """The ID of the logged in user. It is set by check_access, which runs before the route."""
-    return g.user["id"]
 
 
 def read_semester(value) -> int:
