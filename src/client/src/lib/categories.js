@@ -2,7 +2,7 @@
 import { required } from "./formRules.js";
 
 /** 0.25 and "25" describe the same share. Two decimals are shown. */
-export const toPercentText = (fraction) => String(Math.round(fraction * 10000) / 100);
+const toPercentText = (fraction) => String(Math.round(fraction * 10000) / 100);
 const toFraction = (text) => Math.round(Number(text) * 100) / 10000;
 
 let lastKey = 0;

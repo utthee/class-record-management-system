@@ -9,7 +9,6 @@ An assessment that is not counted, such as practice work, affects no grade and n
 """
 import hashlib
 import json
-from decimal import Decimal
 
 from .change_log import add_to_log
 from .class_grades import fetch_dicts, get_class_label, read_categories, read_counted, read_grades
