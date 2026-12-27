@@ -41,6 +41,8 @@ ALTER TABLE public.assessments
     ADD COLUMN category_id integer,
     ADD COLUMN is_counted boolean DEFAULT true NOT NULL;
 
+-- updated_at says when a teacher changed something, so it stays as it is
+ALTER TABLE public.assessments DISABLE TRIGGER set_updated_at;
 DO $$
 DECLARE
     item record;
@@ -62,6 +64,8 @@ BEGIN
     END LOOP;
 END;
 $$;
+
+ALTER TABLE public.assessments ENABLE TRIGGER set_updated_at;
 
 -- Every class needs at least one category. A class without assessments gets the suggestions of a new class
 INSERT INTO public.grade_categories (class_id, name, weight, display_order)

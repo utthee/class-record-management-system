@@ -355,6 +355,7 @@ def old(newest):
                 "INSERT INTO assessments (class_id, title, description, type, date_given, max_score, weight) VALUES (%s, %s, 'x', 'Exam', %s, %s, %s) RETURNING id",
                 (class_id, name, f"2026-10-0{rng.randint(1, 5)}", rng.choice([10, 30, 50, 100]), str(Decimal(1) / 3) if isinstance(weight, Fraction) else str(weight)))
             newest.execute("INSERT INTO assessment_learning_outcomes SELECT max(id), %s, %s FROM assessments", (outcome, class_id))
+    newest.execute("ALTER TABLE assessments DISABLE TRIGGER set_updated_at; UPDATE assessments SET updated_at = '2026-10-20'; ALTER TABLE assessments ENABLE TRIGGER set_updated_at")
     newest.execute("SELECT enrollment_id, assessment_id, max_score FROM scores JOIN assessments ON id = assessment_id")
     for enrollment, item, top in newest.fetchall():
         if rng.random() > 0.15:
@@ -379,7 +380,8 @@ def test_every_grade_of_an_old_class_stays_the_same(old):
             with_scale = compute_grade(scores, one_each(items)[0], item["grading_scale"], one_each(items)[1])
             assert (with_scale.percentage is None) == (exact is None) and (exact is None or abs(Fraction(with_scale.percentage) - exact) <= Fraction(1, 200))
             expected[item["id"], student["student_id"]] = with_scale.percentage, with_scale.final_grade, tuple(sorted(with_scale.missing))
-    original = weights(old)
+    changed = "SELECT id, created_at, updated_at FROM assessments ORDER BY id"
+    original, times = weights(old), query_dicts(old, changed)
 
     run(old, "migrations", "030_grade_categories.sql")
     old.execute("SET search_path TO public")
@@ -389,6 +391,8 @@ def test_every_grade_of_an_old_class_stays_the_same(old):
             # A class without assessments has the suggestions now. It had no grade, and has none
             found[item["id"], student] = result.grade.percentage, result.grade.final_grade, tuple(sorted(result.grade.missing))
     assert found == expected and len(found) > 80 and sum(value[0] is not None for value in found.values()) > 50
+
+    assert query_dicts(old, changed) == times
 
     # One category for each, with the same weight. The second name that is the same gets a number
     assert query_dicts(old, "SELECT count(*) FROM assessments a JOIN grade_categories g ON g.id = a.category_id")[0]["count"] == len(original)
@@ -400,7 +404,8 @@ def test_every_grade_of_an_old_class_stays_the_same(old):
 
     run(old, "rollbacks", "030_grade_categories.sql")
     old.execute("SET search_path TO public")
-    assert weights(old) == original and query_dicts(old, "SELECT count(*) FROM removed_data")[0]["count"] == 0
+    assert weights(old) == original and query_dicts(old, changed) == times
+    assert query_dicts(old, "SELECT count(*) FROM removed_data")[0]["count"] == 0
 
 
 def test_the_rollback_brings_old_weights_back_after_changes(old):
