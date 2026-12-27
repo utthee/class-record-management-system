@@ -7,10 +7,17 @@ from src.database import execute_query
 from tests.conftest import one
 
 
+# The sign-in page shows the logo of the school, so these two are open to everyone. They only read one public picture
+LOGO_ROUTES = {"/api/school-logo", "/api/school-logo/<version>.png"}
+
+
 def test_every_api_route_needs_a_login(app, anonymous):
     checked = 0
     for rule in app.url_map.iter_rules():
         if not rule.rule.startswith("/api/") or rule.rule.startswith("/api/auth/"):
+            continue
+        if rule.rule in LOGO_ROUTES:
+            assert rule.methods == {"GET", "HEAD", "OPTIONS"}
             continue
         url = re.sub(r"<int:\w+>", "1", rule.rule)
         for method in rule.methods - {"HEAD", "OPTIONS"}:

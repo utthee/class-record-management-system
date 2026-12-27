@@ -143,7 +143,7 @@ def test_every_route_is_checked_here(app):
     routes = {
         (method, rule.rule)
         for rule in app.url_map.iter_rules()
-        if rule.rule.startswith("/api/") and not rule.rule.startswith(("/api/auth/", "/api/admin/"))
+        if rule.rule.startswith("/api/") and not rule.rule.startswith(("/api/auth/", "/api/admin/", "/api/school-logo"))
         for method in rule.methods - {"HEAD", "OPTIONS"}
     }
     assert routes == {(method, route) for method, route, _ in [*CLASS_ROUTES, RESTORE]} | OTHER_ROUTES

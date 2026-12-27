@@ -99,6 +99,7 @@ ADMIN_ROUTES = [
 ]
 AUTH_ROUTES = {
     ("GET", "/api/auth/client_id"), ("POST", "/api/auth/google"), ("GET", "/api/auth/verify"), ("POST", "/api/auth/signout"),
+    ("GET", "/api/school-logo"), ("GET", "/api/school-logo/<version>.png"),
 }
 ALL = CLASS_ROUTES + OWN_ROUTES + STUDENT_ROUTES + ADMIN_ROUTES
 DECLINED = 6
@@ -224,6 +225,8 @@ def test_admins_can_use_admin_routes(client_of, method, route, body):
 def test_login_routes(client_of, user_id, verify):
     client = client_of(user_id)
     assert client.get("/api/auth/client_id").status_code == 200
+    assert client.get("/api/school-logo").json == {"logo": None}
+    assert client.get("/api/school-logo/1.png").status_code == 404
     assert client.get("/api/auth/verify").status_code == verify
     assert client.post("/api/auth/google", json={}).status_code == 400
     assert client.post("/api/auth/signout").status_code == 200
