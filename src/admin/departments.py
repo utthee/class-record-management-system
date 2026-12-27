@@ -12,11 +12,11 @@ from .model import lock_admins
 def get_departments() -> dict:
     with db_cursor() as cursor:
         return {
-            "colleges": fetch_dicts(cursor, "SELECT id, code, name, (SELECT count(*) FROM departments d WHERE d.college_id = c.id) AS department_count FROM colleges c ORDER BY code"),
+            "colleges": fetch_dicts(cursor, "SELECT id, code, name, needs_review, source, (SELECT count(*) FROM departments d WHERE d.college_id = c.id) AS department_count, (SELECT count(*) FROM programs p WHERE p.college_id = c.id) AS program_count FROM colleges c ORDER BY code"),
             "departments": fetch_dicts(
                 cursor,
-                "SELECT d.id, d.name, d.college_id, c.code AS college, (SELECT count(*) FROM courses WHERE department_id = d.id) AS course_count, "
-                "(SELECT count(*) FROM users WHERE department_id = d.id) AS teacher_count "
+                "SELECT d.id, d.name, d.college_id, d.needs_review, d.source, c.code AS college, (SELECT count(*) FROM courses WHERE department_id = d.id) AS course_count, "
+                "(SELECT count(*) FROM users WHERE department_id = d.id) AS teacher_count, (SELECT count(*) FROM programs WHERE department_id = d.id) AS program_count "
                 "FROM departments d LEFT JOIN colleges c ON c.id = d.college_id ORDER BY c.code NULLS FIRST, lower(d.name)"
             ),
         }
@@ -24,6 +24,12 @@ def get_departments() -> dict:
 
 def _count(number: int, one: str) -> str:
     return f"{number} {one}" if number == 1 else f"{number} {one}s"
+
+
+def _refuse_if_used(name: str, numbers: tuple, things: tuple):
+    used = [_count(number, one) for number, one in zip(numbers, things) if number]
+    if used:
+        raise ApiError(f"{name} has {' and '.join(used)}, so it can't be deleted.", 409)
 
 
 def _lock(cursor, table: str, row_id: int, what: str) -> dict:
@@ -48,8 +54,10 @@ def save_college(college_id: int | None, code, name) -> int:
                 return college_id
             college = _lock(cursor, "colleges", college_id, "college")
             changes = find_changes({"college": college["code"], "college_name": college["name"]}, new, new)
+            if college["needs_review"]:
+                changes["review"] = ["needs review", "correct"]
             if changes:
-                cursor.execute("UPDATE colleges SET code = %s, name = %s WHERE id = %s", (new["college"], new["college_name"], college_id))
+                cursor.execute("UPDATE colleges SET needs_review = false, code = %s, name = %s WHERE id = %s", (new["college"], new["college_name"], college_id))
                 add_to_log(cursor, "edit_college", college["code"], changes)
             return college_id
     except UniqueViolation:
@@ -60,10 +68,10 @@ def delete_college(college_id: int):
     with db_cursor() as cursor:
         lock_admins(cursor)
         college = _lock(cursor, "colleges", college_id, "college")
-        cursor.execute("SELECT count(*) FROM departments WHERE college_id = %s", (college_id,))
-        used = cursor.fetchone()[0]
-        if used:
-            raise ApiError(f"{college['code']} has {_count(used, 'department')}, so it can't be deleted.", 409)
+        cursor.execute(
+            "SELECT (SELECT count(*) FROM departments WHERE college_id = %s), (SELECT count(*) FROM programs WHERE college_id = %s)", (college_id, college_id)
+        )
+        _refuse_if_used(college["code"], cursor.fetchone(), ("department", "program"))
         cursor.execute("DELETE FROM colleges WHERE id = %s", (college_id,))
         add_to_log(cursor, "delete_college", college["code"], {"college_name": [college["name"], None]})
 
@@ -90,8 +98,10 @@ def save_department(department_id: int | None, name, college_id) -> int:
                 {"department_name": department["name"], "college": old_college and old_college[0]},
                 {"department_name": name, "college": college["code"]}, ("department_name", "college")
             )
+            if department["needs_review"]:
+                changes["review"] = ["needs review", "correct"]
             if changes:
-                cursor.execute("UPDATE departments SET name = %s, college_id = %s WHERE id = %s", (name, college_id, department_id))
+                cursor.execute("UPDATE departments SET needs_review = false, name = %s, college_id = %s WHERE id = %s", (name, college_id, department_id))
                 add_to_log(cursor, "edit_department", department["name"], changes)
             return department_id
     except UniqueViolation:
@@ -103,12 +113,9 @@ def delete_department(department_id: int):
         lock_admins(cursor)
         department = _lock(cursor, "departments", department_id, "department")
         cursor.execute(
-            "SELECT (SELECT count(*) FROM courses WHERE department_id = %s), (SELECT count(*) FROM users WHERE department_id = %s)",
-            (department_id, department_id)
+            "SELECT (SELECT count(*) FROM courses WHERE department_id = %s), (SELECT count(*) FROM users WHERE department_id = %s), "
+            "(SELECT count(*) FROM programs WHERE department_id = %s)", (department_id,) * 3
         )
-        courses, teachers = cursor.fetchone()
-        if courses or teachers:
-            used = " and ".join(_count(number, one) for number, one in ((courses, "course"), (teachers, "teacher")) if number)
-            raise ApiError(f"{department['name']} has {used}, so it can't be deleted.", 409)
+        _refuse_if_used(department["name"], cursor.fetchone(), ("course", "teacher", "program"))
         cursor.execute("DELETE FROM departments WHERE id = %s", (department_id,))
         add_to_log(cursor, "delete_department", department["name"], {"department_name": [department["name"], None]})

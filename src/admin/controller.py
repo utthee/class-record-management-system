@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from . import admin_bp
-from . import courses, departments, merge_courses, model, programs, school_years, settings
+from . import catalog, catalog_review, courses, departments, merge_courses, model, programs, school_years, settings
 from . import students as student_list
 from ..utils.access import for_admins
 from ..utils.general import read_semester
@@ -85,8 +85,8 @@ def set_up_program(program_id):
 
 @admin_bp.route("/api/admin/programs/<int:program_id>", methods=["PUT"])
 @for_admins
-def rename_program(program_id):
-    programs.rename_program(program_id, request.get_json().get("name"))
+def edit_program(program_id):
+    programs.edit_program(program_id, request.get_json())
     return jsonify({"success": True})
 
 
@@ -161,7 +161,7 @@ def general_education_results():
 @admin_bp.route("/api/admin/courses", methods=["GET"])
 @for_admins
 def get_courses():
-    return jsonify(courses.get_courses(request.args.get("search", ""), request.args.get("attention") == "true"))
+    return jsonify(courses.get_courses(request.args.get("search", ""), request.args.get("show")))
 
 
 @admin_bp.route("/api/admin/courses", methods=["POST"])
@@ -284,6 +284,32 @@ def edit_college(college_id):
 def delete_college(college_id):
     departments.delete_college(college_id)
     return jsonify({"success": True})
+
+
+# ---- The catalog of the school
+
+@admin_bp.route("/api/admin/catalog/preview", methods=["POST"])
+@for_admins
+def preview_catalog():
+    return jsonify(catalog.preview_catalog(request.get_json()))
+
+
+@admin_bp.route("/api/admin/catalog/import", methods=["POST"])
+@for_admins
+def import_catalog():
+    return jsonify(catalog.import_catalog(request.get_json()))
+
+
+@admin_bp.route("/api/admin/catalog/review", methods=["GET"])
+@for_admins
+def get_catalog_review():
+    return jsonify(catalog_review.get_review())
+
+
+@admin_bp.route("/api/admin/catalog/approve", methods=["POST"])
+@for_admins
+def approve_catalog():
+    return jsonify(catalog_review.approve(request.get_json()))
 
 
 # ---- Students that teachers added, the official list, and duplicates

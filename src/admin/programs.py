@@ -8,7 +8,7 @@ from psycopg2.errors import UniqueViolation
 
 from ..class_record.model import read_outcome_results
 from ..database import db_cursor
-from ..utils.change_log import add_to_log
+from ..utils.change_log import add_to_log, find_changes
 from ..utils.class_grades import fetch_dicts, find_high_scores
 from ..utils.errors import ApiError
 from ..utils.general import CLASS_FIELDS, CLASSES
@@ -74,7 +74,7 @@ def _read_outcomes(cursor) -> dict[int | None, list[dict]]:
     groups = {}
     for outcome in fetch_dicts(
         cursor,
-        "SELECT o.id, o.program_id, o.code, o.description, o.display_order, o.is_active, "
+        "SELECT o.id, o.program_id, o.code, o.description, o.display_order, o.is_active, o.needs_review, "
         "count(cl.id) FILTER (WHERE cl.deleted_at IS NULL) AS link_count, count(cl.deleted_at) AS deleted_link_count, "
         "(SELECT count(*) FROM course_learning_outcome_links d WHERE d.outcome_id = o.id) AS course_link_count "
         "FROM outcomes o LEFT JOIN learning_outcome_links l ON l.outcome_id = o.id "
@@ -94,7 +94,9 @@ def get_programs() -> list[dict]:
     with db_cursor() as cursor:
         programs = fetch_dicts(
             cursor,
-            "SELECT id, code, name, (SELECT count(*) FROM students s WHERE s.program_id = p.id) AS student_count, "
+            "SELECT id, code, name, college_id, department_id, needs_review, source, "
+            "(SELECT code FROM colleges c WHERE c.id = p.college_id) AS college, (SELECT name FROM departments d WHERE d.id = p.department_id) AS department, "
+            "(SELECT count(*) FROM students s WHERE s.program_id = p.id) AS student_count, "
             "(SELECT count(DISTINCT course_id) FROM program_courses pc WHERE pc.program_id = p.id) AS course_count FROM programs p ORDER BY code"
         )
         outcomes = _read_outcomes(cursor)
@@ -165,14 +167,43 @@ def set_up_program(program_id: int, name, outcomes):
         add_to_log(cursor, "add_program", program["code"], {"program_name": [None, name], "outcomes": [None, listed]})
 
 
-def rename_program(program_id: int, name):
-    name = read_text(name, "Name", 128)
+def edit_program(program_id: int, data: dict):
+    """Correct the name, and the college and department if they were sent. This also finishes the review of the program itself."""
+    name = read_text(data.get("name"), "Name", 128)
     with db_cursor() as cursor:
         lock_admins(cursor)
-        program = _lock_group(cursor, program_id)
-        if program["name"] != name:
-            cursor.execute("UPDATE programs SET name = %s WHERE id = %s", (name, program_id))
-            add_to_log(cursor, "rename_program", program["code"], {"program_name": [program["name"], name]})
+        program = fetch_dicts(
+            cursor,
+            "SELECT p.code, p.name AS program_name, p.college_id, p.department_id, p.needs_review, "
+            "(SELECT code FROM colleges WHERE id = p.college_id) AS college, (SELECT name FROM departments WHERE id = p.department_id) AS department_name "
+            "FROM programs p WHERE p.id = %s FOR UPDATE", (program_id,)
+        )
+        if not program:
+            raise ApiError("This program was not found.", 404)
+        [program] = program
+        college_id, department_id = data.get("college_id", program["college_id"]), data.get("department_id", program["department_id"])
+        new = {"program_name": name, "college": None, "department_name": None}
+        if college_id is not None:
+            found = fetch_dicts(cursor, "SELECT code FROM colleges WHERE id = %s FOR SHARE", (college_id if type(college_id) is int else 0,))
+            if not found:
+                raise ApiError("This college was not found.", 404)
+            new["college"] = found[0]["code"]
+        if department_id is not None:
+            found = fetch_dicts(cursor, "SELECT name, college_id FROM departments WHERE id = %s FOR SHARE", (department_id if type(department_id) is int else 0,))
+            if not found:
+                raise ApiError("This department was not found.", 404)
+            if found[0]["college_id"] != college_id and "department_id" in data:
+                raise ApiError("This department belongs to another college.")
+            new["department_name"] = found[0]["name"]
+        changes = find_changes(program, new, new)
+        if program["needs_review"]:
+            changes["review"] = ["needs review", "correct"]
+        if not changes:
+            return
+        cursor.execute(
+            "UPDATE programs SET name = %s, college_id = %s, department_id = %s, needs_review = false WHERE id = %s", (name, college_id, department_id, program_id)
+        )
+        add_to_log(cursor, "rename_program" if set(changes) == {"program_name"} else "edit_program", program["code"], changes)
 
 
 def delete_program(program_id: int):
@@ -238,7 +269,7 @@ def edit_outcome(outcome_id: int, data):
             if outcome["description"] != description:
                 changes["description"] = [outcome["description"], description]
             if changes:
-                cursor.execute("UPDATE outcomes SET code = %s, description = %s WHERE id = %s", (code, description, outcome_id))
+                cursor.execute("UPDATE outcomes SET code = %s, description = %s, needs_review = false WHERE id = %s", (code, description, outcome_id))
                 add_to_log(cursor, "edit_outcome", _name(outcome), changes)
     except UniqueViolation:
         raise ApiError(SAME_CODE, 409)

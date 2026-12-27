@@ -39,29 +39,37 @@ _COURSES = f"""
         UNION
         SELECT c.id FROM courses c JOIN classes cl ON {_IN_SECTION}
     )
-    SELECT c.id, c.code, c.name, c.is_ge, c.needs_review, c.department_id, d.name AS department,
+    SELECT c.id, c.code, c.name, c.is_ge, c.needs_review, c.source, c.department_id, d.name AS department,
            COALESCE(u.class_count, 0) AS class_count, COALESCE(u.deleted_class_count, 0) AS deleted_class_count,
            array_remove(ARRAY[
                CASE WHEN c.needs_review OR c.name IS NULL THEN 'review' END,
                CASE WHEN NOT c.is_ge AND NOT EXISTS (SELECT 1 FROM program_courses WHERE course_id = c.id) THEN 'setup' END,
                CASE WHEN u.other_names > 0 THEN 'names' END,
                CASE WHEN c.id IN (SELECT id FROM swapped) THEN 'swapped' END
-           ], NULL) AS attention
+           ], NULL) AS attention,
+           c.needs_review AND c.source IS NOT NULL AS is_imported
     FROM courses c LEFT JOIN used u ON u.course_id = c.id LEFT JOIN departments d ON d.id = c.department_id
 """
 
 
-def get_courses(search: str, only_attention: bool) -> dict:
+# An imported course that no class uses waits in its own list, so the others are still easy to find
+_NEEDS_ATTENTION = "cardinality(attention) > 0 AND NOT (is_imported AND class_count + deleted_class_count = 0)"
+_LISTS = {"attention": _NEEDS_ATTENTION, "imported": "is_imported"}
+
+
+def get_courses(search: str, show: str | None) -> dict:
     words = [word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") for word in search.split()]
     with db_cursor() as cursor:
         courses = fetch_dicts(
             cursor,
             f"SELECT * FROM ({_COURSES}) AS c WHERE concat_ws(' ', code, name, department) ILIKE ALL(%s) "
-            "AND (NOT %s OR cardinality(attention) > 0) ORDER BY upper(code) LIMIT %s",
-            ([f"%{word}%" for word in words] or ["%"], only_attention, COURSE_LIMIT + 1)
+            f"AND {_LISTS.get(show, 'true')} ORDER BY upper(code) LIMIT %s",
+            ([f"%{word}%" for word in words] or ["%"], COURSE_LIMIT + 1)
         )
-        cursor.execute(f"SELECT count(*) FROM ({_COURSES}) AS c WHERE cardinality(attention) > 0")
-        return {"courses": courses[:COURSE_LIMIT], "has_more": len(courses) > COURSE_LIMIT, "attention_count": cursor.fetchone()[0]}
+        [counts] = fetch_dicts(
+            cursor, f"SELECT count(*) FILTER (WHERE {_NEEDS_ATTENTION}) AS attention_count, count(*) FILTER (WHERE is_imported) AS imported_count FROM ({_COURSES}) AS c"
+        )
+        return {"courses": courses[:COURSE_LIMIT], "has_more": len(courses) > COURSE_LIMIT, **counts}
 
 
 def _suggest_programs(cursor, course_id: int) -> list[dict]:
@@ -108,7 +116,7 @@ def get_course(course_id: int) -> dict:
         )
         programs = fetch_dicts(
             cursor,
-            "SELECT pc.id, pc.program_id, p.code, p.name, pc.type, pc.curriculum_year FROM program_courses pc JOIN programs p ON p.id = pc.program_id "
+            "SELECT pc.id, pc.program_id, p.code, p.name, pc.type, pc.curriculum_year, pc.needs_review FROM program_courses pc JOIN programs p ON p.id = pc.program_id "
             "WHERE pc.course_id = %s ORDER BY p.code, pc.curriculum_year DESC", (course_id,)
         )
         learning_outcomes = fetch_dicts(
@@ -274,7 +282,7 @@ def add_program_link(course_id: int, data: dict) -> int:
 def _lock_link(cursor, course_id: int, link_id: int) -> dict:
     found = fetch_dicts(
         cursor,
-        "SELECT pc.id, pc.type, pc.curriculum_year, p.code AS program FROM program_courses pc JOIN programs p ON p.id = pc.program_id "
+        "SELECT pc.id, pc.type, pc.curriculum_year, pc.needs_review, p.code AS program FROM program_courses pc JOIN programs p ON p.id = pc.program_id "
         "WHERE pc.id = %s AND pc.course_id = %s FOR UPDATE OF pc", (link_id, course_id)
     )
     if not found:
@@ -289,8 +297,10 @@ def edit_program_link(course_id: int, link_id: int, data: dict):
             course = _lock_course(cursor, course_id)
             old, new = _lock_link(cursor, course_id, link_id), _read_link(cursor, course, data)
             changes = find_changes(old, new, ("course_type", "curriculum_year"))
+            if old["needs_review"]:
+                changes["review"] = ["needs review", "correct"]
             if changes:
-                cursor.execute("UPDATE program_courses SET type = %s, curriculum_year = %s WHERE id = %s", (new["type"], new["curriculum_year"], link_id))
+                cursor.execute("UPDATE program_courses SET needs_review = false, type = %s, curriculum_year = %s WHERE id = %s", (new["type"], new["curriculum_year"], link_id))
                 add_to_log(cursor, "edit_course_link", f"{course['course_code']} in {old['program']}", changes)
     except UniqueViolation:
         raise ApiError(SAME_LINK.format(data["curriculum_year"]), 409)
