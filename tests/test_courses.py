@@ -157,7 +157,7 @@ def test_find_courses(admin):
 
     link_course(BSCS, 1)
     assert codes() == ["CS101", "CS102"] and codes(search="data") == ["CS102"] and codes(search="%") == []
-    assert codes(attention="true") == ["CS102"] and admin.get(COURSES).json["attention_count"] == 1
+    assert codes(show="attention") == ["CS102"] and admin.get(COURSES).json["attention_count"] == 1
     execute_query("INSERT INTO courses (code, name) SELECT 'Z' || n, 'Many' FROM generate_series(1, 120) n")
     found = admin.get(COURSES).json
     assert (len(found["courses"]), found["has_more"], found["attention_count"]) == (100, True, 121)
@@ -366,8 +366,8 @@ def test_colleges_and_departments(admin):
     assert admin.delete(f"{departments}/{biology}").status_code == 200
     assert admin.put(f"{colleges}/1", json={"code": "CCS", "name": "College of Computer Studies"}).status_code == 200
     data = admin.get(departments).json
-    assert data["colleges"] == [{"id": 1, "code": "CCS", "name": "College of Computer Studies", "department_count": 1}]
-    assert data["departments"] == [{"id": 1, "name": "Computer Science", "college_id": 1, "college": "CCS", "course_count": 2, "teacher_count": 1}]
+    assert data["colleges"] == [{"id": 1, "code": "CCS", "name": "College of Computer Studies", "department_count": 1, "program_count": 0, "needs_review": False, "source": None}]
+    assert data["departments"] == [{"id": 1, "name": "Computer Science", "college_id": 1, "college": "CCS", "course_count": 2, "teacher_count": 1, "program_count": 0, "needs_review": False, "source": None}]
     assert log() == [
         ("add_college", "CCS", {"college_name": [None, "Computer Studies"]}),
         ("add_department", "Computer Science", {"college": [None, "CCS"]}),

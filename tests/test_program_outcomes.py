@@ -100,6 +100,7 @@ def test_programs_without_a_name_or_outcomes_need_setup(admin):
     [listed] = admin.get(PROGRAMS).json["programs"]
     assert listed == {
         "id": BSCS, "code": "BSCS", "name": None, "student_count": 2, "course_count": 0, "outcomes": [], "needs_setup": True, "next_code": "PO1",
+        "college_id": None, "college": None, "department_id": None, "department": None, "needs_review": False, "source": None,
     }
     assert admin.post(OUTCOMES, json={"program_id": BSCS, "description": "New"}).status_code == 409  # set it up first
     setup = f"{PROGRAMS}/{BSCS}/setup"

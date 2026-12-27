@@ -38,6 +38,7 @@ A = "/api/admin"
 PROGRAM, OUTCOME, COURSE = f"{A}/programs/<int:program_id>", f"{A}/outcomes/<int:outcome_id>", f"{A}/courses/<int:course_id>"
 COURSE_FORM = {"code": "CS200", "name": "Algorithms", "is_ge": False, "department_id": 1}
 LINK = {"program_id": 2, "type": "elective", "curriculum_year": 2023}
+CATALOG = {"files": {"colleges": [{"line": 2, "values": {"code": "CED", "name": "Education", "source": "https://example.com"}}]}}
 ADMIN_ROUTES = [
     ("GET", f"{A}/users", None),
     ("POST", f"{A}/users", {"email": "added@g.msuiit.edu.ph"}),
@@ -74,6 +75,10 @@ ADMIN_ROUTES = [
     ("DELETE", OUTCOME, None),
     ("GET", f"{A}/courses", None),
     ("POST", f"{A}/courses/merge/preview", {"duplicate_id": 4, "correct_id": 1}),
+    ("POST", f"{A}/catalog/preview", CATALOG),
+    ("POST", f"{A}/catalog/import", CATALOG),
+    ("GET", f"{A}/catalog/review", None),
+    ("POST", f"{A}/catalog/approve", {"kind": "other", "count": 1}),
     ("POST", f"{A}/courses/merge", {"duplicate_id": 4, "correct_id": 1}),
     ("POST", f"{A}/courses", COURSE_FORM),
     ("GET", COURSE, None),
@@ -143,9 +148,9 @@ def call(client, method, route, body):
     address = route
     for name, number in {**IDS, **OTHER_IDS.get((method, route), {})}.items():
         address = address.replace(f"<int:{name}>", str(number))
-    if route in (f"{A}/students/import", f"{A}/students/merge", f"{A}/courses/merge"):
+    if route in (f"{A}/students/import", f"{A}/students/merge", f"{A}/courses/merge", f"{A}/catalog/import"):
         # Only what the preview showed can be confirmed
-        body = {**body, "token": client.post(f"{address}/preview", json=body).json.get("token")}
+        body = {**body, "token": client.post(address.replace("/import", "/preview") if "/catalog/" in address else f"{address}/preview", json=body).json.get("token")}
     if method == "GET":
         return client.get(address, query_string=body)
     return client.open(address, method=method, json=body)

@@ -76,7 +76,7 @@ def two_teachers(clean_database, teacher, other_teacher):
     execute_query("""
         INSERT INTO learning_outcomes (class_id, number, description) VALUES (1, 2, 'Read programs');
         UPDATE programs SET name = 'Computer Science';
-        INSERT INTO programs (code, name) VALUES ('BSX', 'Without students');
+        INSERT INTO programs (code, name, needs_review, source) VALUES ('BSX', 'Without students', true, 'https://example.com');
         INSERT INTO outcomes (program_id, code, description, display_order) VALUES
             (1, 'PO1', 'Solve problems', 1), (1, 'PO2', 'Build software', 2), (2, 'PO1', 'Other', 1);
         INSERT INTO program_courses (program_id, course_id, type, curriculum_year) VALUES (1, 1, 'major', 2023);
