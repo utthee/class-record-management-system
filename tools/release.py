@@ -120,7 +120,7 @@ def query(sql, params=(), database=None):
     db = connect(database or DATABASE)
     try:
         with db.cursor() as cursor:
-            cursor.execute(sql, params)
+            cursor.execute(sql, params or None)  # with an empty list, a % in the query would be an error
             return cursor.fetchall() if cursor.description else []
     finally:
         db.close()

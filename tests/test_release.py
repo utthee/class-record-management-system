@@ -130,3 +130,29 @@ def test_every_try_keeps_its_own_result(tmp_path, monkeypatch):
     assert release.main() == 0
     assert (tmp_path / "result_20261227_210926.txt").read_text() == "the first try"
     assert (tmp_path / "result.txt").read_text() == (tmp_path / f"result_{release.STAMP}.txt").read_text() == "the second try\n"
+
+
+def test_a_later_release_says_what_was_different_in_a_failed_one(before, tmp_path, monkeypatch, capsys):
+    """The failed one keeps its database and its backup. The backup is only pretended here."""
+    failed, look = "mcs_failed_30000101_000000", "mcs_look_30000101_000001"
+    (tmp_path / "30000101_000000").mkdir()
+    (tmp_path / "30000101_000000" / "mcs.dump").touch()
+    monkeypatch.setattr(release, "BACKUPS", tmp_path / "30000101_000001")
+    monkeypatch.setattr(release, "STAMP", "30000101_000001")
+
+    def tool(self, name, *args):
+        if name == "createdb":
+            run_alone(f'CREATE DATABASE "{look}" TEMPLATE "{COPY}"')
+        elif name == "dropdb":
+            run_alone(f'DROP DATABASE IF EXISTS "{look}"')
+
+    monkeypatch.setattr(release.Release, "tool", tool)
+    run_alone(f'DROP DATABASE IF EXISTS "{failed}"')
+    run_alone(f'CREATE DATABASE "{failed}" TEMPLATE "{COPY}"')
+    try:
+        release.query("UPDATE users SET name = name WHERE id = 1", database=failed)
+        release.Release("x").explain_failed_release()
+    finally:
+        run_alone(f'DROP DATABASE "{failed}"')
+    text = capsys.readouterr().out
+    assert failed in text and "users: 5 rows before, 5 now. Changed in 1 row: updated_at" in text
