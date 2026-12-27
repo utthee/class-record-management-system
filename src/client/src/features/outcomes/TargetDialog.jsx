@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
+import { classApi } from "../../lib/classes";
 import { targetError } from "../../lib/outcomes";
 import { listOutcomes } from "../../lib/programOutcomes";
 import { useForm } from "../../lib/useForm";
@@ -15,7 +16,7 @@ export function ClassTargetDialog({ section, target, outcomes, onSaved, onClose 
     initial: { target: String(target) },
     validate: (values) => ({ target: targetError(values.target) }),
     send: async (values) => {
-      await api.put("/api/section/target", { ...section, target: Number(values.target) });
+      await api.put(classApi(section, "target"), { target: Number(values.target) });
       toast.success("Class target saved");
       onSaved();
     },
@@ -40,9 +41,7 @@ export function OutcomeTargetDialog({ section, outcome, classTarget, onSaved, on
     initial: { isOwn: outcome.is_own, target: String(outcome.target) },
     validate: (values) => ({ target: values.isOwn ? targetError(values.target) : undefined }),
     send: async ({ isOwn, target }) => {
-      await api.put("/api/section/learning_outcomes/target", {
-        ...section, code: outcome.code, description: outcome.description, target: isOwn ? Number(target) : null,
-      });
+      await api.put(classApi(section, `learning_outcomes/${outcome.id}/target`), { target: isOwn ? Number(target) : null });
       toast.success(isOwn ? `LO${outcome.code} has its own target` : `LO${outcome.code} uses the class target`);
       onSaved();
     },

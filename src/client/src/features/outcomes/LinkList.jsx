@@ -3,7 +3,7 @@ export default function LinkList({ learningOutcomes, outcomes, setLink }) {
   return (
     <div className="space-y-6 sm:hidden">
       {learningOutcomes.map((learningOutcome) => (
-        <fieldset key={learningOutcome.code}>
+        <fieldset key={learningOutcome.id}>
           <legend className="mb-2 text-lg"><strong className="font-bold">LO{learningOutcome.code}</strong> {learningOutcome.description}</legend>
           <div className="divide-y divide-line rounded-xl border border-line-strong">
             {outcomes.map((outcome) => (

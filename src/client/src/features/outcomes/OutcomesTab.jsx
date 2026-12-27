@@ -3,7 +3,7 @@ import { useState } from "react";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import Notice from "../../components/ui/Notice";
 import { classUrl } from "../../lib/classes";
-import { listOutcomes, unlinkedOutcomes } from "../../lib/programOutcomes";
+import { groupKey, listOutcomes, unlinkedOutcomes, NEEDS_SETUP } from "../../lib/programOutcomes";
 import SetupNotice from "../classroom/SetupNotice";
 import { useClass } from "../classroom/useClass";
 import CodeChip from "./CodeChip";
@@ -15,9 +15,9 @@ import { useLinks } from "./useLinks";
 import { useProgramOutcomes } from "./useProgramOutcomes";
 
 function Links({ section, data }) {
-  const [chosen, setChosen] = useState(data.programs[0].code);
+  const [chosen, setChosen] = useState(groupKey(data.programs[0]));
   const { programs, setLink, status } = useLinks(section, data);
-  const program = programs.find(({ code }) => code === chosen);
+  const program = programs.find((item) => groupKey(item) === chosen);
   const unlinked = unlinkedOutcomes({ ...data, programs });
   const grid = { learningOutcomes: data.learning_outcomes, outcomes: program.outcomes, setLink };
 
@@ -35,7 +35,7 @@ function Links({ section, data }) {
       <LinkGrid {...grid} programCode={program.code} />
       <LinkList {...grid} />
       <section className="hidden sm:block">
-        <h3 className="text-xl font-bold">Outcomes of {program.code}</h3>
+        <h3 className="text-xl font-bold">Outcomes of {program.is_ge ? "general education" : program.code}</h3>
         <ul className="mt-2 divide-y divide-line">
           {program.outcomes.map(({ id, code, description }) => (
             <li key={id} className="flex gap-4 py-3">
@@ -64,7 +64,7 @@ export default function OutcomesTab() {
       <p className="mt-1 max-w-prose text-ink-soft">Tick the program outcomes that each learning outcome supports. Every tick is saved right away. Grades do not change.</p>
       {!hasOutcomes && <div className="mt-6"><SetupNotice item={section} /></div>}
       {hasOutcomes && data.programs.length === 0 && (
-        <EmptyState icon={Target} title="No program outcomes yet" text="An admin adds the programs and their outcomes. Then you can link them here." as="h3" />
+        <EmptyState icon={Target} title={data.needs_setup ? "This course needs setup" : "No program outcomes yet"} text={data.needs_setup ? NEEDS_SETUP : "An admin adds the outcomes. Then you can link them here."} as="h3" />
       )}
       {hasOutcomes && data.programs.length > 0 && <Links key={classUrl(section)} section={section} data={data} />}
     </div>

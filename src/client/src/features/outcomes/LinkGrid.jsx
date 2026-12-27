@@ -29,7 +29,7 @@ export default function LinkGrid({ learningOutcomes, outcomes, programCode, setL
         </thead>
         <tbody>
           {learningOutcomes.map((learningOutcome, row) => (
-            <tr key={learningOutcome.code}>
+            <tr key={learningOutcome.id}>
               <th scope="row" className={cn(name, "border-t bg-sheet font-normal")}>
                 <strong className="font-semibold">LO{learningOutcome.code}</strong> {learningOutcome.description}
               </th>

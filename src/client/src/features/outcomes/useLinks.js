@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import { classApi } from "../../lib/classes";
 import { withLink } from "../../lib/programOutcomes";
 
 /**
@@ -34,9 +35,7 @@ export function useLinks(section, data) {
     try {
       while (boxes.current.get(key) !== saved) {
         const wanted = boxes.current.get(key);
-        await api.put("/api/section/program_outcomes/link", {
-          ...section, code: learningOutcome.code, description: learningOutcome.description, program_outcome_id: outcome.id, is_linked: wanted,
-        });
+        await api.put(classApi(section, `learning_outcomes/${learningOutcome.id}/links/${outcome.id}`), { is_linked: wanted });
         saved = wanted;
       }
       setHasSaved(true);
