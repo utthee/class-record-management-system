@@ -1,4 +1,4 @@
-/** Reads and makes CSV files with students. */
+/** Reads CSV files, and makes the one for students. */
 
 const COLUMNS = ["student_id", "first_name", "last_name", "email", "program", "year_level"];
 // Other names that people use for the same column
@@ -14,17 +14,28 @@ function splitLine(line) {
   return [...`,${line}`.matchAll(/,(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(([, quoted, plain]) => (quoted?.replaceAll('""', '"') ?? plain).trim());
 }
 
+/** The rows that are not empty: [{ line, cells }], where line is the row in Excel. */
+function readLines(text) {
+  // Excel adds an invisible mark at the start of the file
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((line, index) => ({ line: index + 1, cells: splitLine(line) }))
+    .filter(({ cells }) => cells.some(Boolean));
+  if (lines.length === 0) throw new Error("This file is empty.");
+  return lines;
+}
+
+/** Any table with column names in the first row: { columns, rows: [{ line, values }] } */
+export function readTable(text) {
+  const [header, ...rows] = readLines(text);
+  const columns = header.cells.map((name) => name.toLowerCase());
+  return { columns, rows: rows.map(({ line, cells }) => ({ line, values: Object.fromEntries(columns.map((name, index) => [name, cells[index] ?? ""])) })) };
+}
+
 /**
  * Read the students of a CSV file: [{ line, values }], where line is the row in Excel. Only
  * student_id is needed. Throws an error that says what to fix.
  */
 export function readStudents(text) {
-  // Excel adds an invisible mark at the start of the file
-  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((line, index) => ({ line: index + 1, cells: splitLine(line) }))
-    .filter(({ cells }) => cells.some(Boolean));
-  if (lines.length === 0) throw new Error("This file is empty.");
-
-  const [header, ...rows] = lines;
+  const [header, ...rows] = readLines(text);
   const fields = header.cells.map((name) => FIELDS[name.toLowerCase().replace(/[\s-]+/g, "_")]);
   if (!fields.includes("student_number")) throw new Error("The first row needs a column named student_id. Use the template to be sure.");
   if (rows.length === 0) throw new Error("There are no students under the first row.");
