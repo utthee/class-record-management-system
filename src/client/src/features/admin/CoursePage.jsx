@@ -1,4 +1,4 @@
-import { Check, EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, EllipsisVertical, Merge, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { classLine, courseUrl, linkedOutcomes, typeName } from "../../lib/course
 import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
 import { CourseDialog, ProgramLinkDialog } from "./CourseDialogs";
+import CourseMergeDialog from "./CourseMergeDialog";
 
 const heading = "text-xl font-bold";
 
@@ -113,6 +114,7 @@ export default function CoursePage() {
           trigger={<IconButton icon={EllipsisVertical} label={`Options for ${course.code}`} />}
           items={[
             { label: "Edit", icon: Pencil, onSelect: edit },
+            { label: "Merge into another course", icon: Merge, onSelect: () => setDialog({ name: "merge" }) },
             { label: "Delete course", icon: Trash2, onSelect: () => setDialog({ name: "delete" }), danger: true },
           ]}
         />
@@ -178,6 +180,16 @@ export default function CoursePage() {
       {course.other_names.length > 0 && <OtherNames course={course} onUse={(classes) => setDialog({ name: "names", classes })} />}
 
       {dialog?.name === "edit" && <CourseDialog course={course} names={names} onSaved={() => finish("Course saved")} onClose={close} />}
+      {dialog?.name === "merge" && (
+        <CourseMergeDialog
+          duplicate={course}
+          onMerged={(correct) => {
+            toast.success(`${course.code} merged into ${correct.code}`);
+            navigate(courseUrl(correct), { replace: true });
+          }}
+          onClose={close}
+        />
+      )}
       {dialog?.name === "link" && (
         <ProgramLinkDialog course={course} link={dialog.link} suggested={dialog.program} programs={programs} onSaved={finish} onClose={close} />
       )}

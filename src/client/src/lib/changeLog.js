@@ -33,6 +33,7 @@ const TITLES = {
   add_course: "Added course",
   edit_course: "Changed course",
   delete_course: "Deleted course",
+  merge_courses: "Merged a duplicate into course",
   use_course_name: "Used the course name in class",
   link_course: "Linked to a program: course",
   edit_course_link: "Changed the program link of",
@@ -84,6 +85,7 @@ const FIELDS = {
   curriculum_year: "Curriculum year",
   learning_outcomes: "Learning outcomes",
   class_names: "Names in classes",
+  program_double: "Same program link, removed",
 };
 
 const show = (field, value) => {
