@@ -12,7 +12,7 @@ import click
 
 from config import DATABASE
 from ..database import db_cursor
-from ..utils.class_grades import IN_SECTION, all_sections, find_high_scores, read_grades
+from ..utils.class_grades import all_classes, fetch_dicts, find_high_scores, read_grades
 from ..utils.grades import compute_grade, exact_percentage, find_final_grade
 from ..utils.maintainer import maintainer_command
 
@@ -67,12 +67,16 @@ def explain(scores, assessments, scale) -> list[str]:
     return reasons
 
 
+def _class_name(row) -> str:
+    return f"{row['course_code']} {row['section_code']}, {row['academic_year']} semester {row['semester']}"
+
+
 def _show(percentage, final_grade) -> str:
     return "no grade" if percentage is None else f"{percentage}% (grade {final_grade})"
 
 
 COLUMNS = (
-    "academic_year", "semester", "subject", "section", "student_id", "last_name", "first_name",
+    "academic_year", "semester", "course", "section", "student_number", "last_name", "first_name",
     "percentage_before", "final_grade_before", "percentage_after", "final_grade_after", "incomplete", "changed", "explanation",
     "old_zeros_to_review",
 )
@@ -88,31 +92,28 @@ def grade_report(csv_path):
     with db_cursor() as cursor:
         # PostgreSQL itself refuses any change after this line
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        cursor.execute(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_schema = 'public' AND table_name = 'takes' AND column_name = 'needs_review'"
-        )
-        if cursor.fetchone() is None:
+        cursor.execute("SELECT to_regclass('public.scores') IS NOT NULL")
+        if not cursor.fetchone()[0]:
             raise click.ClickException("Run the migrations on this copy of the database first.")
 
-        for section in all_sections(cursor):
-            section_code, subject_code, academic_year, semester = section
-            name = f"{subject_code} {section_code}, {academic_year} semester {semester}"
-            cursor.execute(f"SELECT title, max_score, weight FROM assessment WHERE {IN_SECTION}", section)
-            assessments = {title: {"max_score": max_score, "weight": weight} for title, max_score, weight in cursor.fetchall()}
-            cursor.execute(
-                f"SELECT student_id, last_name, first_name FROM students JOIN enrolls USING (student_id) "
-                f"WHERE {IN_SECTION} ORDER BY last_name, first_name, student_id",
-                section
+        for row in all_classes(cursor):
+            name = _class_name(row)
+            assessments = {
+                item["title"]: item for item in fetch_dicts(cursor, "SELECT title, max_score, weight FROM assessments WHERE class_id = %s", (row["id"],))
+            }
+            students = fetch_dicts(
+                cursor,
+                "SELECT st.id, student_number, last_name, first_name FROM students st JOIN enrollments e ON e.student_id = st.id "
+                "WHERE e.class_id = %s ORDER BY last_name, first_name, student_number", (row["id"],)
             )
-            students = cursor.fetchall()
-            cursor.execute(f"SELECT grading_scale FROM section WHERE {IN_SECTION}", section)
-            scale = cursor.fetchone()[0]
-            grades = read_grades(cursor, section)
+            [scale] = fetch_dicts(cursor, "SELECT grading_scale FROM classes WHERE id = %s", (row["id"],))
+            scale = scale["grading_scale"]
+            grades = read_grades(cursor, row["id"])
 
             lines, old_zeros, too_high = [], 0, 0
-            for student_id, last_name, first_name in students:
-                result = grades[student_id]
+            for student in students:
+                result = grades[student["id"]]
+                who = (student["student_number"], student["last_name"], student["first_name"])
                 before = old_grade(result.scores, assessments, scale)
                 percentage, final_grade, missing = result.grade
                 reasons = explain(result.scores, assessments, scale) if assessments else []
@@ -122,13 +123,13 @@ def grade_report(csv_path):
                 )
                 if reasons:
                     lines.append(
-                        f"  {student_id} {first_name} {last_name}: {_show(*before)} -> {_show(percentage, final_grade)}"
+                        f"  {who[0]} {who[2]} {who[1]}: {_show(*before)} -> {_show(percentage, final_grade)}"
                         f"{', Incomplete' if missing else ''}"
                     )
                     lines += [f"      {reason}" for reason in reasons]
                     changed_total += 1
                 rows.append((
-                    academic_year, semester, subject_code, section_code, student_id, last_name, first_name,
+                    row["academic_year"], row["semester"], row["course_code"], row["section_code"], *who,
                     *(before if assessments else ("", "")), percentage, final_grade, "yes" if missing else "no",
                     "yes" if reasons else "no", " ".join(reasons), len(result.needs_review)
                 ))
@@ -168,21 +169,20 @@ def check_scores():
     total = 0
     with db_cursor() as cursor:
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        cursor.execute("SELECT student_id, first_name || ' ' || last_name FROM students")
+        cursor.execute("SELECT student_number, first_name || ' ' || last_name FROM students")
         names = dict(cursor.fetchall())
-        sections = all_sections(cursor)
-        for section in sections:
-            found = find_high_scores(cursor, section)
+        classes = all_classes(cursor)
+        for row in classes:
+            found = find_high_scores(cursor, row["id"])
             if not found:
                 continue
             total += len(found)
-            section_code, subject_code, academic_year, semester = section
-            click.echo(f"\n{subject_code} {section_code}, {academic_year} semester {semester}: {len(found)}")
+            click.echo(f"\n{_class_name(row)}: {len(found)}")
             for item in found:
                 outcomes = ", ".join(f"LO{code}" for code in item["learning_outcomes"]) or "no learning outcome"
-                click.echo(f"  {names[item['student_id']]} ({item['student_id']}), {item['title']}: {float(item['score']):g} of {item['max_score']}, {outcomes}")
+                click.echo(f"  {names[item['student_number']]} ({item['student_number']}), {item['title']}: {float(item['score']):g} of {item['max_score']}, {outcomes}")
     if total:
-        click.echo(f"\n{total} {'score is' if total == 1 else 'scores are'} above the highest score, in {len(sections)} classes checked. "
+        click.echo(f"\n{total} {'score is' if total == 1 else 'scores are'} above the highest score, in {len(classes)} classes checked. "
                    "Only the teacher can correct them.")
     else:
-        click.echo(f"\nNo score is above the highest score, in {len(sections)} classes checked.")
+        click.echo(f"\nNo score is above the highest score, in {len(classes)} classes checked.")
