@@ -1,6 +1,7 @@
 from psycopg2.errors import UniqueViolation
 
 from ..database import FetchMode, db_cursor, execute_query
+from ..utils.categories import add_suggested
 from ..utils.class_grades import fetch_dicts, get_class_info, get_class_label, lock_class
 from ..utils.errors import ApiError
 from ..utils.general import CLASS_FIELDS, CLASSES, SEMESTERS, class_label, with_semester_name
@@ -50,6 +51,13 @@ def get_class(class_id: int) -> dict:
         "grading_scale": scale,
         "learning_outcomes": outcomes,  # without a target of its own, one uses the target of the class
     }
+
+
+def change_categories(class_id: int, change, data: dict):
+    """change is save_categories or merge_categories."""
+    with db_cursor() as cursor:
+        lock_class(cursor, class_id, exclusive=True)
+        change(cursor, class_id, data)
 
 
 # ---- Learning outcomes
@@ -150,6 +158,7 @@ def add_class(user_id: int, data: dict, section_code: str, semester: int, learni
             class_id = cursor.fetchone()[0]
             _save_learning_outcomes(cursor, class_id, learning_outcomes)
             copy_default_links(cursor, class_id, course["id"])
+            add_suggested(cursor, class_id)
             return class_id
     except UniqueViolation:
         raise _already_exists(user_id, course, term, section_code)
@@ -211,11 +220,18 @@ def duplicate_class(user_id: int, class_id: int, section_code: str, academic_yea
                 "JOIN learning_outcomes new ON new.class_id = %s AND new.number = old.number WHERE old.class_id = %s",
                 (new_id, class_id)
             )
+            cursor.execute(
+                "INSERT INTO grade_categories (class_id, name, weight, counting, display_order) "
+                "SELECT %s, name, weight, counting, display_order FROM grade_categories WHERE class_id = %s ORDER BY display_order, id",
+                (new_id, class_id)
+            )
             if include_assessments:
                 cursor.execute(
-                    "INSERT INTO assessments (class_id, title, description, type, date_given, max_score, weight) "
-                    "SELECT %s, title, description, type, date_given, max_score, weight FROM assessments WHERE class_id = %s ORDER BY id",
-                    (new_id, class_id)
+                    "INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id, is_counted) "
+                    "SELECT %s, title, description, type, date_given, max_score, new.id, is_counted FROM assessments a "
+                    "JOIN grade_categories old ON old.id = a.category_id JOIN grade_categories new ON new.class_id = %s AND new.name = old.name "
+                    "WHERE a.class_id = %s ORDER BY a.id",
+                    (new_id, new_id, class_id)
                 )
                 cursor.execute(
                     "INSERT INTO assessment_learning_outcomes (assessment_id, learning_outcome_id, class_id) "

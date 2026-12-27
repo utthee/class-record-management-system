@@ -1,5 +1,6 @@
 """Checks for values sent by the browser. Every error says what to fix."""
 from datetime import date
+from decimal import Decimal
 from math import isfinite
 
 from .errors import ApiError
@@ -40,12 +41,19 @@ def read_max_score(value) -> int:
     return int(value)
 
 
-def read_share(value, label: str) -> float:
-    """Read a weight. The browser sends 25% as 0.25."""
-    # The database keeps about 7 digits, so anything smaller would become 0
-    if not _is_number(value) or not 0.0001 <= value <= 1:
-        raise ApiError(f"{label} must be a number from 0.01% to 100%.")
-    return value
+def read_weight(value, name: str, saved: Decimal | None) -> Decimal:
+    """
+    Read the weight of a category. The browser sends 25% as 0.25. The saved one can have more decimals, or be
+    above 100%, because it can be from before categories. It may stay that way, or go down.
+    """
+    if saved is not None and value == float(saved):
+        return saved
+    if not _is_number(value) or not 0.0001 <= value <= max(1, saved or 0):
+        raise ApiError(f"The weight of {name} must be a number from 0.01% to 100%.")
+    weight = Decimal(str(value))
+    if weight != round(weight, 4):
+        raise ApiError(f"The weight of {name} can have up to two decimals.")
+    return weight
 
 
 def read_target(value) -> int:

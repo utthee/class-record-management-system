@@ -21,7 +21,7 @@ LOGGED_FIELDS = {
     # the catalog of the school, only as numbers of records
     "catalog_added", "catalog_changed", "catalog_approved",
     # classes
-    "class_status", "grading_scale", "can_customize_scale",
+    "class_status", "grading_scale", "can_customize_scale", "categories", "category", "is_counted",
     # school years
     "year_status",
 }
