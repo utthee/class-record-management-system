@@ -1,4 +1,4 @@
-import { percent } from "./assessments.js";
+import { groupByCategory, percent, shareText } from "./assessments.js";
 import { rangesOf, scaleInWords } from "./gradingScale.js";
 import { FINAL_GRADE } from "./labels.js";
 
@@ -14,20 +14,30 @@ function performance(percentage) {
 }
 
 /**
- * The email for one student. `student` has names, email, percentage, final_grade, missing
+ * The email for one student. `student` has names, email, percentage, final_grade, is_incomplete
  * and a score per assessment title. The percentage and score can be null. Email apps need inline styles and tables.
  */
-export function gradeEmail({ student, assessments, minimums, section, subjectName, teacher }) {
+export function gradeEmail({ student, assessments, categories, minimums, section, subjectName, teacher }) {
   const e = escapeHtml;
   const name = `${student.first_name} ${student.last_name}`;
   const hasGrade = student.percentage !== null;
-  const isIncomplete = student.missing.length > 0;
+  const isIncomplete = student.is_incomplete;
   const status = isIncomplete ? "Incomplete" : performance(Number(student.percentage));
   const row = (label, value, isStrong) => `
           <tr>
             <td style="padding:10px 0;border-bottom:1px solid #e2dfe3;color:${isStrong ? "#241f26" : "#625b65"};">${label}</td>
             <td align="right" style="padding:10px 0;border-bottom:1px solid #e2dfe3;font-weight:bold;white-space:nowrap;">${value}</td>
           </tr>`;
+
+  const share = (item) => (item.is_counted ? `${shareText(item)} of grade` : "Not counted in the grade");
+  const scoreRow = (item) => row(
+    `${e(item.title)}<br><span style="font-size:14px;">${share(item)}</span>`,
+    student[item.title] === null ? "Not scored yet" : `${e(student[item.title])} out of ${e(item.max_score)}`,
+  );
+  const scores = groupByCategory({ categories, assessments }, { showsEmpty: true }).map(({ category, items }) => `
+          <tr>
+            <th colspan="2" align="left" style="padding:18px 0 4px;font-size:16px;color:#a51d22;">${e(category.name)}, ${percent(category.weight)} of grade</th>
+          </tr>${items.length > 0 ? items.map(scoreRow).join("") : row("Nothing here yet", "")}`);
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -51,9 +61,7 @@ export function gradeEmail({ student, assessments, minimums, section, subjectNam
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:28px;">${row("Percentage", hasGrade ? `${e(student.percentage)}%` : "No grade yet", true)}${row(FINAL_GRADE, hasGrade ? e(student.final_grade) : "No grade yet", true)}${row(isIncomplete ? "Status" : "Performance", status, true)}
         </table>
         <h2 style="margin:0 0 4px;font-size:19px;">Scores</h2>
-        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">${assessments
-          .map(({ title, weight, max_score }) => row(`${e(title)}<br><span style="font-size:14px;">${percent(weight)} of grade</span>`, student[title] === null ? "Not scored yet" : `${e(student[title])} out of ${e(max_score)}`))
-          .join("")}
+        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">${scores.join("")}
         </table>
         <h2 style="margin:28px 0 4px;font-size:19px;">Grading scale</h2>
         <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:24px;font-size:14px;">${rangesOf(minimums)

@@ -28,3 +28,11 @@ test("shows if an outcome is active", () => {
   const entry = { action: "set_outcome_active", target: "BSCS PO1", changed_by: "ada@example.com", computer_user: null, changes: { is_active: [true, false] } };
   assert.deepEqual(describeEntry(entry).changes, [{ field: "Status", from: "active", to: "not active" }]);
 });
+
+test("shows categories, and if an assessment counts", () => {
+  const entry = { target: "Quiz 1 in CS101 CS3", changed_by: "tess@example.com", computer_user: null };
+  assert.deepEqual(describeEntry({ ...entry, action: "change_assessment", changes: { is_counted: [true, false], category: ["Quizzes", "Exams"] } }).changes, [
+    { field: "Counted", from: "yes", to: "no" }, { field: "Category", from: "Quizzes", to: "Exams" },
+  ]);
+  assert.match(describeEntry({ ...entry, action: "merge_categories", changes: { categories: ["A 50% by points", "A 100% equally"] } }).title, /^Merged grade categories/);
+});

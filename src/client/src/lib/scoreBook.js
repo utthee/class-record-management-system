@@ -147,9 +147,9 @@ export class ScoreBook {
     return this.#oldZeros.get(studentId).includes(title);
   }
 
-  #setGrade(studentId, { percentage, final_grade, missing, needs_review }) {
+  #setGrade(studentId, { percentage, final_grade, is_incomplete, needs_review }) {
     this.#oldZeros.set(studentId, needs_review);
-    this.#grades.set(studentId, { percentage, final_grade, isIncomplete: missing.length > 0 });
+    this.#grades.set(studentId, { percentage, final_grade, isIncomplete: is_incomplete });
   }
 
   #lastGoodText(studentId, title) {
