@@ -40,7 +40,7 @@ def build(cursor, *files):
     cursor.execute("SET search_path TO public")
     cursor.execute(EVERYTHING)
     found = set(cursor.fetchall())
-    cursor.execute("SELECT to_jsonb(s) FROM school_setting s")
+    cursor.execute("SELECT to_jsonb(s) FROM school_settings s")
     return found, cursor.fetchall()
 
 
@@ -59,7 +59,7 @@ def test_schema_is_the_original_with_every_migration(cursor):
     migrated, migrated_settings = build(cursor, ORIGINAL.read_text(encoding="utf-8"), *migrations)
     assert sorted(new - migrated) == [] and sorted(migrated - new) == []
     assert new_settings == migrated_settings
-    assert len(new) > 150  # the query above really found something
+    assert len(new) > 200  # the query above really found something
 
 
 def test_no_index_is_there_twice(cursor):
