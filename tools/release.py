@@ -28,11 +28,13 @@ from pathlib import Path
 
 # ---- This release
 
-BRANCH = "student-accounts"
+BRANCH = "excel-export"
 MIGRATIONS = {}  # name of the file: a query that is true when it is done. This release does not change the database
 # What the migrations add. Everything else in the database has to stay exactly the same
 NEW_TABLES = ()
 NEW_COLUMNS = {}
+# New Python packages: {what the code imports: name and version}. Their files are in release/packages
+PACKAGES = {"xlsxwriter": "xlsxwriter==3.3.7"}
 
 # ---- For every release
 
@@ -334,6 +336,7 @@ def send(method, path, port=None):
 
 class Release:
     database_changed = code_changed = screens_changed = was_running = False
+    installed = ()  # the packages that this release added
     backup = None  # the backup file, once it is tested
     copy = f"mcs_backup_test_{STAMP}"  # the restored backup. It stays until the end, to say what is different
     check_port = None  # where the app runs while it is checked
@@ -373,6 +376,8 @@ class Release:
         missing = run(sys.executable, "-c", "import flask, jwt, resend, google.oauth2.id_token, requests, psycopg2", check=False)
         if missing:
             raise Stop(f"Python packages are missing. Run: pip install -r requirements.txt\n{missing}")
+        if PACKAGES and not list((RELEASE / "packages").glob("*.whl")):
+            raise Stop("The new Python packages are missing from release/packages.")
         say("  OK: clean project, tested version, database mcs, PostgreSQL tools found")
 
     def tool(self, name, *args):
@@ -429,6 +434,7 @@ class Release:
     def migrate(self):
         step("3. Update the code" if not MIGRATIONS else "3. Update the database and the code")
         results = read_results()  # with the code and database from before
+        self.install_packages()
         self.code_changed = True
         git("switch", BRANCH)
         if git("status", "--porcelain"):
@@ -446,7 +452,38 @@ class Release:
         if after != results:
             raise Stop("A final grade or an outcome result would change.")
         say(f"  Every final grade and outcome result is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
+        self.check_exports()
         self.compare_structure()
+
+    def install_packages(self):
+        """From the files in release/, so this works without the internet."""
+        new = [package for name, package in PACKAGES.items() if run(sys.executable, "-c", f"import {name}", check=False)]
+        if new:
+            self.installed = tuple(new)
+            run(sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-index", "--no-deps", "--find-links", RELEASE / "packages", *new)
+            say(f"  Installed: {', '.join(new)}")
+
+    def check_exports(self):
+        """Make the Excel file of every real class once. Nothing is saved."""
+        code = (
+            "from src.database import db_cursor\n"
+            "from src.grades.class_export import export_class\n"
+            "from src.grades.class_grades import all_classes\n"
+            "from src.utils.errors import ApiError\n"
+            "with db_cursor() as cursor:\n"
+            "    classes = all_classes(cursor)\n"
+            "made = 0\n"
+            "for item in classes:\n"
+            "    try:\n"
+            "        name, content = export_class(item['id'])\n"
+            "        assert name.endswith('.xlsx') and content[:2] == b'PK'\n"
+            "        made += 1\n"
+            "    except ApiError:\n"
+            "        pass\n"
+            "print(f'EXPORTS{made} of {len(classes)}')\n"
+        )
+        answer = run(sys.executable, "-c", code, env=app_env)
+        say(f"  The Excel export works for {answer[answer.rindex('EXPORTS') + len('EXPORTS'):].strip()} classes. The others have no students or assessments yet.")
 
     def compare_structure(self):
         """Compare the tables with a new database from schema.sql."""
@@ -489,7 +526,7 @@ class Release:
         checks = {
             "the new screens open": script and (RELEASE / "dist" / script[1].lstrip("/")).exists() and fetch(script[1], port)[0] == 200,
             "Google sign-in has a client ID": "apps.googleusercontent.com" in fetch("/api/auth/client_id", port)[1],
-            "classes and grades need a login": locked("/api/classes", "/api/classes/1/grades", "/api/classes/1/assessments", "/api/courses"),
+            "classes and grades need a login": locked("/api/classes", "/api/classes/1/grades", "/api/classes/1/export", "/api/classes/1/assessments", "/api/courses"),
             "the Admin area needs a login": locked("/api/admin/users", "/api/admin/programs", "/api/admin/grading_scale", "/api/admin/school_years", "/api/admin/courses", "/api/admin/catalog/review"),
             "categories need a login": send("PUT", "/api/classes/1/categories", port) == 401 and send("POST", "/api/classes/1/categories/merge", port) == 401,
             "the normal address is closed during the checks": not listeners(PORT),
@@ -538,6 +575,9 @@ class Release:
                 raise Stop("Some files are not back. Close other programs, then run: git reset --hard main")
             git("switch", self.branch) if self.branch != "main" else None
             say("  The code is back to the previous version.")
+        if self.installed:
+            run(sys.executable, "-m", "pip", "uninstall", "--quiet", "--disable-pip-version-check", "-y", *(package.split("==")[0] for package in self.installed), check=False)
+            say(f"  Removed again: {', '.join(self.installed)}")
         if self.screens_changed and (BACKUPS / "dist").exists():
             shutil.rmtree(DIST, ignore_errors=True)
             shutil.copytree(BACKUPS / "dist", DIST)
