@@ -26,9 +26,9 @@ test("encodes query values", async () => {
 
 test("sends JSON without changing the values", async () => {
   const calls = mockFetch(200, { message: "Saved" });
-  await api.put("/api/classes/1/scores", { asmtScore: null, percentage: "27.00" });
+  await api.put("/api/classes/1/scores", { score: null, percentage: "27.00" });
   assert.equal(calls[0].method, "PUT");
-  assert.equal(calls[0].body, '{"asmtScore":null,"percentage":"27.00"}');
+  assert.equal(calls[0].body, '{"score":null,"percentage":"27.00"}');
   assert.equal(calls[0].headers["Content-Type"], "application/json");
 });
 

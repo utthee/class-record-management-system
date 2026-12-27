@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClassTargetDialog, OutcomeTargetDialog } from "./TargetDialog";
+import { ClassTargetDialog, OutcomeTargetDialog } from "./TargetDialogs";
 
 /** Opens the dialogs that change targets: `openClass()` and `openOutcome(outcome)`. */
 export function useTargetDialogs({ classInfo, classTarget, outcomes, onSaved }) {
