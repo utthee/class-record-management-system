@@ -1,4 +1,4 @@
-from ..utils.class_grades import lock_section, recalculate
+from ..utils.class_grades import lock_section
 from ..database import db_cursor
 from ..utils.errors import ApiError
 from psycopg2.errors import ForeignKeyViolation, UniqueViolation
@@ -66,7 +66,6 @@ def delete_assessment_db(section, title):
         )
         if cursor.rowcount == 0:
             raise ApiError('Assessment not found', 404)
-        recalculate(cursor, section)
 
 def _link_learning_outcomes(cursor, section, title, learning_outcome_codes):
     try:
@@ -107,7 +106,7 @@ def _check_lower_max_score(cursor, section, title, max_score):
     count, highest = cursor.fetchone()
     if count:
         scores = '1 saved score is' if count == 1 else f'{count} saved scores are'
-        raise ApiError(f"The highest score can't be {max_score}, because {scores} above it (up to {highest:g}). Change the scores first.", 409)
+        raise ApiError(f"The highest score can't be {max_score}, because {scores} above it (up to {float(highest):g}). Change the scores first.", 409)
 
 def add_assessment_db(section, title, date_held, description, max_score,
                       type_val, weight, learning_outcome_codes):
@@ -124,7 +123,6 @@ def add_assessment_db(section, title, date_held, description, max_score,
                 (title, description, max_score, type_val, weight, date_held, *section)
             )
             _link_learning_outcomes(cursor, section, title, learning_outcome_codes)
-            recalculate(cursor, section)
     except UniqueViolation:
         raise ApiError('This assessment title already exists', 409)
 
@@ -159,6 +157,5 @@ def edit_assessment_db(section, old_title, title, date_held, description, max_sc
                 (title, *section)
             )
             _link_learning_outcomes(cursor, section, title, learning_outcome_codes)
-            recalculate(cursor, section)
     except UniqueViolation:
         raise ApiError('This assessment title already exists', 409)

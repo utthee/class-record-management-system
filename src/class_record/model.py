@@ -7,7 +7,7 @@ from ..utils.grades import average_result
 from ..utils.grading_scale import describe_scale
 from ..utils.targets import read_targets
 from ..utils.validation import read_score
-from ..utils.class_grades import IN_SECTION, describe, find_high_scores, lock_section, lock_student, read_grades, recalculate
+from ..utils.class_grades import IN_SECTION, describe, find_high_scores, lock_section, lock_student, read_grades
 
 def get_class_record(*section, user_id: int):
     with db_cursor(as_dict=True) as cursor:
@@ -46,7 +46,7 @@ def get_class_record(*section, user_id: int):
     }
 
 def update_class_record(*section, asmt_title: str, data: dict, student_id: str) -> dict:
-    """Save one score and the student's new percentage. Returns what was saved."""
+    """Save one score. Returns it with the new grade of the student."""
     with db_cursor() as cursor:
         lock_section(cursor, section)
         lock_student(cursor, section, student_id)
@@ -62,7 +62,7 @@ def update_class_record(*section, asmt_title: str, data: dict, student_id: str) 
             f"UPDATE takes SET score = %s, needs_review = %s WHERE {IN_SECTION} AND student_id = %s AND title = %s",
             (score, needs_review, *section, student_id, asmt_title)
         )
-        result = recalculate(cursor, section, student_id)[student_id]
+        result = read_grades(cursor, section, student_id)[student_id]
     return {"score": result.scores[asmt_title], **describe(result)}
 
 def review_zeros(*section, answer: str, items: list[dict]) -> int:
@@ -91,8 +91,6 @@ def review_zeros(*section, answer: str, items: list[dict]) -> int:
                 (0 if answer == "keep" else None, *section, item["student_id"], item["title"])
             )
             reviewed += cursor.rowcount
-        for student_id in students:
-            recalculate(cursor, section, student_id)
     return reviewed
 
 def read_outcome_results(cursor, section) -> dict[str, dict[int, Decimal | None]]:

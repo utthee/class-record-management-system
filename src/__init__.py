@@ -29,10 +29,9 @@ def start_server() -> Flask:
 
     from .admin.commands import import_teachers, make_admin
     from .admin.model import warn_without_admin
-    from .class_record.commands import recalculate_grades
     from .class_record.report import check_scores, grade_report
     from .student.commands import correct_student
-    for command in (import_teachers, make_admin, correct_student, recalculate_grades, grade_report, check_scores):
+    for command in (import_teachers, make_admin, correct_student, grade_report, check_scores):
         server.cli.add_command(command)
 
     with server.app_context():

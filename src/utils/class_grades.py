@@ -38,7 +38,10 @@ def lock_student(cursor, section, student_id):
 
 
 def read_grades(cursor, section, student_id=None) -> dict[str, StudentScores]:
-    """Compute the grade of every student in a class, or of one student, with the grading scale of the class."""
+    """
+    Compute the grade of every student in a class, or of one student. Percentages and final grades are
+    never stored. They always follow from the scores and the grading scale of the class.
+    """
     # A plain cursor returns tuples and a dictionary cursor returns dictionaries
     def rows(query, params):
         cursor.execute(query, params)
@@ -91,19 +94,6 @@ def find_high_scores(cursor, section) -> list[dict]:
     return [dict(zip(names, row.values() if isinstance(row, dict) else row)) for row in cursor.fetchall()]
 
 
-def recalculate(cursor, section, student_id=None) -> dict[str, StudentScores]:
-    """
-    Save the percentage of every student in a class, or of one student. The final grade is never
-    stored. It always follows from the percentage and the grading scale of the class.
-    """
-    grades = read_grades(cursor, section, student_id)
-    cursor.executemany(
-        f"UPDATE enrolls SET grade = %s WHERE {IN_SECTION} AND student_id = %s",
-        [(result.grade.percentage, *section, student) for student, result in grades.items()]
-    )
-    return grades
-
-
 def describe(result: StudentScores) -> dict:
     """The grade as it is sent to the browser. Percentages are text, so 80.00 keeps its zeros."""
     percentage, final_grade, missing = result.grade
@@ -118,21 +108,9 @@ def describe(result: StudentScores) -> dict:
 # ---- For the commands
 
 def all_sections(cursor) -> list[tuple]:
-    """Without deleted classes. A stored percentage is only a copy, so a restored class needs nothing."""
+    """Without deleted classes."""
     cursor.execute(
         "SELECT section_code, subject_code, academic_year, semester FROM section WHERE deleted_at IS NULL "
         "ORDER BY academic_year DESC, semester DESC, subject_code, section_code"
     )
     return cursor.fetchall()
-
-
-def stored_grades(cursor, section) -> dict[str, float | None]:
-    cursor.execute(f"SELECT student_id, grade FROM enrolls WHERE {IN_SECTION}", section)
-    return dict(cursor.fetchall())
-
-
-def is_outdated(stored, percentage) -> bool:
-    """Whether a stored percentage does not match the computed one."""
-    if stored is None or percentage is None:
-        return stored is not None or percentage is not None
-    return stored != float(percentage)

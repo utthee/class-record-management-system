@@ -12,7 +12,7 @@ import click
 
 from config import DATABASE
 from ..database import db_cursor
-from ..utils.class_grades import IN_SECTION, all_sections, find_high_scores, is_outdated, read_grades, stored_grades
+from ..utils.class_grades import IN_SECTION, all_sections, find_high_scores, read_grades
 from ..utils.grades import compute_grade, exact_percentage, find_final_grade
 from ..utils.maintainer import maintainer_command
 
@@ -28,7 +28,7 @@ def old_percentage(scores, assessments) -> float:
     for title in [*numbers, *others]:
         score = scores.get(title)
         if score:
-            total += score / assessments[title]["max_score"] * 100 * assessments[title]["weight"]
+            total += float(score) / assessments[title]["max_score"] * 100 * float(assessments[title]["weight"])
     return total
 
 
@@ -74,7 +74,7 @@ def _show(percentage, final_grade) -> str:
 COLUMNS = (
     "academic_year", "semester", "subject", "section", "student_id", "last_name", "first_name",
     "percentage_before", "final_grade_before", "percentage_after", "final_grade_after", "incomplete", "changed", "explanation",
-    "stored_percentage", "old_zeros_to_review",
+    "old_zeros_to_review",
 )
 
 
@@ -108,16 +108,15 @@ def grade_report(csv_path):
             students = cursor.fetchall()
             cursor.execute(f"SELECT grading_scale FROM section WHERE {IN_SECTION}", section)
             scale = cursor.fetchone()[0]
-            grades, stored = read_grades(cursor, section), stored_grades(cursor, section)
+            grades = read_grades(cursor, section)
 
-            lines, old_zeros, outdated, too_high = [], 0, 0, 0
+            lines, old_zeros, too_high = [], 0, 0
             for student_id, last_name, first_name in students:
                 result = grades[student_id]
                 before = old_grade(result.scores, assessments, scale)
                 percentage, final_grade, missing = result.grade
                 reasons = explain(result.scores, assessments, scale) if assessments else []
                 old_zeros += len(result.needs_review)
-                outdated += is_outdated(stored[student_id], percentage)
                 too_high += sum(
                     score is not None and score > assessments[title]["max_score"] for title, score in result.scores.items()
                 )
@@ -131,7 +130,7 @@ def grade_report(csv_path):
                 rows.append((
                     academic_year, semester, subject_code, section_code, student_id, last_name, first_name,
                     *(before if assessments else ("", "")), percentage, final_grade, "yes" if missing else "no",
-                    "yes" if reasons else "no", " ".join(reasons), stored[student_id], len(result.needs_review)
+                    "yes" if reasons else "no", " ".join(reasons), len(result.needs_review)
                 ))
 
             changed = sum(line.startswith("  ") and not line.startswith("      ") for line in lines)
@@ -141,13 +140,11 @@ def grade_report(csv_path):
 
             weight = round(sum(a["weight"] for a in assessments.values()) * 100, 2)
             if assessments and weight != 100:
-                notes.append(f"{name}: weights add up to {weight:g}%.")
+                notes.append(f"{name}: weights add up to {float(weight):g}%.")
             if old_zeros:
                 notes.append(f"{name}: {old_zeros} old zeros to review. They count as 0 until then.")
             if too_high:
                 notes.append(f"{name}: {too_high} scores are above the highest score. They still count.")
-            if outdated:
-                notes.append(f"{name}: {outdated} stored percentages are out of date. recalculate-grades will update them.")
 
     click.echo(f"\n{len(rows)} grades checked, {changed_total} changed.")
     if notes:
@@ -183,7 +180,7 @@ def check_scores():
             click.echo(f"\n{subject_code} {section_code}, {academic_year} semester {semester}: {len(found)}")
             for item in found:
                 outcomes = ", ".join(f"LO{code}" for code in item["learning_outcomes"]) or "no learning outcome"
-                click.echo(f"  {names[item['student_id']]} ({item['student_id']}), {item['title']}: {item['score']:g} of {item['max_score']}, {outcomes}")
+                click.echo(f"  {names[item['student_id']]} ({item['student_id']}), {item['title']}: {float(item['score']):g} of {item['max_score']}, {outcomes}")
     if total:
         click.echo(f"\n{total} {'score is' if total == 1 else 'scores are'} above the highest score, in {len(sections)} classes checked. "
                    "Only the teacher can correct them.")
