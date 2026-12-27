@@ -2,7 +2,7 @@
 import psycopg2
 import pytest
 
-from tests.test_database_rules import STUDENT_RULES, problems, query, undo
+from tests.test_migrations_013_to_019 import STUDENT_RULES, problems, query, undo
 from tests.test_migrations import before_ids, newest, run, structure  # noqa: F401 (two are fixtures)
 
 FIX = "020_fix_students.sql"

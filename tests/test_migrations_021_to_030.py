@@ -1,4 +1,7 @@
-"""Migrations 021 to 028 give every record an ID. They must keep every row, score and grade, and guess nothing."""
+"""
+Migrations 021 to 028 give every record an ID, and 029 and 030 build on them. They must keep every
+row, score and grade, and guess nothing.
+"""
 import psycopg2
 import pytest
 
