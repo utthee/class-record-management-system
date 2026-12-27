@@ -27,7 +27,7 @@ def sign_in_user(email: str, name: str, picture: str) -> dict:
             "ON CONFLICT (lower(email)) DO UPDATE SET "
             # An account that was added by an admin gets its name at the first login
             "name = COALESCE(users.name, EXCLUDED.name), picture = COALESCE(users.picture, EXCLUDED.picture) "
-            "RETURNING id, email, name, picture, role, status, faculty_id, department",
+            "RETURNING id, email, name, picture, role, status, faculty_id, (SELECT d.name FROM departments d WHERE d.id = department_id) AS department",
             (email, name, picture)
         )
         return cursor.fetchone()

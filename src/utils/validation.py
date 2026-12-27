@@ -12,9 +12,9 @@ def _is_number(value) -> bool:
 
 def read_score(data, max_score: int) -> float | None:
     """Read a score. None is a missing score, which is not the same as 0."""
-    if "asmtScore" not in data:
+    if "score" not in data:
         raise ApiError("The score is missing from the request.")
-    score = data["asmtScore"]
+    score = data["score"]
     if score is None:
         return None
     if not _is_number(score):

@@ -1,10 +1,8 @@
-from typing import NamedTuple
-
 from flask import current_app, g, request
 
 from ..database import FetchMode, execute_query
 from .errors import ApiError
-from .general import convert_semester_value, get_current_user_id
+from .general import get_current_user_id
 from .sessions import read_session
 
 
@@ -30,11 +28,10 @@ for_teachers = _allow("teacher", "admin")  # an admin can teach their own classe
 for_admins = _allow("admin")
 
 
-class Section(NamedTuple):
-    section_code: str
-    subject_code: str
-    academic_year: str
-    semester: str
+def for_deleted_classes(view):
+    """The class in the address is one that its teacher deleted."""
+    view.is_for_deleted = True
+    return view
 
 
 def check_status(status: str):
@@ -62,6 +59,22 @@ def check_access():
     if user["role"] not in allowed:
         raise ApiError("Only administrators can do this.", 403, code="not_admin")
     g.user = user
+    if "class_id" in request.view_args:
+        _check_class(request.view_args["class_id"], getattr(view, "is_for_deleted", False))
+
+
+def _check_class(class_id: int, is_deleted: bool):
+    """
+    Every route with a class in its address passes here, so an ID never gives access to the class
+    of someone else. Other IDs, such as the one of an assessment, are looked up inside that class.
+    """
+    found = execute_query(
+        f"SELECT 1 FROM classes WHERE id = %s AND teacher_id = %s AND deleted_at IS {'NOT NULL' if is_deleted else 'NULL'}",
+        (class_id, get_current_user_id()), FetchMode.ONE
+    )
+    # Same answer for "does not exist", "deleted" and "not yours", so nothing is leaked
+    if not found:
+        raise ApiError("This class is not in your deleted classes." if is_deleted else "Class not found.", 404)
 
 
 def require_json_object():
@@ -69,31 +82,3 @@ def require_json_object():
     if request.is_json and request.blueprint and request.content_length:
         if not isinstance(request.get_json(), dict):
             raise ApiError("The request is not in the right format.")
-
-
-def read_section(values) -> Section:
-    """Read the section from the request values. Accepts both naming styles used by the frontend."""
-    return Section(
-        section_code=values.get("section_code") or values.get("sec_code"),
-        subject_code=values.get("subject_code") or values.get("sub_code"),
-        academic_year=values.get("academic_year") or values.get("a_year"),
-        semester=convert_semester_value(values.get("semester") or values.get("sem")),
-    )
-
-
-def get_owned_section(values) -> Section:
-    """
-    Read the section from the request values and make sure it belongs to the
-    current user and is not deleted.
-    """
-    section = read_section(values)
-    owned = execute_query(
-        "SELECT 1 FROM section WHERE section_code = %s AND subject_code = %s "
-        "AND academic_year = %s AND semester = %s AND user_id = %s AND deleted_at IS NULL",
-        params=(*section, get_current_user_id()),
-        fetch=FetchMode.ONE,
-    )
-    # Same answer for "does not exist", "deleted" and "not yours", so nothing is leaked.
-    if not owned:
-        raise ApiError("Section not found.", 404)
-    return section

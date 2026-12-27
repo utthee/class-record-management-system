@@ -1,9 +1,11 @@
 """
-The rules for program outcomes (POs). They are all here, so they are easy to change.
+The rules for program outcomes (POs) and outcomes of general education (GE). They are all here, so
+they are easy to change.
 
 1. Which POs count for a student?
    The ones of the student's own program. A class with students from two programs has
    results for both, and each student only counts for one of them.
+   GE belongs to no program, so every student counts for the GE outcomes.
 
 2. How is a PO result of a student calculated?
    It is the average of the student's results for the linked learning outcomes (LOs).
@@ -100,6 +102,19 @@ def summarize_for_admins(classes: list[ClassResults]) -> tuple[list[Summary | st
     return rows, summarize(counted), is_partial
 
 
+def visible_groups(sizes: Mapping[int | None, int]) -> set[int | None]:
+    """
+    Which programs of one GE class can be shown. All students together are shown too, so what is hidden
+    could be found by subtracting the rest. So the hidden ones must also be a large enough group.
+    """
+    small = {program: size for program, size in sizes.items() if 0 < size < SMALLEST_GROUP}
+    shown = sorted((program for program, size in sizes.items() if size >= SMALLEST_GROUP), key=lambda program: sizes[program])
+    while 0 < sum(small.values()) < SMALLEST_GROUP and shown:
+        smallest = shown.pop(0)
+        small[smallest] = sizes[smallest]
+    return set(shown)
+
+
 def describe(summary: Summary | None) -> dict | None:
     """A summary as it is sent to the browser. None is shown as "Not enough data"."""
     if summary is None:
@@ -113,17 +128,18 @@ def describe(summary: Summary | None) -> dict | None:
 
 
 CODE_LENGTH = 10
+GE = {"code": "GE", "name": "General education"}  # shown like a program, but it is not one
 
 
-def next_outcome_code(codes: list[str], deleted: Iterable[str]) -> str:
+def next_outcome_code(codes: list[str], deleted: Iterable[str], start: str = "PO") -> str:
     """
-    The code for a new PO. It continues the last one with a number, so SO-04 follows SO-03.
+    The code for a new outcome. It continues the last one with a number, so SO-04 follows SO-03.
     codes are in the order of the program. deleted are codes that must not be used again.
     """
     numbered = [match.groups() for match in (re.fullmatch(r"(.*?)([0-9]+)", code) for code in codes) if match]
-    prefix, digits = numbered[-1] if numbered else ("PO", "0")
+    prefix, digits = numbered[-1] if numbered else (start, "0")
     used = {code.upper() for code in (*codes, *deleted)}
-    for prefix, digits in ((prefix, digits), ("PO", "0")):
+    for prefix, digits in ((prefix, digits), (start, "0")):
         pattern = re.escape(prefix.upper()) + r"([0-9]+)"
         numbers = [int(match[1]) for match in (re.fullmatch(pattern, code) for code in used) if match]
         code = f"{prefix}{str(max(numbers, default=0) + 1).zfill(len(digits))}"

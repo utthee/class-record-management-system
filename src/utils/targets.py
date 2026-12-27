@@ -6,52 +6,37 @@ class never touches an LO with its own. Targets are only compared with results. 
 change a score, percentage or final grade, and program outcomes have their own target.
 """
 from ..database import db_cursor
-from .class_grades import IN_SECTION, lock_section
+from .class_grades import fetch_dicts, lock_class
 from .errors import ApiError
 from .validation import read_target
 
 
-def read_targets(cursor, section) -> dict:
+def read_targets(cursor, class_id: int) -> dict:
     """The target of the class, and every LO with the one it uses. is_own is True for its own target."""
-    cursor.execute(
-        "SELECT s.outcome_target, l.code, l.description, l.target FROM section s "
-        "LEFT JOIN learning_outcome l USING (section_code, subject_code, academic_year, semester) "
-        f"WHERE {IN_SECTION} ORDER BY l.code",
-        section
-    )
-    rows = [tuple(row.values()) if isinstance(row, dict) else row for row in cursor.fetchall()]
-    if not rows:
-        raise ApiError("Section not found.", 404)
+    [found] = fetch_dicts(cursor, "SELECT outcome_target FROM classes WHERE id = %s", (class_id,))
+    class_target = found["outcome_target"]
+    rows = fetch_dicts(cursor, "SELECT id, number AS code, description, target FROM learning_outcomes WHERE class_id = %s ORDER BY number", (class_id,))
     return {
-        "class_target": rows[0][0],
+        "class_target": class_target,
         "learning_outcomes": [
-            {"code": code, "description": description, "target": class_target if own is None else own, "is_own": own is not None}
-            for class_target, code, description, own in rows if code is not None
+            {**row, "target": class_target if row["target"] is None else row["target"], "is_own": row["target"] is not None} for row in rows
         ],
     }
 
 
-def set_class_target(section, target):
+def set_class_target(class_id: int, target):
     target = read_target(target)
     with db_cursor() as cursor:
-        lock_section(cursor, section)
-        cursor.execute(f"UPDATE section SET outcome_target = %s WHERE {IN_SECTION}", (target, *section))
+        lock_class(cursor, class_id)
+        cursor.execute("UPDATE classes SET outcome_target = %s WHERE id = %s", (target, class_id))
 
 
-def set_outcome_target(section, code, description, target):
-    """
-    Give an LO its own target, or None to use the one of the class. description is what the
-    teacher saw, in case the numbers changed in the meantime.
-    """
-    if type(code) is not int:
-        raise ApiError("Choose a learning outcome.")
+def set_outcome_target(class_id: int, learning_outcome_id: int, target):
+    """Give an LO its own target, or None to use the one of the class."""
     if target is not None:
         target = read_target(target)
     with db_cursor() as cursor:
-        lock_section(cursor, section)
-        cursor.execute(
-            f"UPDATE learning_outcome SET target = %s WHERE {IN_SECTION} AND code = %s AND description = %s",
-            (target, *section, code, description)
-        )
+        lock_class(cursor, class_id)
+        cursor.execute("UPDATE learning_outcomes SET target = %s WHERE id = %s AND class_id = %s", (target, learning_outcome_id, class_id))
         if cursor.rowcount == 0:
-            raise ApiError("The learning outcomes have changed. Refresh the page and try again.", 409)
+            raise ApiError("This learning outcome was not found. Refresh the page and try again.", 404)

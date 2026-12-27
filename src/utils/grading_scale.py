@@ -14,9 +14,8 @@ from math import isfinite
 
 from ..database import db_cursor
 from .change_log import add_to_log
-from .class_grades import IN_SECTION, lock_section, read_grades
+from .class_grades import get_class_label, lock_class, read_grades
 from .errors import ApiError
-from .general import class_label
 from .grades import FAILING_GRADE, PASSING_GRADES, find_final_grade
 
 SWITCHED_OFF = "Custom grading scales are turned off. Ask an administrator."
@@ -67,7 +66,7 @@ def as_numbers(scale) -> list[float]:
 
 def read_settings(cursor, lock: str = "") -> dict:
     """The school default, and whether teachers can change their own scale. lock is FOR SHARE or FOR UPDATE."""
-    cursor.execute(f"SELECT grading_scale, can_customize_scale FROM school_setting {lock}")
+    cursor.execute(f"SELECT grading_scale, can_customize_scale FROM school_settings {lock}")
     row = cursor.fetchone()
     return row if isinstance(row, dict) else {"grading_scale": row[0], "can_customize_scale": row[1]}
 
@@ -79,11 +78,11 @@ def find_status(scale, has_custom_scale: bool, default) -> str:
     return "custom" if has_custom_scale else "earlier"
 
 
-def describe_scale(cursor, section) -> dict:
-    cursor.execute(f"SELECT grading_scale, has_custom_scale FROM section WHERE {IN_SECTION}", section)
+def describe_scale(cursor, class_id: int) -> dict:
+    cursor.execute("SELECT grading_scale, has_custom_scale FROM classes WHERE id = %s", (class_id,))
     row = cursor.fetchone()
     if row is None:
-        raise ApiError("Section not found.", 404)
+        raise ApiError("Class not found.", 404)
     scale, has_custom_scale = row.values() if isinstance(row, dict) else row
     settings = read_settings(cursor)
     return {
@@ -96,26 +95,27 @@ def describe_scale(cursor, section) -> dict:
 
 # ---- Changing the scale of a class
 
-def _plan(cursor, section, new) -> dict:
+def _plan(cursor, class_id: int, new) -> dict:
     """Every grade that the new scale changes, and a token that is different if anything here changes."""
-    cursor.execute(f"SELECT grading_scale, has_custom_scale FROM section WHERE {IN_SECTION}", section)
+    cursor.execute("SELECT grading_scale, has_custom_scale FROM classes WHERE id = %s", (class_id,))
     old, had_custom_scale = cursor.fetchone()
     cursor.execute(
-        f"SELECT student_id, first_name, last_name FROM students JOIN enrolls USING (student_id) WHERE {IN_SECTION} "
-        "ORDER BY last_name, first_name, student_id",
-        section
+        "SELECT st.id, student_number, first_name, last_name FROM students st JOIN enrollments e ON e.student_id = st.id "
+        "WHERE e.class_id = %s ORDER BY last_name, first_name, student_number",
+        (class_id,)
     )
     students = cursor.fetchall()
-    grades = {student: result.grade for student, result in read_grades(cursor, section).items()}
-    changes = []
-    for student_id, first_name, last_name in students:
+    grades = {student: result.grade for student, result in read_grades(cursor, class_id).items()}
+    changes, new_grades = [], {}
+    for student_id, student_number, first_name, last_name in students:
         grade = grades.get(student_id)
         if grade is None or grade.percentage is None:
             continue
         after = find_final_grade(grade.percentage, new)
         if after != grade.final_grade:
+            new_grades[student_id] = after
             changes.append({
-                "student_id": student_id, "first_name": first_name, "last_name": last_name,
+                "student_number": student_number, "first_name": first_name, "last_name": last_name,
                 "percentage": str(grade.percentage), "old": str(grade.final_grade), "new": str(after),
             })
     seen = [as_numbers(old), as_numbers(new), changes]
@@ -123,6 +123,7 @@ def _plan(cursor, section, new) -> dict:
         "old": old,
         "had_custom_scale": had_custom_scale,
         "changes": changes,
+        "new_grades": new_grades,  # by the ID of the student
         "graded_count": sum(grade.percentage is not None for grade in grades.values()),
         "token": hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest(),
     }
@@ -133,13 +134,13 @@ def _check_allowed(settings):
         raise ApiError(SWITCHED_OFF, 403, code="scales_switched_off")
 
 
-def preview_scale(section, values) -> dict:
+def preview_scale(class_id: int, values) -> dict:
     new = read_scale(values)
     with db_cursor() as cursor:
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         settings = read_settings(cursor)
         _check_allowed(settings)
-        plan = _plan(cursor, section, new)
+        plan = _plan(cursor, class_id, new)
     if plan["old"] == new:
         raise ApiError("This is the scale that the class already has.", 409, code="same_scale")
     return {
@@ -148,7 +149,7 @@ def preview_scale(section, values) -> dict:
     }
 
 
-def save_scale(section, values, token) -> int:
+def save_scale(class_id: int, values, token) -> int:
     """
     Save the scale that the preview showed. A final grade is not stored: it follows from the
     scale, so every grade of the class changes together with this one row, or none does.
@@ -157,20 +158,20 @@ def save_scale(section, values, token) -> int:
     new = read_scale(values)
     with db_cursor() as cursor:
         # Waits for scores that are being saved. The switch can't be turned off in the meantime
-        lock_section(cursor, section, exclusive=True)
+        lock_class(cursor, class_id, exclusive=True)
         settings = read_settings(cursor, "FOR SHARE")
         _check_allowed(settings)
-        plan = _plan(cursor, section, new)
+        plan = _plan(cursor, class_id, new)
         if token != plan["token"]:
             raise ApiError("Grades or the scale changed in the meantime. Look at the changes again.", 409, code="preview_changed")
         if plan["old"] == new:
             raise ApiError("This is the scale that the class already has.", 409, code="same_scale")
         cursor.execute(
-            f"UPDATE section SET grading_scale = %s, has_custom_scale = %s WHERE {IN_SECTION}",
-            (new, new != settings["grading_scale"], *section)
+            "UPDATE classes SET grading_scale = %s, has_custom_scale = %s WHERE id = %s",
+            (new, new != settings["grading_scale"], class_id)
         )
-        after = read_grades(cursor, section)
-        if any(str(after[change["student_id"]].grade.final_grade) != change["new"] for change in plan["changes"]):
+        saved = read_grades(cursor, class_id)
+        if any(saved[student_id].grade.final_grade != grade for student_id, grade in plan["new_grades"].items()):
             raise RuntimeError("The saved scale gives other grades than the preview.")
-        add_to_log(cursor, "change_class_scale", class_label(section), {"grading_scale": [as_text(plan["old"]), as_text(new)]})
+        add_to_log(cursor, "change_class_scale", get_class_label(cursor, class_id), {"grading_scale": [as_text(plan["old"]), as_text(new)]})
     return len(plan["changes"])

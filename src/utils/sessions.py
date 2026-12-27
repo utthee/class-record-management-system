@@ -18,9 +18,9 @@ def start_session(user_id: int) -> str:
     session_id = uuid4().hex
     expires_at = datetime.now(timezone.utc) + SESSION_LENGTH
     with db_cursor() as cursor:
-        cursor.execute("DELETE FROM login_session WHERE expires_at < now()")
+        cursor.execute("DELETE FROM login_sessions WHERE expires_at < now()")
         cursor.execute(
-            "INSERT INTO login_session (id, user_id, expires_at) VALUES (%s, %s, %s)",
+            "INSERT INTO login_sessions (id, user_id, expires_at) VALUES (%s, %s, %s)",
             (session_id, user_id, expires_at)
         )
     payload = {"session_id": session_id, "user_id": user_id, "exp": expires_at}
@@ -45,9 +45,9 @@ def read_session(token: str | None) -> dict | None:
     if login is None:
         return None
     return execute_query(
-        "SELECT users.id, email, name, picture, role, status, faculty_id, department "
-        "FROM login_session JOIN users ON users.id = user_id "
-        "WHERE login_session.id = %s AND user_id = %s AND expires_at > now()",
+        "SELECT users.id, email, users.name, picture, role, status, faculty_id, d.name AS department "
+        "FROM login_sessions JOIN users ON users.id = user_id LEFT JOIN departments d ON d.id = users.department_id "
+        "WHERE login_sessions.id = %s AND user_id = %s AND expires_at > now()",
         params=(login["session_id"], login["user_id"]),
         fetch=FetchMode.ONE,
         as_dict=True
@@ -57,4 +57,4 @@ def read_session(token: str | None) -> dict | None:
 def end_session(token: str | None):
     login = _read_token(token)
     if login is not None:
-        execute_query("DELETE FROM login_session WHERE id = %s", params=(login["session_id"],))
+        execute_query("DELETE FROM login_sessions WHERE id = %s", params=(login["session_id"],))

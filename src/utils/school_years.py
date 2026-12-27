@@ -29,5 +29,5 @@ def current_year(today=None) -> str:
 
 def get_school_years() -> list[str]:
     """The newest first."""
-    rows = execute_query("SELECT DISTINCT academic_year FROM offering_schedule ORDER BY academic_year DESC", fetch=FetchMode.ALL)
+    rows = execute_query("SELECT DISTINCT academic_year FROM terms ORDER BY academic_year DESC", fetch=FetchMode.ALL)
     return [year for (year,) in rows]

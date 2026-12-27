@@ -12,9 +12,12 @@ LOGGED_FIELDS = {
     # users
     "role", "status", "faculty_id", "department",
     # students
-    "student_id", "first_name", "last_name", "year_level", "program_code", "email", "review", "student_ids", "classes",
+    "student_number", "first_name", "last_name", "year_level", "program_code", "email", "review", "student_numbers", "classes",
     # programs and their outcomes
-    "program_name", "outcomes", "outcome_code", "description", "is_active", "order",
+    "program_name", "outcomes",
+    # colleges, departments and courses
+    "college", "college_name", "department_name", "course_code", "course_name", "is_ge", "program", "course_type", "curriculum_year",
+    "learning_outcomes", "class_names", "outcome_code", "description", "is_active", "order",
     # classes
     "class_status", "grading_scale", "can_customize_scale",
     # school years
