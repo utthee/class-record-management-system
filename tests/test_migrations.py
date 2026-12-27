@@ -81,7 +81,7 @@ def test_undo_all_and_repeat(newest):
     add_scores(cursor)
     new = structure(cursor)
     students = data(cursor)["students"]
-    assert MIGRATIONS[-1] == "019_class_rules.sql"
+    assert MIGRATIONS[-1] == "020_fix_students.sql"
     for name in reversed(MIGRATIONS):
         run(cursor, "rollbacks", name)
 

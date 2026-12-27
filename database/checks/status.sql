@@ -27,7 +27,9 @@ SELECT
     to_regclass('public.enrolls_section_idx') IS NOT NULL AS "016 done",
     EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'takes_enrolls_fkey') AS "017 done",
     EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'students_names_check') AS "018 done",
-    EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'section_names_check') AS "019 done";
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'section_names_check') AS "019 done",
+    -- 020 only corrects students, and turns on the rules of 018
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'students_names_check') AS "020 done";
 
 SELECT
     (SELECT count(*) FROM public.users) AS users,

@@ -8,7 +8,7 @@ from src.database import FetchMode, execute_query
 from tests.conftest import CS101, assessment, one
 from tests.test_migrations import DATABASE, MIGRATIONS, newest, run, structure  # noqa: F401 (newest is a fixture)
 
-UNUSED, PERCENTAGES, DECIMALS, INDEXES, LINKS, STUDENT_RULES, CLASS_RULES = NEWEST = [name for name in MIGRATIONS if name >= "013"]
+UNUSED, PERCENTAGES, DECIMALS, INDEXES, LINKS, STUDENT_RULES, CLASS_RULES = NEWEST = [name for name in MIGRATIONS if "013" <= name < "020"]
 PROBLEMS = (DATABASE / "checks" / "problems.sql").read_text(encoding="utf-8")
 SECTION = "'CS3', 'CS101', '2026-2027', 1"
 
