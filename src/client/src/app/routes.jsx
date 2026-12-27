@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AdminLayout from "../features/admin/AdminLayout";
+import CatalogImportPage from "../features/admin/CatalogImportPage";
+import CatalogReviewPage from "../features/admin/CatalogReviewPage";
 import CourseOutcomesPage from "../features/admin/CourseOutcomesPage";
 import CoursePage from "../features/admin/CoursePage";
 import CoursesTab from "../features/admin/CoursesTab";
@@ -39,6 +41,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: "dashboard", element: <HomePage /> },
       { path: "profile", element: <ProfilePage /> },
+      { path: "admin/programs/import", element: <CatalogImportPage /> },
       { path: "admin/programs/new", element: <ProgramFormPage key="new" /> },
       { path: "admin/courses/:courseId/outcomes", element: <CourseOutcomesPage /> },
       { path: "admin/students/import", element: <StudentImportPage /> },
@@ -52,6 +55,7 @@ export const router = createBrowserRouter([
           { path: "teachers", element: <TeachersTab /> },
           { path: "students", element: <StudentsTab /> },
           { path: "programs", element: <ProgramsTab /> },
+          { path: "programs/review", element: <CatalogReviewPage /> },
           { path: "programs/general-education", element: <GeneralEducationPage /> },
           { path: "programs/:programId", element: <ProgramPage /> },
           { path: "courses", element: <CoursesTab /> },
