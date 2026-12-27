@@ -12,7 +12,6 @@ database, code and screens back. It never pushes.
 What belongs to one release is in the first part of this file.
 """
 import json
-import math
 import os
 import re
 import shutil
@@ -25,18 +24,18 @@ import urllib.error
 import urllib.request
 from collections import Counter
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 # ---- This release
 
-BRANCH = "excel-export"
-MIGRATIONS = {}  # name of the file: a query that is true when it is done. This release does not change the database
+BRANCH = "attendance"
+# Name of the file: a query that is true when it is done
+MIGRATIONS = {"031_attendance": "SELECT to_regclass('public.attendance_sessions') IS NOT NULL"}
 # What the migrations add. Everything else in the database has to stay exactly the same
-NEW_TABLES = ()
-NEW_COLUMNS = {}
+NEW_TABLES = ("attendance_sessions", "attendance_marks")
+NEW_COLUMNS = {"classes": ["late_percent", "absence_limit"], "grade_categories": ["is_attendance"]}
 # New Python packages: {what the code imports: name and version}. Their files are in release/packages
-PACKAGES = {"xlsxwriter": "xlsxwriter==3.3.7"}
+PACKAGES = {}
 
 # ---- For every release
 
@@ -215,50 +214,20 @@ with db_cursor() as cursor:
         found[key] = [
             {numbers[student]: [str(value) for value in result.grade] for student, result in read_grades(cursor, item['id']).items()},
             {row['student_number']: row['clo_info'] for row in outcomes['data']}, get_class_outcomes(item['id'])['programs'],
-            # The old code has no result of the class here, because the page calculated it
-            {outcome['code']: {'target': outcome['target'], 'result': outcome.get('result')} for outcome in outcomes['learning_outcomes']},
+            {outcome['code']: {'target': outcome['target'], 'result': outcome['result']} for outcome in outcomes['learning_outcomes']},
         ]
 """
 
 
-def expected_outcomes(item):
-    """
-    What the result of the class for every LO was and has to become, from the results of the students
-    before the release: {LO: (old text, new text, new result)}. Only who is counted may change: before, every
-    student of the class, and now only the ones with a result, like for program outcomes.
-    """
-    percent = lambda part, all_: str((Decimal(part * 100) / all_).quantize(Decimal("0.01"), ROUND_HALF_UP))
-    expected = {}
-    for code, outcome in item[3].items():
-        found = [row["average_normalized"] for student in item[1].values() for row in student if str(row["learning_outcome_code"]) == str(code) and row["average_normalized"] is not None]
-        if not found:
-            expected[code] = ("not enough data", "not enough data", None)
-            continue
-        reached, enrolled = sum(result >= outcome["target"] for result in found), len(item[1])
-        average = str(Decimal(math.fsum(found) / len(found)).quantize(Decimal("0.01"), ROUND_HALF_UP))
-        result = {"students": len(found), "reached": reached, "attainment": percent(reached, len(found)), "average": average}
-        expected[code] = (f"{percent(reached, enrolled)}% ({reached} of {enrolled})", f"{result['attainment']}% ({reached} of {len(found)} with a result)", result)
-    return expected
-
-
 def compare_results(before, after):
-    """
-    (allowed, unexpected): what is different in the results of all classes, one line each. Only "Reached the
-    target" of an LO may change, and only to exactly what expected_outcomes says.
-    """
-    allowed, unexpected = [], [f"{name}: the class is {'new' if name in after else 'gone'}" for name in sorted(before.keys() ^ after.keys())]
+    """What is different in the results of all classes, one line each. Nothing may be."""
+    lines = [f"{name}: the class is {'new' if name in after else 'gone'}" for name in sorted(before.keys() ^ after.keys())]
     for name in sorted(before.keys() & after.keys()):
-        old, new = before[name], after[name]
-        for title, was, now in (("final grades", old[0], new[0]), ("results per student", old[1], new[1]), ("program outcomes", old[2], new[2]),
-                                ("targets", {code: item["target"] for code, item in old[3].items()}, {code: item["target"] for code, item in new[3].items()})):
+        for title, was, now in zip(("final grades", "results per student", "program outcomes", "learning outcomes"), before[name], after[name], strict=True):
             if was != now:
-                unexpected.append(f"{name}: {title} are different")
-        for code, (was, now, result) in expected_outcomes(old).items():
-            if new[3].get(code, {}).get("result") != result:
-                unexpected.append(f"{name}, LO{code}: the result is not {now}")
-            elif was.split("%")[0] != now.split("%")[0] or result and result["students"] != len(old[1]):
-                allowed.append(f"{name}, LO{code}: {was} becomes {now}")
-    return allowed, unexpected
+                changed = sorted(key for key in was.keys() | now.keys() if was.get(key) != now.get(key))
+                lines.append(f"{name}: {title} are different for {', '.join(changed[:5])}{f' and {len(changed) - 5} more' if len(changed) > 5 else ''}")
+    return lines
 
 
 def read_results():
@@ -494,15 +463,20 @@ class Release:
         self.must_be_the_same(None, "Saved data changed during the update:")
         say("  Everything that was saved is exactly the same.")
         after = read_results()
-        allowed, unexpected = compare_results(results, after)
-        if unexpected:
-            raise Stop("A grade or an outcome result would change that must stay the same:\n" + "\n".join(f"    {line}" for line in unexpected))
-        say(f"  Every percentage, final grade, result per student and program outcome is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
-        say(f"  Expected changes in \"Reached the target\", because students without a result are left out now: {len(allowed) or 'none'}")
-        for line in allowed:
-            say(f"    {line}")
+        different = compare_results(results, after)
+        if different:
+            raise Stop("A grade or an outcome result would change:\n" + "\n".join(f"    {line}" for line in different))
+        say(f"  Every percentage, final grade and outcome result is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
+        self.check_new_records()
         self.check_exports()
         self.compare_structure()
+
+    def check_new_records(self):
+        """Attendance starts empty, and counts in no grade."""
+        found = query("SELECT (SELECT count(*) FROM attendance_sessions) + (SELECT count(*) FROM attendance_marks) + (SELECT count(*) FROM grade_categories WHERE is_attendance)")
+        if found[0][0]:
+            raise Stop("Attendance must start empty and turned off, but there is something in it.")
+        say("  Attendance is empty, and turned off in the grade of every class.")
 
     def install_packages(self):
         """From the files in release/, so this works without the internet."""
@@ -578,6 +552,7 @@ class Release:
             "classes and grades need a login": locked("/api/classes", "/api/classes/1/grades", "/api/classes/1/export", "/api/classes/1/assessments", "/api/courses"),
             "the Admin area needs a login": locked("/api/admin/users", "/api/admin/programs", "/api/admin/grading_scale", "/api/admin/school_years", "/api/admin/courses", "/api/admin/catalog/review"),
             "categories need a login": send("PUT", "/api/classes/1/categories", port) == 401 and send("POST", "/api/classes/1/categories/merge", port) == 401,
+            "attendance needs a login": locked("/api/classes/1/attendance") and send("POST", "/api/classes/1/attendance/sessions", port) == send("PUT", "/api/classes/1/attendance/settings", port) == 401,
             "the normal address is closed during the checks": not listeners(PORT),
             "there is an active admin": query("SELECT count(*) FROM users WHERE role = 'admin' AND status = 'active'")[0][0] > 0,
         }
