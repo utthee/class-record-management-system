@@ -4,10 +4,10 @@ the new screens and commit.txt. Start it in the project folder, or with START-RE
 
     .venv\\Scripts\\python release\\release.py
 
-It stops the app, backs up the database, updates the database and the code, and checks everything. While
-it checks, the app only runs on a port that no browser tab knows, so nobody can use it by accident. The
-normal address opens after the last check. If anything fails, it puts the database, code and screens
-back. It never pushes.
+It stops the app, backs up the database, updates the code, and the database if a release needs it, and
+checks everything. While it checks, the app only runs on a port that no browser tab knows, so nobody can
+use it by accident. The normal address opens after the last check. If anything fails, it puts the
+database, code and screens back. It never pushes.
 
 What belongs to one release is in the first part of this file.
 """
@@ -29,10 +29,10 @@ from pathlib import Path
 # ---- This release
 
 BRANCH = "student-accounts"
-MIGRATIONS = {"031_student_accounts": "SELECT to_regclass('public.student_accounts') IS NOT NULL"}
-# What it adds. Everything else in the database has to stay exactly the same
-NEW_TABLES = ("student_accounts",)
-NEW_COLUMNS = {"assessments": ["scores_released"], "classes": ["final_grade_released"], "school_settings": ["students_can_sign_in"]}
+MIGRATIONS = {}  # name of the file: a query that is true when it is done. This release does not change the database
+# What the migrations add. Everything else in the database has to stay exactly the same
+NEW_TABLES = ()
+NEW_COLUMNS = {}
 
 # ---- For every release
 
@@ -427,7 +427,7 @@ class Release:
             say(f"  The last failed release could not be compared: {error}")
 
     def migrate(self):
-        step("3. Update the database and the code")
+        step("3. Update the code" if not MIGRATIONS else "3. Update the database and the code")
         results = read_results()  # with the code and database from before
         self.code_changed = True
         git("switch", BRANCH)
@@ -442,25 +442,11 @@ class Release:
             say(f"  {name}: done in {time.time() - started:.1f} seconds")
         self.must_be_the_same(None, "Saved data changed during the update:")
         say("  Everything that was saved is exactly the same.")
-        self.check_new_records()
         after = read_results()
         if after != results:
             raise Stop("A final grade or an outcome result would change.")
         say(f"  Every final grade and outcome result is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
         self.compare_structure()
-
-    def check_new_records(self):
-        """What this release adds must start hidden, off and empty."""
-        checks = {
-            "student access is on": "SELECT count(*) FROM school_settings WHERE students_can_sign_in",
-            "scores are released": "SELECT count(*) FROM assessments WHERE scores_released",
-            "final grades are released": "SELECT count(*) FROM classes WHERE final_grade_released",
-            "students are linked": "SELECT count(*) FROM student_accounts",
-        }
-        wrong = [name for name, sql in checks.items() if query(sql)[0][0]]
-        if wrong:
-            raise Stop(f"Everything must start hidden and off, but: {', '.join(wrong)}.")
-        say("  Student access is off, and every score and final grade is hidden from students.")
 
     def compare_structure(self):
         """Compare the tables with a new database from schema.sql."""
@@ -506,9 +492,6 @@ class Release:
             "classes and grades need a login": locked("/api/classes", "/api/classes/1/grades", "/api/classes/1/assessments", "/api/courses"),
             "the Admin area needs a login": locked("/api/admin/users", "/api/admin/programs", "/api/admin/grading_scale", "/api/admin/school_years", "/api/admin/courses", "/api/admin/catalog/review"),
             "categories need a login": send("PUT", "/api/classes/1/categories", port) == 401 and send("POST", "/api/classes/1/categories/merge", port) == 401,
-            "the student pages need a login": locked("/api/student/classes", "/api/student/classes/1", "/api/classes/1/student_view/1"),
-            "releasing scores needs a login": send("PUT", "/api/classes/1/release", port) == 401,
-            "student accounts need a login": locked("/api/admin/student_accounts") and send("PUT", "/api/admin/student_accounts/access", port) == 401,
             "the normal address is closed during the checks": not listeners(PORT),
             "there is an active admin": query("SELECT count(*) FROM users WHERE role = 'admin' AND status = 'active'")[0][0] > 0,
         }

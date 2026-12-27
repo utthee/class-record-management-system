@@ -401,6 +401,7 @@ both.
 | `catalog/` | The courses, programs and outcomes that MSU-IIT publishes, to import in the Admin area |
 | `docs/` | The diagram of the database |
 | `tests/` | The tests of Flask and the database. The tests of the screens are next to their files, as `name.test.js` |
+| `tools/` | `release.py`, which releases a tested branch on this computer and puts everything back if a check fails |
 
 A feature has the same name in Flask and in the screens:
 
