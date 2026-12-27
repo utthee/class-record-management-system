@@ -28,12 +28,11 @@ from pathlib import Path
 
 # ---- This release
 
-BRANCH = "attendance-fixes"
-# Name of the file: a query that is true when it is done
-MIGRATIONS = {"032_joined_on": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'enrollments' AND column_name = 'joined_on')"}
+BRANCH = "attendance-layout"
+MIGRATIONS = {}  # name of the file: a query that is true when it is done. This release does not change the database
 # What the migrations add. Everything else in the database has to stay exactly the same
 NEW_TABLES = ()
-NEW_COLUMNS = {"enrollments": ["joined_on"]}
+NEW_COLUMNS = {}
 # New Python packages: {what the code imports: name and version}. Their files are in release/packages
 PACKAGES = {}
 
@@ -61,6 +60,7 @@ EARLIER_MIGRATIONS = {
     "029_catalog": HAS_COLUMN.format("programs", "source"),
     "030_grade_categories": "SELECT to_regclass('public.grade_categories') IS NOT NULL",
     "031_attendance": "SELECT to_regclass('public.attendance_sessions') IS NOT NULL",
+    "032_joined_on": HAS_COLUMN.format("enrollments", "joined_on"),
 }
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(errors="replace")  # old Windows consoles can't show every letter
@@ -217,8 +217,7 @@ with db_cursor() as cursor:
             {numbers[student]: [str(value) for value in result.grade] for student, result in read_grades(cursor, item['id']).items()},
             {row['student_number']: row['clo_info'] for row in outcomes['data']}, get_class_outcomes(item['id'])['programs'],
             {outcome['code']: {'target': outcome['target'], 'result': outcome['result']} for outcome in outcomes['learning_outcomes']},
-            # Who joined late is new, and with it how many days are waiting for a mark
-            {student['student_number']: {key: value for key, value in student.items() if key not in ('joined_on', 'unmarked')} for student in read_students(cursor, item['id'])},
+            {student['student_number']: {**student, 'joined_on': str(student['joined_on'])} for student in read_students(cursor, item['id'])},
         ]
 """
 
@@ -471,15 +470,8 @@ class Release:
         if different:
             raise Stop("A grade or an outcome result would change:\n" + "\n".join(f"    {line}" for line in different))
         say(f"  Every percentage, final grade, outcome result and attendance rate is exactly the same: {sum(len(item[0]) for item in after.values())} students in {len(after)} classes.")
-        self.check_new_records()
         self.check_exports()
         self.compare_structure()
-
-    def check_new_records(self):
-        """Nobody has a joining date yet, so every student was there from the start."""
-        if query("SELECT count(*) FROM enrollments WHERE joined_on IS NOT NULL")[0][0]:
-            raise Stop("No student may have a joining date yet, but there is one.")
-        say("  Every student counts as there from the start, until a teacher sets a joining date.")
 
     def install_packages(self):
         """From the files in release/, so this works without the internet."""

@@ -456,8 +456,8 @@ Names of files:
   Grading scales are in `src/grades/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
 * **Attendance:** `src/attendance/attendance_rules.py`, tested in `tests/test_attendance.py`. Turning it on in the grade is in
   `settings.py`. In the grade, it is the category with `is_attendance`.
-* **Page layout:** `components/ui/TabPage.jsx` is around the content of every tab of a class and of Admin, so the edges are the
-  same everywhere.
+* **Page layout:** `components/ui/TabPage.jsx` is around the content of every tab of a class and of Admin, so the edges and the
+  top are the same everywhere. On large screens the content is centered, and tables use the whole width.
 * **Excel:** `src/grades/class_export.py` reads what is in the file, with the same functions as the pages. How it looks is in
   `class_workbook.py`. It calculates nothing, and always writes names as text, so none of them can run as a formula.
 * **Program outcomes:** `src/outcomes/program_outcome_rules.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives
