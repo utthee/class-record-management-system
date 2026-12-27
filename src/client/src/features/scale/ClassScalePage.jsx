@@ -9,7 +9,7 @@ import Button from "../../components/ui/Button";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import Notice from "../../components/ui/Notice";
 import { ErrorState, Skeleton } from "../../components/ui/States";
-import { classFromParams, classUrl } from "../../lib/classes";
+import { classApi, classUrl, readId } from "../../lib/classes";
 import { scaleErrors, toMinimums, toValues } from "../../lib/gradingScale";
 import { finalGrade } from "../../lib/labels";
 import { useApi } from "../../lib/useApi";
@@ -24,7 +24,7 @@ function ScaleForm({ section, scale }) {
   const [plan, setPlan] = useState(null); // what would change, with the scale it is for
   const [isResetting, setIsResetting] = useState(false);
 
-  const review = async (minimums) => setPlan({ ...(await api.post("/api/section/grading_scale/preview", { ...section, minimums })), minimums });
+  const review = async (minimums) => setPlan({ ...(await api.post(classApi(section, "grading_scale/preview"), { minimums })), minimums });
   const form = useForm({
     initial: toValues(scale.minimums),
     validate: scaleErrors,
@@ -49,7 +49,7 @@ function ScaleForm({ section, scale }) {
   };
   const save = async () => {
     try {
-      const { changed } = await api.put("/api/section/grading_scale", { ...section, minimums: plan.minimums, token: plan.token });
+      const { changed } = await api.put(classApi(section, "grading_scale"), { minimums: plan.minimums, token: plan.token });
       toast.success(changed === 0 ? "Grading scale saved" : `Grading scale saved. ${changed} ${changed === 1 ? "grade" : "grades"} changed`);
     } catch (error) {
       // A score was changed in the meantime, so show how it is now
@@ -82,18 +82,18 @@ function ScaleForm({ section, scale }) {
 
 /** A teacher changes the grading scale of one class. */
 export default function ClassScalePage() {
-  const section = classFromParams(useParams());
-  const key = classUrl(section, "scale");
-  const { data, error, isLoading, reload } = useApi(key, async () => (await api.get("/api/section/details", section)).grading_scale);
+  const id = readId(useParams().classId);
+  const { data: section, error, isLoading, reload } = useApi(`class/${id}/scale`, () => api.get(classApi({ id })));
+  const data = section?.grading_scale;
   useEffect(() => {
     document.title = "Grading scale | Class Record System";
   }, []);
 
   return (
-    <FormPage title="Grading scale" subtitle={`${section.subject_code}, section ${section.section_code}`}>
+    <FormPage title="Grading scale" subtitle={section && `${section.course_code}, section ${section.section_code}`}>
       {isLoading && <div className="mt-10 space-y-4"><Skeleton count={4} className="h-16" /></div>}
       {error && <ErrorState message={error.message} onRetry={reload} />}
-      {data?.can_change && <ScaleForm key={key} section={section} scale={data} />}
+      {data?.can_change && <ScaleForm key={id} section={section} scale={data} />}
       {data && !data.can_change && (
         <div className="mt-8 space-y-6 pb-10">
           <Notice title="You can't change this scale right now.">Custom grading scales are turned off by an administrator. This class keeps the scale it has.</Notice>

@@ -1,6 +1,10 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AdminLayout from "../features/admin/AdminLayout";
+import CourseOutcomesPage from "../features/admin/CourseOutcomesPage";
+import CoursePage from "../features/admin/CoursePage";
+import CoursesTab from "../features/admin/CoursesTab";
 import DefaultScalePage from "../features/admin/DefaultScalePage";
+import GeneralEducationPage from "../features/admin/GeneralEducationPage";
 import LogTab from "../features/admin/LogTab";
 import ProgramFormPage from "../features/admin/ProgramFormPage";
 import ProgramPage from "../features/admin/ProgramPage";
@@ -35,11 +39,11 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: "dashboard", element: <HomePage /> },
       { path: "profile", element: <ProfilePage /> },
-      // A program could have the code NEW, so this address only matches in small letters
-      { path: "admin/programs/new", element: <ProgramFormPage key="new" />, caseSensitive: true },
+      { path: "admin/programs/new", element: <ProgramFormPage key="new" /> },
+      { path: "admin/courses/:courseId/outcomes", element: <CourseOutcomesPage /> },
       { path: "admin/students/import", element: <StudentImportPage /> },
       { path: "admin/settings/scale", element: <DefaultScalePage /> },
-      { path: "admin/programs/:code/setup", element: <ProgramFormPage key="setup" /> },
+      { path: "admin/programs/:programId/setup", element: <ProgramFormPage key="setup" /> },
       {
         path: "admin",
         element: <AdminLayout />,
@@ -48,18 +52,21 @@ export const router = createBrowserRouter([
           { path: "teachers", element: <TeachersTab /> },
           { path: "students", element: <StudentsTab /> },
           { path: "programs", element: <ProgramsTab /> },
-          { path: "programs/:code", element: <ProgramPage /> },
+          { path: "programs/general-education", element: <GeneralEducationPage /> },
+          { path: "programs/:programId", element: <ProgramPage /> },
+          { path: "courses", element: <CoursesTab /> },
+          { path: "courses/:courseId", element: <CoursePage /> },
           { path: "settings", element: <SettingsTab /> },
           { path: "log", element: <LogTab /> },
         ],
       },
       { path: "classes/deleted", element: <DeletedClassesPage /> },
       { path: "classes/new", element: <ClassFormPage /> },
-      { path: "classes/:year/:semester/:section/:subject/edit", element: <ClassFormPage /> },
-      { path: "classes/:year/:semester/:section/:subject/import", element: <ClassImportPage /> },
-      { path: "classes/:year/:semester/:section/:subject/scale", element: <ClassScalePage /> },
+      { path: "classes/:classId/edit", element: <ClassFormPage /> },
+      { path: "classes/:classId/import", element: <ClassImportPage /> },
+      { path: "classes/:classId/scale", element: <ClassScalePage /> },
       {
-        path: "classes/:year/:semester/:section/:subject",
+        path: "classes/:classId",
         element: <ClassLayout />,
         children: [
           { index: true, element: <Navigate to="overview" replace /> },
@@ -70,6 +77,8 @@ export const router = createBrowserRouter([
           { path: "outcomes", element: <OutcomesTab /> },
         ],
       },
+      // Old addresses, from before classes had an ID
+      { path: "classes/:year/:semester/:section/:subject/*", element: <OldClassLink /> },
       { path: "section/add/*", element: <Navigate to="/classes/new" replace /> },
       { path: "section/edit/:year/:semester/:section/:subject", element: <OldClassLink tab="edit" /> },
       { path: "section/:year/:semester/:section/:subject", element: <OldClassLink tab="grades" /> },

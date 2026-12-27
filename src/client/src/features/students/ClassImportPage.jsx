@@ -3,8 +3,10 @@ import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
-import { classFromParams, classUrl } from "../../lib/classes";
+import { ErrorState, Skeleton } from "../../components/ui/States";
+import { classApi, classUrl, readId } from "../../lib/classes";
 import { count } from "../../lib/programOutcomes";
+import { useApi } from "../../lib/useApi";
 import ImportPage from "./ImportPage";
 
 const GROUPS = [
@@ -19,24 +21,27 @@ const total = (groups) => (groups.new?.length ?? 0) + (groups.existing?.length ?
 
 /** A teacher adds many students to one class. */
 export default function ClassImportPage() {
-  const section = classFromParams(useParams());
+  const id = readId(useParams().classId);
   const { classes } = useSession();
+  const { data: section, error, reload } = useApi(`class/${id}/import`, () => api.get(classApi({ id })));
   useEffect(() => {
     document.title = "Import students | Class Record System";
   }, []);
 
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (!section) return <div className="p-6 sm:p-10"><Skeleton className="h-80" /></div>;
   return (
     <ImportPage
       title="Import students"
-      subtitle={`${section.subject_code}, section ${section.section_code}`}
+      subtitle={`${section.course_code}, section ${section.section_code}`}
       intro="Students who are already in the system only need a student_id. New students need every column."
       groups={GROUPS}
       backTo={classUrl(section, "people")}
       saveLabel={(groups) => (total(groups) > 0 ? `Add ${count(total(groups), "student")}` : "Add students")}
       canSave={(groups) => total(groups) > 0}
-      preview={(rows) => api.post("/api/import/preview", { ...section, rows })}
+      preview={(rows) => api.post(classApi(section, "students/import/preview"), { rows })}
       save={async ({ values, confirmedIds }) => {
-        const { enrolled, created } = await api.post("/api/import/student", { ...section, rows: values, not_duplicates: confirmedIds });
+        const { enrolled, created } = await api.post(classApi(section, "students/import"), { rows: values, not_duplicates: confirmedIds });
         classes.reload();
         toast.success(`${count(enrolled, "student")} added${created > 0 ? `, ${created} of them new` : ""}`);
       }}

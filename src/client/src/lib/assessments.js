@@ -17,7 +17,7 @@ export function groupByType(assessments) {
     ...type,
     items: assessments
       .filter((item) => (TYPES.find(({ name }) => name === item.type) ?? OTHERS) === type)
-      .sort((a, b) => a.date_taken.localeCompare(b.date_taken) || a.title.localeCompare(b.title)),
+      .sort((a, b) => a.date_given.localeCompare(b.date_given) || a.title.localeCompare(b.title)),
   })).filter(({ items }) => items.length > 0);
 }
 

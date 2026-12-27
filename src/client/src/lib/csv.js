@@ -3,7 +3,7 @@
 const COLUMNS = ["student_id", "first_name", "last_name", "email", "program", "year_level"];
 // Other names that people use for the same column
 const FIELDS = {
-  student_id: "student_id", id: "student_id", id_number: "student_id",
+  student_id: "student_number", student_number: "student_number", id: "student_number", id_number: "student_number",
   first_name: "first_name", firstname: "first_name", last_name: "last_name", lastname: "last_name",
   email: "email", school_email: "email", program: "program_code", program_code: "program_code", course: "program_code",
   year_level: "year_level", year: "year_level",
@@ -26,10 +26,10 @@ export function readStudents(text) {
 
   const [header, ...rows] = lines;
   const fields = header.cells.map((name) => FIELDS[name.toLowerCase().replace(/[\s-]+/g, "_")]);
-  if (!fields.includes("student_id")) throw new Error("The first row needs a column named student_id. Use the template to be sure.");
+  if (!fields.includes("student_number")) throw new Error("The first row needs a column named student_id. Use the template to be sure.");
   if (rows.length === 0) throw new Error("There are no students under the first row.");
   return rows.map(({ line, cells }) => {
-    const values = { student_id: "", first_name: "", last_name: "", email: "", program_code: "", year_level: "" };
+    const values = { student_number: "", first_name: "", last_name: "", email: "", program_code: "", year_level: "" };
     fields.forEach((field, index) => {
       if (field) values[field] = cells[index] ?? "";
     });

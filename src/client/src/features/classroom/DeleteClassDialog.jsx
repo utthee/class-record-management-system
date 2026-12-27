@@ -4,7 +4,7 @@ import { useSession } from "../../app/sessionContext";
 import { TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import { Skeleton } from "../../components/ui/States";
-import { classUrl, sectionOf } from "../../lib/classes";
+import { classApi, classUrl } from "../../lib/classes";
 import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
 import { useForm } from "../../lib/useForm";
@@ -12,14 +12,14 @@ import { restoreClass } from "./restoreClass";
 
 export default function DeleteClassDialog({ item, onDeleted, onClose }) {
   const { classes } = useSession();
-  const { data, error } = useApi(classUrl(item, "contents"), () => api.get("/api/section/contents", sectionOf(item)));
+  const { data, error } = useApi(classUrl(item, "contents"), () => api.get(classApi(item, "contents")));
   const code = item.section_code.trim();
 
   const form = useForm({
     initial: { typed: "" },
     validate: ({ typed }) => ({ typed: typed.trim() === code ? undefined : `Type ${code} exactly, with the same capitals` }),
     send: async ({ typed }) => {
-      await api.delete("/api/section", { ...sectionOf(item), typed_section_code: typed });
+      await api.delete(classApi(item), { typed_section_code: typed });
       onDeleted?.();
       classes.reload();
       toast.success("Class deleted", {
@@ -32,7 +32,7 @@ export default function DeleteClassDialog({ item, onDeleted, onClose }) {
 
   return (
     <FormDialog
-      title={`Delete ${item.subject_code} ${item.section_code}?`}
+      title={`Delete ${item.course_code} ${item.section_code}?`}
       description="It moves to Deleted classes. Nothing in it is lost, and you can restore it at any time."
       form={form}
       submitLabel="Delete class"

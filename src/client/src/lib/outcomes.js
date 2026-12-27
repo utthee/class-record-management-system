@@ -40,6 +40,6 @@ export function studentResult(student, outcome, highScores) {
     result,
     isBelow: result !== null && result < outcome.target,
     // A score above its highest score makes this result too high, also when it is under 100%
-    isAffected: highScores.some((score) => score.student_id === student.student_id && score.learning_outcomes.includes(outcome.code)),
+    isAffected: highScores.some((score) => score.student_number === student.student_number && score.learning_outcomes.includes(outcome.code)),
   };
 }

@@ -48,7 +48,7 @@ export default function CorrectStudentDialog({ student, onSaved, onClose }) {
   const [confirmError, setConfirmError] = useState("");
 
   const save = async (details, confirm_email) => {
-    await api.put("/api/admin/students", { ...details, originalId: student.student_id, confirm_email });
+    await api.put(`/api/admin/students/${student.id}`, { ...details, confirm_email });
     toast.success("Student details saved");
     onSaved();
   };

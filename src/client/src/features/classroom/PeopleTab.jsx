@@ -11,7 +11,7 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import { classUrl } from "../../lib/classes";
+import { classApi, classUrl } from "../../lib/classes";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import AddStudentDialog from "../students/AddStudentDialog";
@@ -28,7 +28,7 @@ export default function PeopleTab() {
   const [dialog, setDialog] = useState(null); // { name, student }
   const [search, setSearch] = useState("");
   const { data, error, isLoading, reload } = useApi(classUrl(section, "people"), async () => {
-    const { students } = await api.get("/api/students", section);
+    const { students } = await api.get(classApi(section, "students"));
     return sortStudents(students);
   });
 
@@ -72,12 +72,12 @@ export default function PeopleTab() {
           {shown.map((student) => {
             const name = `${student.first_name} ${student.last_name}`;
             return (
-              <li key={student.student_id} className="flex items-center gap-4 py-3">
+              <li key={student.id} className="flex items-center gap-4 py-3">
                 <Avatar firstName={student.first_name} lastName={student.last_name} className="size-12 text-base" />
                 <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.1fr)_9rem_minmax(0,1.3fr)] md:items-center md:gap-4">
                   <div className="min-w-0">
                     <p className="truncate text-lg font-semibold">{student.last_name}, {student.first_name}</p>
-                    <p className="tabular text-ink-soft">{student.student_id}</p>
+                    <p className="tabular text-ink-soft">{student.student_number}</p>
                   </div>
                   <p className="hidden text-ink-soft md:block">{student.program_code}, year {student.year_level}</p>
                   <div className="min-w-0 text-ink-soft">
@@ -110,7 +110,7 @@ export default function PeopleTab() {
           confirmLabel="Remove student"
           workingLabel="Removing…"
           onConfirm={async () => {
-            await api.post("/api/unenroll", { ...section, student_id: dialog.student.student_id });
+            await api.delete(classApi(section, `enrollments/${dialog.student.enrollment_id}`));
             toast.success("Student removed");
             finish();
           }}

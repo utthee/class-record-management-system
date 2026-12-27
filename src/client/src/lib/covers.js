@@ -25,20 +25,20 @@ export function hash(text) {
  */
 export function withCovers(classes) {
   const oldestFirst = [...classes].sort(
-    (a, b) => a.academic_year.localeCompare(b.academic_year) || a.subject_code.localeCompare(b.subject_code),
+    (a, b) => a.academic_year.localeCompare(b.academic_year) || a.course_code.localeCompare(b.course_code),
   );
   const covers = new Map();
   let free = new Set(PALETTE.keys());
-  for (const { subject_code } of oldestFirst) {
-    if (covers.has(subject_code)) continue;
+  for (const { course_code } of oldestFirst) {
+    if (covers.has(course_code)) continue;
     if (free.size === 0) free = new Set(PALETTE.keys());
-    const seed = hash(subject_code);
+    const seed = hash(course_code);
     let index = seed % PALETTE.length;
     while (!free.has(index)) index = (index + 1) % PALETTE.length;
     free.delete(index);
-    covers.set(subject_code, { ...PALETTE[index], seed });
+    covers.set(course_code, { ...PALETTE[index], seed });
   }
-  return classes.map((item) => ({ ...item, cover: covers.get(item.subject_code) }));
+  return classes.map((item) => ({ ...item, cover: covers.get(item.course_code) }));
 }
 
 /** The app's own colors, for the login page. */

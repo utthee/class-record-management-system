@@ -52,12 +52,12 @@ export default function ScaleSettings() {
         {custom_classes.length === 0 && <p className="mt-1 text-ink-soft">Every class uses a school scale.</p>}
         <ul className="mt-1 divide-y divide-line">
           {custom_classes.map((item) => (
-            <li key={[item.academic_year, item.semester, item.section_code, item.subject_code].join("/")} className="py-3">
-              <p className="font-semibold break-words">{item.subject_code}, section {item.section_code}</p>
+            <li key={[item.academic_year, item.semester, item.section_code, item.course_code].join("/")} className="py-3">
+              <p className="font-semibold break-words">{item.course_code}, section {item.section_code}</p>
               <p className="text-ink-soft">{termLabel(item)}</p>
               <p className="break-words text-ink-soft">{item.teacher}</p>
               <details className="mt-1">
-                <summary className="inline-block min-h-9 cursor-pointer rounded py-1 font-semibold underline underline-offset-4" aria-label={`Show the scale of ${item.subject_code} ${item.section_code}`}>Show scale</summary>
+                <summary className="inline-block min-h-9 cursor-pointer rounded py-1 font-semibold underline underline-offset-4" aria-label={`Show the scale of ${item.course_code} ${item.section_code}`}>Show scale</summary>
                 <ScaleTable minimums={item.minimums} className="mt-1" />
               </details>
             </li>

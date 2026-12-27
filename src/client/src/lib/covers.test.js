@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { withCovers } from "./covers.js";
 
-const item = (subject_code, academic_year = "2026-2027") => ({ subject_code, academic_year });
+const item = (course_code, academic_year = "2026-2027") => ({ course_code, academic_year });
 
 test("eight subjects get eight different colors", () => {
   const classes = withCovers(["A", "B", "C", "D", "E", "F", "G", "H"].map((code) => item(code)));

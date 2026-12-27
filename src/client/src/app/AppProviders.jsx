@@ -5,7 +5,7 @@ import { useApi } from "../lib/useApi";
 import { SessionContext } from "./sessionContext";
 
 export default function AppProviders({ user, signOut, children }) {
-  const classes = useApi("classes", async () => withCovers((await api.get("/api/section")).subjects));
+  const classes = useApi("classes", async () => withCovers((await api.get("/api/classes")).classes));
   const value = useMemo(() => ({ user, signOut, classes }), [user, signOut, classes]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

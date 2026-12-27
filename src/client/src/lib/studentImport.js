@@ -1,7 +1,7 @@
 /** The rows of a student file while a teacher or admin looks at them. */
 
 export const FIELD_NAMES = {
-  student_id: "Student ID", first_name: "First name", last_name: "Last name", email: "Email", program_code: "Program", year_level: "Year level",
+  student_number: "Student ID", first_name: "First name", last_name: "Last name", email: "Email", program_code: "Program", year_level: "Year level",
 };
 
 /**

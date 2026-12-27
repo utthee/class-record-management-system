@@ -94,7 +94,7 @@ export default function ImportPage({ title, subtitle, intro, groups: titles, not
     try {
       const wasSaved = await save({
         values: active.map(({ values }) => values),
-        confirmedIds: active.filter(({ isConfirmed }) => isConfirmed).map(({ values }) => values.student_id.trim()),
+        confirmedIds: active.filter(({ isConfirmed }) => isConfirmed).map(({ values }) => values.student_number.trim()),
         preview: answer,
         groups,
       });

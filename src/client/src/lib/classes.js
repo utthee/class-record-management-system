@@ -25,30 +25,23 @@ export function groupClassesByTerm(classes) {
   }
 
   const byCode = (a, b) =>
-    a.subject_code.localeCompare(b.subject_code) || a.section_code.localeCompare(b.section_code);
+    a.course_code.localeCompare(b.course_code) || a.section_code.localeCompare(b.section_code);
   return [...terms.values()]
     .sort((a, b) => b.year.localeCompare(a.year) || b.order - a.order)
     .map(({ key, classes }) => ({ key, classes: classes.sort(byCode) }));
 }
 
-/** Address of a class page. Together, the four parts identify one class. */
-export function classUrl(item, tab = "grades") {
-  const parts = [item.academic_year, semesterNumber(item.semester), item.section_code, item.subject_code];
-  return `/classes/${parts.map(encodeURIComponent).join("/")}/${tab}`;
-}
+/** Address of a class page, such as /classes/123/grades. */
+export const classUrl = ({ id }, tab = "grades") => `/classes/${id}/${tab}`;
 
-/** Only the four values that identify a class, as the API expects them. */
-export const sectionOf = ({ academic_year, semester, section_code, subject_code }) => ({ academic_year, semester, section_code, subject_code });
+/** Address of a class in Flask, such as /api/classes/123/scores. Flask checks that it is your class. */
+export const classApi = ({ id }, path = "") => `/api/classes/${id}${path && `/${path}`}`;
 
-/** Turn the address back into the values the API expects. */
-export function classFromParams({ year, semester, section, subject }) {
-  return {
-    academic_year: year,
-    semester: SEMESTERS[Number(semester) - 1] ?? semester,
-    section_code: section,
-    subject_code: subject,
-  };
-}
+/** What the browser typed or a link had, as an ID. Null if it can't be one. */
+export const readId = (text) => (/^[1-9]\d{0,9}$/.test(text ?? "") ? Number(text) : null);
+
+/** The values of an address from before classes had an ID, as Flask expects them. */
+export const oldClassQuery = ({ year, semester, section, subject }) => ({ academic_year: year, semester, section_code: section, course_code: subject });
 
 /** "1st Semester, A.Y. 2026–2027" */
 export function termLabel({ academic_year, semester }) {

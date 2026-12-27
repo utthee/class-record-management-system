@@ -5,7 +5,7 @@ import { SCHOOL_DOMAIN } from "../../lib/schoolEmail";
 export default function NewStudentFields({ field, programs, withId = false }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2">
-      {withId && <TextField label="Student ID" maxLength={10} hint="For example, 2026-0001" className="sm:col-span-2" {...field("student_id")} />}
+      {withId && <TextField label="Student ID" maxLength={10} hint="For example, 2026-0001" className="sm:col-span-2" {...field("student_number")} />}
       <TextField label="First name" maxLength={50} autoComplete="off" {...field("first_name")} />
       <TextField label="Last name" maxLength={50} autoComplete="off" {...field("last_name")} />
       <TextField label="School email" type="email" maxLength={255} hint={`Ends in @${SCHOOL_DOMAIN}`} autoComplete="off" className="sm:col-span-2" {...field("email")} />

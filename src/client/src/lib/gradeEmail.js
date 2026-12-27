@@ -34,14 +34,14 @@ export function gradeEmail({ student, assessments, minimums, section, subjectNam
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your grades in ${e(section.subject_code)}</title>
+  <title>Your grades in ${e(section.course_code)}</title>
 </head>
 <body style="margin:0;padding:24px 12px;background-color:#f4f3f5;color:#241f26;font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;">
   <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;">
     <tr>
       <td style="padding:28px 32px;background-color:#a51d22;border-radius:16px 16px 0 0;color:#ffffff;">
         <h1 style="margin:0;font-size:26px;line-height:1.25;">${e(subjectName)}</h1>
-        <p style="margin:6px 0 0;">${e(section.subject_code)}, section ${e(section.section_code)}<br>${e(section.semester)}, A.Y. ${e(section.academic_year)}</p>
+        <p style="margin:6px 0 0;">${e(section.course_code)}, section ${e(section.section_code)}<br>${e(section.semester)}, A.Y. ${e(section.academic_year)}</p>
       </td>
     </tr>
     <tr>
@@ -75,7 +75,7 @@ ${isIncomplete ? `        <p style="margin:0 0 24px;color:#625b65;font-size:14px
 
   return {
     to: student.email,
-    subject: `Grades for ${section.subject_code} - ${section.section_code}`,
+    subject: `Grades for ${section.course_code} - ${section.section_code}`,
     html,
     text: `Grades for ${name}: ${hasGrade ? `${student.percentage}% (${FINAL_GRADE}: ${student.final_grade})` : "No grade yet"}${isIncomplete ? " - Incomplete" : ""}\nGrading scale: ${scaleInWords(minimums)}`,
   };

@@ -26,7 +26,7 @@ test("encodes query values", async () => {
 
 test("sends JSON without changing the values", async () => {
   const calls = mockFetch(200, { message: "Saved" });
-  await api.put("/api/v2/class_record", { asmtScore: null, percentage: "27.00" });
+  await api.put("/api/classes/1/scores", { asmtScore: null, percentage: "27.00" });
   assert.equal(calls[0].method, "PUT");
   assert.equal(calls[0].body, '{"asmtScore":null,"percentage":"27.00"}');
   assert.equal(calls[0].headers["Content-Type"], "application/json");
@@ -39,17 +39,17 @@ test("throws the message from Flask", async () => {
 
 test("treats success: false as a failure", async () => {
   mockFetch(200, { success: false, error: "Not enrolled" });
-  await assert.rejects(api.post("/api/unenroll", {}), { message: "Not enrolled", status: 200 });
+  await assert.rejects(api.post("/api/classes/1/enrollments/1", {}), { message: "Not enrolled", status: 200 });
 });
 
 test("handles a reply that is not JSON", async () => {
   mockFetch(500, "<h1>Error</h1>");
-  await assert.rejects(api.get("/api/section"), { message: "Something went wrong. Please try again.", status: 500 });
+  await assert.rejects(api.get("/api/classes"), { message: "Something went wrong. Please try again.", status: 500 });
 });
 
 test("reports a lost connection with status 0", async () => {
   globalThis.fetch = async () => {
     throw new TypeError("Failed to fetch");
   };
-  await assert.rejects(api.get("/api/section"), { status: 0 });
+  await assert.rejects(api.get("/api/classes"), { status: 0 });
 });

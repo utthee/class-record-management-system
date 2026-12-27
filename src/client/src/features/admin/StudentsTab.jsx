@@ -53,7 +53,7 @@ export default function StudentsTab() {
       </section>
 
       {dialog?.name === "correct" && <CorrectStudentDialog student={dialog.student} onClose={close} onSaved={finish} />}
-      {dialog?.name === "merge" && <MergeDialog duplicateId={dialog.student?.student_id} onClose={close} onMerged={finish} />}
+      {dialog?.name === "merge" && <MergeDialog duplicateId={dialog.student?.student_number} onClose={close} onMerged={finish} />}
     </>
   );
 }

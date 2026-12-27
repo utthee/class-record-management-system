@@ -25,7 +25,7 @@ function ClassLink({ item, onNavigate }) {
       to={to}
       onClick={onNavigate}
       aria-current={isActive ? "page" : undefined}
-      title={`${item.subject_name} (${item.subject_code} ${item.section_code})`}
+      title={`${item.course_name} (${item.course_code} ${item.section_code})`}
       className={cn(linkStyle(isActive), "py-1.5")}
     >
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
@@ -33,8 +33,8 @@ function ClassLink({ item, onNavigate }) {
         <path d="M12 6L18 12L12 18L6 12Z" fill={thread} />
       </svg>
       <span className="min-w-0">
-        <span className="block truncate leading-tight">{item.subject_name}</span>
-        <span className="block truncate text-sm font-normal text-ink-soft">{item.subject_code} {item.section_code}</span>
+        <span className="block truncate leading-tight">{item.course_name}</span>
+        <span className="block truncate text-sm font-normal text-ink-soft">{item.course_code} {item.section_code}</span>
       </span>
     </Link>
   );

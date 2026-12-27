@@ -26,7 +26,7 @@ function Row({ row, group, actions }) {
   return (
     <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:gap-6">
       <div className="min-w-0 flex-1">
-        <p><strong className="text-lg font-semibold break-words">{name}</strong> <span className="tabular text-ink-soft">{values.student_id || "No ID"}</span></p>
+        <p><strong className="text-lg font-semibold break-words">{name}</strong> <span className="tabular text-ink-soft">{values.student_number || "No ID"}</span></p>
         <p className="text-sm text-ink-soft">Row {line} in the file</p>
         {group === "error" && (
           <ul className="mt-1 text-bad">{Object.entries(result.errors).map(([field, message]) => <li key={field} className="font-semibold">{message}</li>)}</ul>
@@ -34,7 +34,7 @@ function Row({ row, group, actions }) {
         {group === "similar" && (
           <p className="mt-1 text-warn">
             <strong className="font-semibold">Same name and nearly the same ID as:</strong>{" "}
-            {result.similar.map((other) => `${other.first_name} ${other.last_name} (${other.student_id})`).join(", ")}
+            {result.similar.map((other) => `${other.first_name} ${other.last_name} (${other.student_number})`).join(", ")}
           </p>
         )}
         {result?.is_different && <p className="mt-1 text-warn">The details in the file are different from the saved ones. The saved ones stay.</p>}

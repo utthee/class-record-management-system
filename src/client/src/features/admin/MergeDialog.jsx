@@ -9,7 +9,7 @@ import { termLabel } from "../../lib/classes";
 import { count } from "../../lib/programOutcomes";
 import { required, useForm } from "../../lib/useForm";
 
-const nameOf = ({ first_name, last_name, student_id }) => `${first_name} ${last_name} (${student_id})`;
+const nameOf = ({ first_name, last_name, student_number }) => `${first_name} ${last_name} (${student_number})`;
 
 function ConfirmStep({ plan, onMerged, onBack, onClose }) {
   const [isSaving, setIsSaving] = useState(false);
@@ -19,8 +19,8 @@ function ConfirmStep({ plan, onMerged, onBack, onClose }) {
     setIsSaving(true);
     setError("");
     try {
-      await api.post("/api/admin/students/merge", { duplicate_id: duplicate.student_id, correct_id: correct.student_id, token: plan.token });
-      toast.success(`${duplicate.student_id} merged into ${correct.student_id}`);
+      await api.post("/api/admin/students/merge", { duplicate_id: duplicate.student_number, correct_id: correct.student_number, token: plan.token });
+      toast.success(`${duplicate.student_number} merged into ${correct.student_number}`);
       onMerged();
     } catch (e) {
       setError(e.message);
@@ -48,8 +48,8 @@ function ConfirmStep({ plan, onMerged, onBack, onClose }) {
       <h3 className="mt-5 font-semibold">{classes.length === 0 ? "The duplicate is in no class" : has_conflict ? "Classes of the duplicate" : `What moves: ${count(classes.length, "class", "classes")} and ${count(score_count, "score")}`}</h3>
       <ul className="mt-1 divide-y divide-line">
         {classes.map((item) => (
-          <li key={[item.academic_year, item.semester, item.section_code, item.subject_code].join("/")} className="py-2">
-            <p><strong className="font-semibold">{item.subject_code} {item.section_code}</strong>, {termLabel(item)}{item.is_deleted && " (deleted class)"}</p>
+          <li key={[item.academic_year, item.semester, item.section_code, item.course_code].join("/")} className="py-2">
+            <p><strong className="font-semibold">{item.course_code} {item.section_code}</strong>, {termLabel(item)}{item.is_deleted && " (deleted class)"}</p>
             {item.is_conflict
               ? <p className="font-semibold text-bad">Both have scores here.</p>
               : <p className="text-ink-soft">{count(item.duplicate_scores, "score")}{item.has_correct && ". The correct student is in this class too"}</p>}

@@ -9,18 +9,18 @@ import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import TypeIcon from "../../components/ui/TypeIcon";
 import { groupByType, longDate, percent } from "../../lib/assessments";
-import { classUrl } from "../../lib/classes";
+import { classApi, classUrl } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import AssessmentDialog from "./AssessmentDialog";
 import { useClass } from "./useClass";
 import WeightNotice from "./WeightNotice";
 
 function matches(item, search) {
-  const text = [item.title, item.type, item.description, longDate(item.date_taken), percent(item.weight), item.max_score];
+  const text = [item.title, item.type, item.description, longDate(item.date_given), percent(item.weight), item.max_score];
   return text.join(" ").toLowerCase().includes(search.trim().toLowerCase());
 }
 
-function Assessment({ item, type, onEdit, onDelete }) {
+function Assessment({ item, codes, type, onEdit, onDelete }) {
   return (
     <li className="flex items-start gap-4 py-4 sm:items-center">
       <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-(--cover) text-white">
@@ -31,8 +31,8 @@ function Assessment({ item, type, onEdit, onDelete }) {
           <h3 className="text-lg leading-snug font-semibold">{item.title}</h3>
           <p className="text-ink-soft">{item.description}</p>
           <p className="mt-0.5 text-sm text-ink-soft">
-            {longDate(item.date_taken)}
-            {item.linked_outcomes?.length > 0 && `, for ${item.linked_outcomes.map((code) => `LO${code}`).join(", ")}`}
+            {longDate(item.date_given)}
+            {codes.length > 0 && `, for ${codes.map((code) => `LO${code}`).join(", ")}`}
           </p>
         </div>
         <p className="tabular mt-1 inline-block sm:mt-0 sm:text-right"><strong className="font-semibold">{item.max_score}</strong> points</p>
@@ -55,7 +55,7 @@ export default function ClassworkTab() {
   const [deleting, setDeleting] = useState(null);
   const [search, setSearch] = useState("");
   const { data, error, isLoading, reload } = useApi(classUrl(section, "classwork"), () =>
-    api.get("/api/section/assessments", section),
+    api.get(classApi(section, "assessments")),
   );
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
@@ -85,7 +85,7 @@ export default function ClassworkTab() {
           confirmLabel="Delete assessment"
           workingLabel="Deleting…"
           onConfirm={async () => {
-            await api.delete("/api/section/assessments/delete", { ...section, title: deleting.title });
+            await api.delete(classApi(section, `assessments/${deleting.id}`));
             toast.success("Assessment deleted");
             finish();
           }}
@@ -109,6 +109,7 @@ export default function ClassworkTab() {
     );
   }
 
+  const codesOf = ({ learning_outcome_ids }) => data.learning_outcomes.filter(({ id }) => learning_outcome_ids?.includes(id)).map(({ code }) => code);
   const groups = groupByType(data.assessments.filter((item) => matches(item, search)));
   return (
     <div className="mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-8">
@@ -123,7 +124,7 @@ export default function ClassworkTab() {
         <section key={name} className="mt-8">
           <h2 className="border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)">{plural}</h2>
           <ul className="divide-y divide-line">
-            {items.map((item) => <Assessment key={item.title} item={item} type={name} onEdit={setEditing} onDelete={setDeleting} />)}
+            {items.map((item) => <Assessment key={item.id} item={item} codes={codesOf(item)} type={name} onEdit={setEditing} onDelete={setDeleting} />)}
           </ul>
         </section>
       ))}

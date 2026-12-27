@@ -1,7 +1,7 @@
 import { api } from "../../api/client";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { groupByType } from "../../lib/assessments";
-import { classUrl, termLabel } from "../../lib/classes";
+import { classApi, classUrl, termLabel } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import ScaleSection from "../scale/ScaleSection";
 import SetupNotice from "./SetupNotice";
@@ -33,20 +33,19 @@ function BarList({ title, rows }) {
 export default function OverviewTab() {
   const { section, details, reloadDetails } = useClass();
   const classTarget = details.outcome_target;
-  const outcomes = details.learning_outcomes.map((description, index) => {
-    const own = details.own_targets[index];
-    return { code: index + 1, description, target: own ?? classTarget, is_own: own !== null };
-  });
+  const outcomes = details.learning_outcomes.map(({ id, description, target }, index) => (
+    { id, code: index + 1, description, target: target ?? classTarget, is_own: target !== null }
+  ));
   const targets = useTargetDialogs({ section, classTarget, outcomes, onSaved: reloadDetails });
   const { data, error, isLoading, reload } = useApi(classUrl(section, "overview"), () =>
-    api.get("/api/section/assessments", section),
+    api.get(classApi(section, "assessments")),
   );
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
 
   const facts = [
-    ["Subject", details.subject_name],
-    ["Subject code", section.subject_code],
+    ["Course", details.course_name],
+    ["Course code", section.course_code],
     ["Section", section.section_code],
     ["Term", termLabel(section)],
   ];
@@ -92,9 +91,9 @@ export default function OverviewTab() {
               {data.learning_outcomes.length > 0 && (
                 <BarList
                   title="Assessments per learning outcome"
-                  rows={data.learning_outcomes.map(({ code }) => ({
+                  rows={data.learning_outcomes.map(({ id, code }) => ({
                     label: `LO${code}`,
-                    count: data.assessments.filter(({ linked_outcomes }) => linked_outcomes?.includes(code)).length,
+                    count: data.assessments.filter(({ learning_outcome_ids }) => learning_outcome_ids?.includes(id)).length,
                   }))}
                 />
               )}

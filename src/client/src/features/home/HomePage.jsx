@@ -32,7 +32,7 @@ const Labels = ({ item }) => (
 function ClassMenu({ item, className, itemsFor }) {
   return (
     <Menu
-      trigger={<IconButton icon={EllipsisVertical} label={`Options for ${item.subject_name}`} className={className} />}
+      trigger={<IconButton icon={EllipsisVertical} label={`Options for ${item.course_name}`} className={className} />}
       items={itemsFor(item)}
     />
   );
@@ -43,7 +43,7 @@ function ClassCard({ item, itemsFor }) {
     <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-line bg-sheet transition-colors focus-within:border-line-strong hover:border-line-strong">
       <div className="flex h-32 text-white" style={{ background: item.cover.base }}>
         <p className="min-w-0 flex-1 self-end px-5 pb-4 leading-tight">
-          <span className="block truncate text-2xl font-bold tracking-tight">{item.subject_code}</span>
+          <span className="block truncate text-2xl font-bold tracking-tight">{item.course_code}</span>
           <span className="block truncate text-lg">Section {item.section_code}</span>
         </p>
         <div className="w-36 shrink-0"><Weave cover={item.cover} /></div>
@@ -52,7 +52,7 @@ function ClassCard({ item, itemsFor }) {
         <h3 className="text-xl leading-snug font-bold">
           {/* The whole card opens the class */}
           <Link to={classUrl(item)} className="line-clamp-2 outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-focus">
-            {item.subject_name}
+            {item.course_name}
           </Link>
         </h3>
         <div className="mt-auto flex items-center gap-2 pt-4 text-ink-soft">
@@ -75,10 +75,10 @@ function ClassRow({ item, itemsFor }) {
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-lg font-semibold">
           <Link to={classUrl(item)} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-focus">
-            {item.subject_name}
+            {item.course_name}
           </Link>
         </h3>
-        <p className="truncate text-ink-soft">{item.subject_code}, section {item.section_code}</p>
+        <p className="truncate text-ink-soft">{item.course_code}, section {item.section_code}</p>
       </div>
       <Labels item={item} />
       <span className="hidden text-ink-soft sm:block">{students(item.student_count)}</span>
@@ -137,16 +137,16 @@ export default function HomePage() {
                   key={classUrl(item)}
                   title="Check scores."
                   action={
-                    <Link to={classUrl(item)} aria-label={`Check scores of ${item.subject_code} ${item.section_code}`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-sheet px-5 font-semibold text-ink hover:bg-hover">
+                    <Link to={classUrl(item)} aria-label={`Check scores of ${item.course_code} ${item.section_code}`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-sheet px-5 font-semibold text-ink hover:bg-hover">
                       Check scores
                     </Link>
                   }
                 >
-                  {item.subject_code}, section {item.section_code} has {item.high_score_count} {item.high_score_count === 1 ? "score" : "scores"} above the highest score, so results may be wrong.
+                  {item.course_code}, section {item.section_code} has {item.high_score_count} {item.high_score_count === 1 ? "score" : "scores"} above the highest score, so results may be wrong.
                 </Notice>
               ))}
               {classes.data.filter((item) => item.needs_setup).map((item) => (
-                <SetupNotice key={classUrl(item)} item={item} name={`${item.subject_code}, section ${item.section_code}`} />
+                <SetupNotice key={classUrl(item)} item={item} name={`${item.course_code}, section ${item.section_code}`} />
               ))}
             </div>
           )}

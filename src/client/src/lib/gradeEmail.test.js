@@ -6,7 +6,7 @@ import { gradeEmail } from "./gradeEmail.js";
 const DETAILS = {
   student: { first_name: "Ana <b>", last_name: "Cruz", email: "ana@example.com", percentage: "80.90", final_grade: "1.75", "Rizal'S Quiz": 43, missing: [] },
   assessments: [{ title: "Rizal'S Quiz", weight: 0.07, max_score: 50 }],
-  section: { subject_code: "CS101", section_code: "CS3", academic_year: "2026-2027", semester: "1st Semester" },
+  section: { course_code: "CS101", section_code: "CS3", academic_year: "2026-2027", semester: "1st Semester" },
   subjectName: "Programming & Design",
   minimums: [97.5, 92, 86, 80, 74, 68, 62, 56, 50],
   teacher: "Sample Teacher",

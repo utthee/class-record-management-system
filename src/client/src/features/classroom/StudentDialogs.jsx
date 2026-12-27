@@ -8,7 +8,7 @@ import { useForm } from "../../lib/useForm";
 import StudentFields from "./StudentFields";
 
 const DETAILS = [
-  ["Student ID", "student_id"],
+  ["Student ID", "student_number"],
   ["Program", "program_code"],
   ["Year level", "year_level"],
   ["Email", "email"],
@@ -42,7 +42,7 @@ export function EditStudentDialog({ student, onSaved, onClose }) {
     initial: studentValues(student),
     validate: studentErrors,
     send: async (values) => {
-      await api.post("/api/edit/student", { ...cleanStudent(values), originalId: student.student_id });
+      await api.put(`/api/students/${student.id}`, cleanStudent(values));
       toast.success("Student details saved");
       onSaved();
     },

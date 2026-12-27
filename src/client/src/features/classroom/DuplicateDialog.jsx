@@ -5,7 +5,7 @@ import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import { SelectField, TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
-import { classUrl, sectionOf, SEMESTERS } from "../../lib/classes";
+import { classApi, classUrl, SEMESTERS } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
 import RestoreDialog from "./RestoreDialog";
@@ -14,10 +14,10 @@ import RestoreDialog from "./RestoreDialog";
 export default function DuplicateDialog({ item, onClose }) {
   const navigate = useNavigate();
   const { classes } = useSession();
-  const { data: years } = useApi("years", async () => (await api.get("/api/section/academic_years")).academic_years);
+  const { data: years } = useApi("years", async () => (await api.get("/api/school_years")).academic_years);
 
-  const { data: scale } = useApi(classUrl(item, "scale"), async () => (await api.get("/api/section/details", sectionOf(item))).grading_scale);
-  const [deleted, setDeleted] = useState(null); // a deleted class with the same codes and term
+  const { data: scale } = useApi(classUrl(item, "scale"), async () => (await api.get(classApi(item))).grading_scale);
+  const [deleted, setDeleted] = useState(null); // a deleted class with the same course, section and term
 
   const form = useForm({
     initial: { section: item.section_code, year: item.academic_year, semester: item.semester, withAssessments: true },
@@ -26,15 +26,15 @@ export default function DuplicateDialog({ item, onClose }) {
       return { section: required(section, "Enter the new section") ?? (isSame ? "Change the section or the term" : undefined) };
     },
     send: async ({ section, year, semester, withAssessments }) => {
-      const copy = { academic_year: year, semester, section_code: section.trim(), subject_code: item.subject_code };
+      let copy;
       try {
-        await api.post("/api/section/duplicate", {
-          ...sectionOf(item), new_section_code: copy.section_code, new_academic_year: year, new_semester: semester, include_asmts: withAssessments,
+        copy = await api.post(classApi(item, "duplicate"), {
+          section_code: section.trim(), academic_year: year, semester, include_assessments: withAssessments,
         });
       } catch (error) {
-        if (error.code === "deleted_class") return setDeleted(copy);
+        if (error.code === "deleted_class") return setDeleted(error.data.class);
         if (error.code === "term_closed") throw new FieldError("semester", error.message);
-        throw error.status === 409 && error.message.endsWith("already exists!") ? new FieldError("section", error.message) : error;
+        throw error.code === "class_exists" ? new FieldError("section", error.message) : error;
       }
       classes.reload();
       toast.success("Class duplicated");
@@ -46,8 +46,8 @@ export default function DuplicateDialog({ item, onClose }) {
   if (deleted) return <RestoreDialog item={deleted} onRestored={onClose} onClose={() => setDeleted(null)} />;
   return (
     <FormDialog
-      title={`Duplicate ${item.subject_code} ${item.section_code}`}
-      description="Copies the subject, its grading scale, and its learning outcomes with their links to program outcomes. Students and scores are not copied."
+      title={`Duplicate ${item.course_code} ${item.section_code}`}
+      description="Copies the course, the grading scale, and its learning outcomes with their links to program outcomes. Students and scores are not copied."
       form={form}
       submitLabel="Duplicate class"
       sendingLabel="Duplicating…"

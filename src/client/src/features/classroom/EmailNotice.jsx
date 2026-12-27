@@ -11,7 +11,7 @@ export default function EmailNotice({ student, onDismissed }) {
     setIsSaving(true);
     try {
       // The address shows which change was seen, in case it changes again right now
-      await api.post("/api/student/email_notice/dismiss", { student_id: student.student_id, email: student.email });
+      await api.delete(`/api/students/${student.id}/email_notice`, { email: student.email });
       onDismissed();
     } catch (error) {
       toast.error(error.message);

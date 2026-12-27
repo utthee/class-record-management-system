@@ -3,8 +3,8 @@ import { test } from "node:test";
 
 import { countProblems, groupRows, rowName, withResults } from "./studentImport.js";
 
-const row = (id, result, more = {}) => ({ values: { student_id: id, first_name: "", last_name: "" }, result, ...more });
-const twin = { student_id: "9", first_name: "A", last_name: "B" };
+const row = (id, result, more = {}) => ({ values: { student_number: id, first_name: "", last_name: "" }, result, ...more });
+const twin = { student_number: "9", first_name: "A", last_name: "B" };
 
 test("a possible duplicate waits for a decision", () => {
   const rows = [
@@ -12,7 +12,7 @@ test("a possible duplicate waits for a decision", () => {
     row("4", { status: "error", errors: {} }), row("5", { status: "error", errors: {} }, { isSkipped: true }), row("6", { status: "existing", student: twin }),
   ];
   const groups = groupRows(rows);
-  assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([name, list]) => [name, list.map(({ values }) => values.student_id)])), {
+  assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([name, list]) => [name, list.map(({ values }) => values.student_number)])), {
     new: ["1", "3"], similar: ["2"], error: ["4"], skipped: ["5"], existing: ["6"],
   });
   assert.equal(countProblems(groups), 2);

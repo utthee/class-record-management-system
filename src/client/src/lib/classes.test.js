@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classFromParams, classUrl, currentTerm, groupClassesByTerm } from "./classes.js";
+import { classApi, classUrl, currentTerm, groupClassesByTerm, oldClassQuery, readId } from "./classes.js";
 
-const item = (academic_year, semester, subject_code, section_code = "CS3") => ({
-  academic_year, semester, subject_code, section_code,
+const item = (academic_year, semester, course_code, section_code = "CS3") => ({
+  academic_year, semester, course_code, section_code,
 });
 
 test("puts the newest term first and sorts classes by code", () => {
@@ -18,17 +18,27 @@ test("puts the newest term first and sorts classes by code", () => {
   assert.deepEqual(groups.map((g) => g.key), [
     "2026-2027 1st Semester", "2025-2026 Summer Term", "2025-2026 2nd Semester",
   ]);
-  assert.deepEqual(groups[0].classes.map((c) => `${c.subject_code} ${c.section_code}`), [
+  assert.deepEqual(groups[0].classes.map((c) => `${c.course_code} ${c.section_code}`), [
     "CS101 CS3", "CS101 CS4", "CS102 CS3",
   ]);
 });
 
-test("class addresses can be turned back into the same class", () => {
-  const original = item("2026-2027", "Summer Term", "CS 1%", "A/B #1");
-  const url = classUrl(original, "people");
-  assert.equal(url, "/classes/2026-2027/3/A%2FB%20%231/CS%201%25/people");
-  const [, , year, semester, section, subject] = url.split("/").map(decodeURIComponent);
-  assert.deepEqual(classFromParams({ year, semester, section, subject }), original);
+test("class addresses use the ID", () => {
+  assert.equal(classUrl({ id: 123, section_code: "A/B #1" }, "people"), "/classes/123/people");
+  assert.equal(classUrl({ id: 7 }), "/classes/7/grades");
+  assert.equal(classApi({ id: 7 }), "/api/classes/7");
+  assert.equal(classApi({ id: 7 }, "scores"), "/api/classes/7/scores");
+});
+
+test("only accepts an ID that can exist", () => {
+  assert.equal(readId("12"), 12);
+  for (const text of ["", undefined, "0", "-1", "1.5", "2026-2027", "12abc", "99999999999"]) assert.equal(readId(text), null, text);
+});
+
+test("old addresses become a question for Flask", () => {
+  assert.deepEqual(oldClassQuery({ year: "2026-2027", semester: "3", section: "A/B #1", subject: "CS 1%", "*": "people" }), {
+    academic_year: "2026-2027", semester: "3", section_code: "A/B #1", course_code: "CS 1%",
+  });
 });
 
 test("knows the current term on the first and last day of each one", () => {

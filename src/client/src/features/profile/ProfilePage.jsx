@@ -54,14 +54,14 @@ export default function ProfilePage() {
             <h3 className="font-semibold text-ink-soft">{key}</h3>
             <table className="mt-2 w-full text-left">
               <thead className="sr-only">
-                <tr><th scope="col">Subject</th><th scope="col">Section</th><th scope="col">Students</th></tr>
+                <tr><th scope="col">Course</th><th scope="col">Section</th><th scope="col">Students</th></tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {items.map((item) => (
                   <tr key={classUrl(item)}>
                     <th scope="row" className="py-3 pr-4 font-normal">
-                      <Link to={classUrl(item, "overview")} className="text-lg font-semibold underline-offset-4 hover:underline">{item.subject_name}</Link>
-                      <span className="block text-ink-soft">{item.subject_code}<span className="sm:hidden">, section {item.section_code}</span></span>
+                      <Link to={classUrl(item, "overview")} className="text-lg font-semibold underline-offset-4 hover:underline">{item.course_name}</Link>
+                      <span className="block text-ink-soft">{item.course_code}<span className="sm:hidden">, section {item.section_code}</span></span>
                     </th>
                     <td className="hidden w-40 py-3 pr-4 sm:table-cell">Section {item.section_code}</td>
                     <td className="tabular w-32 py-3 text-right text-ink-soft">{item.student_count} {item.student_count === 1 ? "student" : "students"}</td>

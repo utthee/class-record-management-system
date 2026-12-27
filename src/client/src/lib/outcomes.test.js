@@ -3,8 +3,8 @@ import { test } from "node:test";
 
 import { showPercent, studentResult, summarizeOutcomes, targetError } from "./outcomes.js";
 
-const student = (results, student_id = "1") => ({
-  student_id,
+const student = (results, student_number = "1") => ({
+  student_number,
   total_students: 4,
   clo_info: Object.entries(results).map(([code, average_normalized]) => ({ learning_outcome_code: Number(code), average_normalized })),
 });
@@ -29,7 +29,7 @@ test("without results there is not enough data, which is not 0%", () => {
 });
 
 test("scores above the highest score mark the outcome and the student", () => {
-  const high = [{ student_id: "7", title: "Quiz", score: 20, max_score: 10, learning_outcomes: [2] }];
+  const high = [{ student_number: "7", title: "Quiz", score: 20, max_score: 10, learning_outcomes: [2] }];
   const alice = student({ 1: 50, 2: 95 }, "7"); // under 100% on average, but still wrong
   assert.deepEqual(summary([alice], [outcome(1), outcome(2)], high).map(({ isAffected }) => isAffected), [false, true]);
   assert.deepEqual(studentResult(alice, outcome(2), high), { result: 95, isBelow: false, isAffected: true });

@@ -35,12 +35,12 @@ export default function SharedStudents({ version, onCorrect }) {
         : <EmptyState icon={UsersRound} title="No shared students" text="No student is in the classes of two teachers yet." />)}
       <ul className="mt-3 divide-y divide-line">
         {data?.students.map((student) => (
-          <li key={student.student_id} className="flex items-center gap-4 py-3">
+          <li key={student.id} className="flex items-center gap-4 py-3">
             <Avatar firstName={student.first_name} lastName={student.last_name} className="size-12 text-base" />
             <div className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
               <div className="min-w-0">
                 <p className="truncate text-lg font-semibold">{student.last_name}, {student.first_name}</p>
-                <p className="tabular text-ink-soft">{student.student_id}</p>
+                <p className="tabular text-ink-soft">{student.student_number}</p>
               </div>
               <div className="min-w-0 text-ink-soft">
                 <p className="truncate">{student.email}</p>

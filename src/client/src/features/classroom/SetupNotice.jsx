@@ -8,7 +8,7 @@ export default function SetupNotice({ item, name = "This class" }) {
     <Notice
       title="Needs setup."
       action={
-        <Link to={classUrl(item, "edit")} aria-label={`Add outcomes to ${item.subject_code} ${item.section_code}`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-sheet px-5 font-semibold text-ink hover:bg-hover">
+        <Link to={classUrl(item, "edit")} aria-label={`Add outcomes to ${item.course_code} ${item.section_code}`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-sheet px-5 font-semibold text-ink hover:bg-hover">
           Add outcomes
         </Link>
       }

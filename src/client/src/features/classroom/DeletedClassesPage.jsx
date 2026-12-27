@@ -7,7 +7,7 @@ import { useSession } from "../../app/sessionContext";
 import Button from "../../components/ui/Button";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { shortDate } from "../../lib/changeLog";
-import { classUrl, termLabel } from "../../lib/classes";
+import { termLabel } from "../../lib/classes";
 import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
 import { restoreClass } from "./restoreClass";
@@ -15,14 +15,14 @@ import { restoreClass } from "./restoreClass";
 export default function DeletedClassesPage() {
   const { classes } = useSession();
   const [restoring, setRestoring] = useState(null);
-  const { data, error, isLoading, reload } = useApi("deleted-classes", async () => (await api.get("/api/section/deleted")).classes);
+  const { data, error, isLoading, reload } = useApi("deleted-classes", async () => (await api.get("/api/classes/deleted")).classes);
 
   useEffect(() => {
     document.title = "Deleted classes | Class Record System";
   }, []);
 
   const restore = async (item) => {
-    setRestoring(classUrl(item));
+    setRestoring(item.id);
     try {
       await restoreClass(item, classes);
     } catch (e) {
@@ -46,16 +46,16 @@ export default function DeletedClassesPage() {
       {data?.length === 0 && <EmptyState icon={Trash2} title="No deleted classes" text="Classes you delete will be listed here." />}
       <ul className="mt-4 divide-y divide-line">
         {data?.map((item) => (
-          <li key={classUrl(item)} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-6">
+          <li key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-6">
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold break-words">{item.subject_name}</h2>
-              <p className="break-words">{item.subject_code}, section {item.section_code}, {termLabel(item)}</p>
+              <h2 className="text-lg font-semibold break-words">{item.course_name}</h2>
+              <p className="break-words">{item.course_code}, section {item.section_code}, {termLabel(item)}</p>
               <p className="text-ink-soft">
                 {count(item.student_count, "student")}, {count(item.assessment_count, "assessment")}, {count(item.score_count, "score")}. Deleted on {shortDate(item.deleted_at)}.
               </p>
             </div>
-            <Button icon={RotateCcw} disabled={restoring !== null} aria-label={`Restore ${item.subject_code} ${item.section_code}`} onClick={() => restore(item)} className="self-start sm:self-center">
-              {restoring === classUrl(item) ? "Restoring…" : "Restore"}
+            <Button icon={RotateCcw} disabled={restoring !== null} aria-label={`Restore ${item.course_code} ${item.section_code}`} onClick={() => restore(item)} className="self-start sm:self-center">
+              {restoring === item.id ? "Restoring…" : "Restore"}
             </Button>
           </li>
         ))}

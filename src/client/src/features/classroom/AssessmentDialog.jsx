@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import { SelectField, TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import { TYPES } from "../../lib/assessments";
+import { classApi } from "../../lib/classes";
 import { finalGrade } from "../../lib/labels";
 import { required, useForm } from "../../lib/useForm";
 
@@ -30,11 +31,11 @@ export default function AssessmentDialog({ section, item, assessments, learningO
     initial: {
       title: item?.title ?? "",
       type: item?.type ?? "",
-      date: item?.date_taken ?? today(),
+      date: item?.date_given ?? today(),
       maxScore: item ? String(item.max_score) : "",
       weight: item ? toPercent(item.weight) : "",
       description: item?.description ?? "",
-      outcome: item?.linked_outcomes?.[0] ?? null,
+      outcome: item?.learning_outcome_ids?.[0] ?? null,
     },
     validate: (values) => ({
       title:
@@ -52,17 +53,16 @@ export default function AssessmentDialog({ section, item, assessments, learningO
     }),
     send: async (values) => {
       const body = {
-        ...section,
         title: values.title.trim(),
         type: values.type,
-        date_held: values.date,
+        date_given: values.date,
         max_score: Number(values.maxScore),
         weight: toFraction(values.weight),
         description: values.description.trim(),
-        selectedOutcomes: values.outcome === null ? [] : [values.outcome],
+        learning_outcome_ids: values.outcome === null ? [] : [values.outcome],
       };
-      if (item) await api.put("/api/section/assessments/edit", { ...body, old_title: item.title });
-      else await api.post("/api/section/assessments/add", body);
+      if (item) await api.put(classApi(section, `assessments/${item.id}`), body);
+      else await api.post(classApi(section, "assessments"), body);
       toast.success(item ? "Assessment saved" : "Assessment added");
       onSaved();
     },
@@ -103,13 +103,13 @@ export default function AssessmentDialog({ section, item, assessments, learningO
         <legend className="mb-1.5 font-semibold">Learning outcome</legend>
         {learningOutcomes.length === 0 && <p className="text-ink-soft">This class has none yet. You can save this now and link it later.</p>}
         <div className="divide-y divide-line rounded-xl border border-line-strong empty:hidden">
-          {learningOutcomes.map(({ code, description }) => (
-            <label key={code} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-ground">
+          {learningOutcomes.map(({ id, code, description }) => (
+            <label key={id} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-ground">
               <input
                 type="radio"
                 name="outcome"
-                checked={values.outcome === code}
-                onChange={() => form.set("outcome", code)}
+                checked={values.outcome === id}
+                onChange={() => form.set("outcome", id)}
                 aria-invalid={errors.outcome ? true : undefined}
                 className="size-5 shrink-0 accent-maroon"
               />

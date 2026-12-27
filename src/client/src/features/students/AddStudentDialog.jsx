@@ -7,6 +7,7 @@ import Dialog from "../../components/ui/Dialog";
 import { FormError, TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import { isSchoolEmail, SCHOOL_DOMAIN } from "../../lib/schoolEmail";
+import { classApi } from "../../lib/classes";
 import { cleanStudent } from "../../lib/students";
 import { FieldError, required, useForm } from "../../lib/useForm";
 import NewStudentFields from "./NewStudentFields";
@@ -40,7 +41,7 @@ function FoundStep({ section, student, isEnrolled, onSaved, onBack, onClose }) {
     setIsSaving(true);
     setError("");
     try {
-      await api.post("/api/add/student", { student_id: student.student_id }, section);
+      await api.post(classApi(section, "students"), { student_number: student.student_number });
       toast.success(`${nameOf(student)} added`);
       onSaved();
     } catch (e) {
@@ -66,7 +67,7 @@ function FoundStep({ section, student, isEnrolled, onSaved, onBack, onClose }) {
         <Avatar firstName={student.first_name} lastName={student.last_name} className="size-12 text-base" />
         <div className="min-w-0">
           <p className="text-lg font-semibold break-words">{nameOf(student)}</p>
-          <p className="tabular text-ink-soft">{student.student_id}</p>
+          <p className="tabular text-ink-soft">{student.student_number}</p>
         </div>
       </div>
       <div className="mt-4 empty:hidden"><FormError message={error} /></div>
@@ -81,9 +82,9 @@ function SimilarStudents({ students, isDifferent, onChange, onUse }) {
       <p><strong className="font-semibold">Is this the same person?</strong> A student with the same name has nearly the same ID.</p>
       <ul className="mt-2 space-y-2">
         {students.map((student) => (
-          <li key={student.student_id} className="flex flex-wrap items-center justify-between gap-2">
-            <span><strong className="font-semibold">{nameOf(student)}</strong> <span className="tabular">{student.student_id}</span></span>
-            <Button onClick={() => onUse(student.student_id)} aria-label={`Use ${nameOf(student)}, ${student.student_id}`}>Use this student</Button>
+          <li key={student.student_number} className="flex flex-wrap items-center justify-between gap-2">
+            <span><strong className="font-semibold">{nameOf(student)}</strong> <span className="tabular">{student.student_number}</span></span>
+            <Button onClick={() => onUse(student.student_number)} aria-label={`Use ${nameOf(student)}, ${student.student_number}`}>Use this student</Button>
           </li>
         ))}
       </ul>
@@ -100,7 +101,7 @@ function NewStep({ section, studentId, lookUp, onSaved, onClose }) {
   const [similar, setSimilar] = useState([]);
   const [isDifferent, setIsDifferent] = useState(false);
   const form = useForm({
-    initial: { student_id: studentId, first_name: "", last_name: "", email: "", program_code: "", year_level: "" },
+    initial: { student_number: studentId, first_name: "", last_name: "", email: "", program_code: "", year_level: "" },
     validate: (values) => ({
       first_name: required(values.first_name, "Enter the first name"),
       last_name: required(values.last_name, "Enter the last name"),
@@ -112,7 +113,7 @@ function NewStep({ section, studentId, lookUp, onSaved, onClose }) {
       const student = cleanStudent(values);
       if (similar.length > 0 && !isDifferent) throw new Error("Choose the existing student, or confirm that this is a different person.");
       try {
-        await api.post("/api/student/create", { ...section, student, not_duplicates: isDifferent ? [studentId] : [] });
+        await api.post(classApi(section, "students/new"), { student, not_duplicates: isDifferent ? [studentId] : [] });
       } catch (error) {
         if (error.code === "possible_duplicate") {
           setIsDifferent(false);
@@ -147,11 +148,11 @@ function NewStep({ section, studentId, lookUp, onSaved, onClose }) {
 export default function AddStudentDialog({ section, onSaved, onClose }) {
   const [step, setStep] = useState({ name: "id" });
   const lookUp = async (studentId) => {
-    const { status, student } = await api.get("/api/student/lookup", { ...section, student_id: studentId });
+    const { status, student } = await api.get(classApi(section, "students/lookup"), { student_number: studentId });
     setStep(status === "new" ? { name: "new", studentId } : { name: "found", student, isEnrolled: status === "enrolled" });
   };
   const props = { section, lookUp, onSaved, onClose };
-  if (step.name === "found") return <FoundStep key={step.student.student_id} {...props} {...step} onBack={() => setStep({ name: "id" })} />;
+  if (step.name === "found") return <FoundStep key={step.student.student_number} {...props} {...step} onBack={() => setStep({ name: "id" })} />;
   if (step.name === "new") return <NewStep {...props} studentId={step.studentId} />;
   return <IdStep {...props} />;
 }

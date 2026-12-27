@@ -10,7 +10,7 @@ import { shortDate } from "../../lib/changeLog";
 export default function ReviewList({ data, onCorrect, onMerge, onReviewed }) {
   const approve = async (student) => {
     try {
-      await api.put("/api/admin/students/review", student);
+      await api.put(`/api/admin/students/${student.id}/review`, student);
       toast.success(`${student.first_name} ${student.last_name} reviewed`);
     } catch (error) {
       toast.error(error.message);
@@ -23,12 +23,12 @@ export default function ReviewList({ data, onCorrect, onMerge, onReviewed }) {
         {data.students.map((student) => {
           const name = `${student.first_name} ${student.last_name}`;
           return (
-            <li key={student.student_id} className="flex flex-col gap-3 py-4 sm:flex-row sm:gap-4 md:items-center">
+            <li key={student.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:gap-4 md:items-center">
               <Avatar firstName={student.first_name} lastName={student.last_name} className="hidden size-12 text-base sm:grid" />
               <div className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
                 <div className="min-w-0">
                   <p className="text-lg font-semibold break-words">{student.last_name}, {student.first_name}</p>
-                  <p className="tabular text-ink-soft">{student.student_id}</p>
+                  <p className="tabular text-ink-soft">{student.student_number}</p>
                 </div>
                 <div className="min-w-0 text-ink-soft">
                   <p className="break-all">{student.email}</p>
