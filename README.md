@@ -26,6 +26,7 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 * **Grading scale.** Each class shows which percentage gives which final grade. Teachers can change it for their own classes.
 * **Reports.** Print a report of grades, or email students their own grade. Both show the grading scale and
   the grade categories.
+* **Excel.** Export a class as an .xlsx file with every score, the final grades, and the outcome results.
 * **Learning outcomes.** See how many students reached each learning outcome (LO) of a class.
 * **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
 * **General education.** GE courses have their own outcomes, for the students of every program.
@@ -411,7 +412,7 @@ A feature has the same name in Flask and in the screens:
 | Classes, courses to choose from, school years | `classes/` | `classes/` |
 | Assessments and categories | `assessments/` | `assessments/` |
 | Students in classes | `students/` | `students/` |
-| Scores, grades, grading scales, emails and print | `grades/` | `grades/` |
+| Scores, grades, grading scales, emails, print and Excel | `grades/` | `grades/` |
 | Learning outcomes, program outcomes and targets | `outcomes/` | `outcomes/` |
 | Admin area | `admin/`, one file per topic | `admin/`, one folder per topic |
 | Home and profile | They use the routes of classes | `home/`, `profile/` |
@@ -434,6 +435,8 @@ Names of files:
   never stored, so they always follow the scores.
   Changing, moving and merging categories is in `src/assessments/categories.py`.
   Grading scales are in `src/grades/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
+* **Excel:** `src/grades/class_export.py` reads what is in the file, with the same functions as the pages. How it looks is in
+  `class_workbook.py`. It calculates nothing, and always writes names as text, so none of them can run as a formula.
 * **Program outcomes:** `src/outcomes/program_outcome_rules.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives
   each PO its code. Codes only change when an admin edits them, and deleted ones are not reused.
 * **Targets of learning outcomes:** `src/outcomes/targets.py`. An empty target uses the one of the class.
