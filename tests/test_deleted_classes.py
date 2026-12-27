@@ -173,6 +173,7 @@ def test_duplicating_offers_to_restore_too(teacher):
     copy = {"academic_year": "2026-2027", "semester": "1", "section_code": "CS9", "include_assessments": True}
     response = teacher.post(url(CS101, "duplicate"), json=copy)
     assert (response.status_code, response.json["code"]) == (409, "deleted_class")
+    assert (response.json["class"]["id"], response.json["class"]["section_code"]) == (3, "CS9")  # not the ID of its term, which is 1
 
 
 def test_scores_and_deleting_wait_for_each_other(app, teacher):

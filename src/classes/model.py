@@ -129,7 +129,7 @@ def _already_exists(user_id: int, course: dict, term: dict, section_code: str) -
     if own_deleted:
         return ApiError(
             f"{label} is in your deleted classes. Restore it, or change the section or the term.", 409, code="deleted_class",
-            data={"class": {"id": own_deleted[0], "course_code": course["code"], "section_code": section_code, **with_semester_name(term)}}
+            data={"class": {**with_semester_name(term), "id": own_deleted[0], "course_code": course["code"], "section_code": section_code}}
         )
     return ApiError(f"{label} already exists.", 409, code="class_exists")
 
