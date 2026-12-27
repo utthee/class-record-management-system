@@ -8,6 +8,7 @@ import { cn } from "../../lib/cn";
 const TABS = [
   { to: "/admin/teachers", label: "Teachers" },
   { to: "/admin/students", label: "Students" },
+  { to: "/admin/courses", label: "Courses" },
   { to: "/admin/programs", label: "Programs" },
   { to: "/admin/settings", label: "Settings" },
   { to: "/admin/log", label: "Change log" },
@@ -26,7 +27,7 @@ export default function AdminLayout() {
   return (
     <div style={{ "--cover": "var(--color-maroon)" }}>
       <h1 className="px-5 pt-8 pb-3 text-3xl font-bold tracking-tight sm:px-10 sm:pt-10 sm:text-4xl">Admin</h1>
-      <nav aria-label="Admin pages" className="sticky top-16 z-20 border-b border-line bg-sheet px-1 sm:px-4 lg:top-0">
+      <nav aria-label="Admin pages" className="sticky top-16 z-20 overflow-x-auto border-b border-line bg-sheet px-1 sm:px-4 lg:top-0">
         <ul className="flex">
           {TABS.map(({ to, label }) => (
             <li key={to} className="flex-1 sm:flex-none">
@@ -34,7 +35,7 @@ export default function AdminLayout() {
                 to={to}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex h-14 items-center justify-center rounded-t-xl px-1 text-center text-sm leading-tight font-semibold hover:bg-ground focus-visible:-outline-offset-3 sm:px-6 sm:text-lg",
+                    "relative flex h-14 items-center justify-center rounded-t-xl px-3 text-center text-sm leading-tight font-semibold whitespace-nowrap hover:bg-ground focus-visible:-outline-offset-3 sm:px-5 sm:text-lg",
                     isActive ? "text-maroon after:absolute after:inset-x-1 after:bottom-0 after:h-1 after:rounded-t-full after:bg-maroon sm:after:inset-x-5" : "text-ink-soft",
                   )
                 }
