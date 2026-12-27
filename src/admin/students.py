@@ -191,11 +191,18 @@ def _read_merge(data) -> tuple[str, str]:
 _CLASS_LIST = f"""
     SELECT {CLASS_FIELDS}, cl.deleted_at IS NOT NULL AS is_deleted, mine.id AS duplicate_enrollment, other.id AS correct_enrollment,
            (SELECT count(score) FROM scores WHERE enrollment_id = mine.id) AS duplicate_scores,
-           (SELECT count(score) FROM scores WHERE enrollment_id = other.id) AS correct_scores
+           (SELECT count(score) FROM scores WHERE enrollment_id = other.id) AS correct_scores,
+           (SELECT count(*) FROM attendance_marks WHERE enrollment_id = mine.id) AS duplicate_marks,
+           (SELECT count(*) FROM attendance_marks WHERE enrollment_id = other.id) AS correct_marks
     FROM {CLASSES} JOIN enrollments mine ON mine.class_id = cl.id AND mine.student_id = %s
     LEFT JOIN enrollments other ON other.class_id = cl.id AND other.student_id = %s
     ORDER BY t.academic_year, t.semester, c.code, cl.section_code
 """
+
+
+def _has_work(row: dict, who: str) -> bool:
+    """If this enrollment has a score or an attendance mark, so it can't just be removed."""
+    return row[f"{who}_scores"] + row[f"{who}_marks"] > 0
 
 
 def _describe_merge(cursor, duplicate, correct) -> tuple[dict, dict, list[dict]]:
@@ -211,7 +218,7 @@ def _describe_merge(cursor, duplicate, correct) -> tuple[dict, dict, list[dict]]
     shown = [
         {
             **{field: value for field, value in with_semester_name(row).items() if not field.endswith("_enrollment")}, "has_duplicate": True, "has_correct": row["correct_enrollment"] is not None,
-            "is_conflict": row["duplicate_scores"] > 0 and row["correct_scores"] > 0,
+            "is_conflict": _has_work(row, "duplicate") and _has_work(row, "correct"),
         }
         for row in classes
     ]
@@ -245,17 +252,17 @@ def merge_students(data) -> dict:
         plan, students, classes = _describe_merge(cursor, duplicate, correct)
         _check_token(data.get("token"), plan["token"])
         if plan["has_conflict"]:
-            raise ApiError("Both students have scores in the same class. The teacher has to decide which ones are right first.", 409)
+            raise ApiError("Both students have scores or attendance in the same class. The teacher has to decide which ones are right first.", 409)
 
         for row in classes:
             if row["correct_enrollment"] is not None:
-                # Only one of them has scores. The empty enrollment goes, together with its empty scores
-                empty = row["correct_enrollment"] if row["duplicate_scores"] else row["duplicate_enrollment"]
+                # Only one of them has scores or attendance. The empty enrollment goes, together with its empty scores
+                empty = row["correct_enrollment"] if _has_work(row, "duplicate") else row["duplicate_enrollment"]
                 cursor.execute("DELETE FROM scores WHERE enrollment_id = %s AND score IS NULL", (empty,))
                 cursor.execute("DELETE FROM enrollments WHERE id = %s", (empty,))
                 if empty == row["duplicate_enrollment"]:
                     continue
-            # The scores belong to the enrollment, so they move along
+            # Scores and attendance belong to the enrollment, so they move along
             cursor.execute("UPDATE enrollments SET student_id = %s WHERE id = %s", (students[correct]["id"], row["duplicate_enrollment"]))
 
         # The details of the duplicate stay in the log

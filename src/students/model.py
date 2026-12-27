@@ -62,13 +62,14 @@ def get_class_students(user_id: int, class_id: int) -> list[dict]:
 # ---- The students of a class
 
 def remove_from_class(class_id: int, enrollment_id: int):
-    """The student stays in the system. The teacher confirmed that the scores in this class go too."""
+    """The student stays in the system. The teacher confirmed that the scores and attendance in this class go too."""
     with db_cursor() as cursor:
         lock_class(cursor, class_id)
         cursor.execute("SELECT 1 FROM enrollments WHERE id = %s AND class_id = %s FOR UPDATE", (enrollment_id, class_id))
         if cursor.fetchone() is None:
             raise ApiError("This student is not in this class anymore.", 404)
         cursor.execute("DELETE FROM scores WHERE enrollment_id = %s", (enrollment_id,))
+        cursor.execute("DELETE FROM attendance_marks WHERE enrollment_id = %s", (enrollment_id,))
         cursor.execute("DELETE FROM enrollments WHERE id = %s", (enrollment_id,))
 
 

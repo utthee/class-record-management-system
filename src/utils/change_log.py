@@ -22,6 +22,7 @@ LOGGED_FIELDS = {
     "catalog_added", "catalog_changed", "catalog_approved",
     # classes
     "class_status", "grading_scale", "can_customize_scale", "categories", "category", "is_counted",
+    "late_value", "absence_limit", "attendance_weight",
     # school years
     "year_status",
 }

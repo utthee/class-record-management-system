@@ -5,6 +5,8 @@ change here needs the class for itself (lock_class), so two people can't pass 10
 The weights can't go over 100%. A class from before categories can be over it already. It keeps working,
 and a change may lower its total but never raise it.
 
+Attendance can be one of the categories. It is turned on and off in attendance/settings.py, and has no assessments.
+
 An assessment that is not counted, such as practice work, affects no grade and no outcome.
 """
 import hashlib
@@ -30,7 +32,9 @@ def show_percent(weight) -> str:
 
 def describe(categories) -> str:
     """In one line, for the change log."""
-    return ", ".join(f"{item['name']} {show_percent(item['weight'])} {COUNTING_NAMES[item['counting']]}" for item in categories)
+    return ", ".join(
+        f"{item['name']} {show_percent(item['weight'])} {'from attendance' if item['is_attendance'] else COUNTING_NAMES[item['counting']]}" for item in categories
+    )
 
 
 def read_shares(cursor, class_id: int) -> dict[str, float]:
@@ -68,7 +72,8 @@ def confirm_grades(cursor, class_id: int, before: dict, token, always: bool = Fa
         for row in students if before[row["id"]] != after[row["id"]]
     ]
     places = fetch_dicts(cursor, "SELECT id, category_id, is_counted FROM assessments WHERE class_id = %s ORDER BY id", (class_id,))
-    seen = [sorted(before.items()), sorted(after.items()), describe(read_categories(cursor, class_id)), [list(place.values()) for place in places]]
+    late = fetch_dicts(cursor, "SELECT late_percent FROM classes WHERE id = %s", (class_id,))[0]["late_percent"]
+    seen = [str(late), sorted(before.items()), sorted(after.items()), describe(read_categories(cursor, class_id)), [list(place.values()) for place in places]]
     right_token = hashlib.sha256(json.dumps(seen).encode()).hexdigest()
     if token == right_token or (token is None and not always and not changes):
         return
@@ -98,11 +103,15 @@ def _read_form(values, saved: dict[int, dict]) -> list[dict]:
         name = read_text(value.get("name"), "Category name", NAME_LENGTH)
         if any(name.lower() == other["name"].lower() for other in categories):
             raise ApiError(f"There are two categories named {name}.")
+        if old and old["is_attendance"]:
+            value = {**value, "counting": old["counting"]}  # there is nothing to choose
         if value.get("counting") not in COUNTING_NAMES:
             raise ApiError(f"Choose how the assessments in {name} count.")
-        categories.append({"id": old and old["id"], "name": name, "weight": read_weight(value.get("weight"), name, old and old["weight"]), "counting": value["counting"]})
+        categories.append({"id": old and old["id"], "name": name, "weight": read_weight(value.get("weight"), name, old and old["weight"]), "counting": value["counting"], "is_attendance": bool(old and old["is_attendance"])})
     if len({item["id"] for item in categories if item["id"]}) != sum(item["id"] is not None for item in categories):
         raise ApiError("One category is in the list twice.")
+    if all(item["is_attendance"] for item in categories):
+        raise ApiError("A class needs at least one category for assessments.")
     total, old_total = (sum(item["weight"] for item in items) for items in (categories, saved.values()))
     if total > max(1, old_total):
         limit = f"They can't go over {show_percent(old_total)}, and should be 100%." if old_total > 1 else "They can't go over 100%."
@@ -120,6 +129,8 @@ def save_categories(cursor, class_id: int, data: dict):
         raise ApiError("The categories were changed somewhere else. Refresh the page and try again.", 409, code="categories_changed")
     wanted, before = _read_form(data.get("categories"), saved), read_all_grades(cursor, class_id)
     for key in set(saved) - {category["id"] for category in wanted}:
+        if saved[key]["is_attendance"]:
+            raise ApiError("Attendance counts in the grade. Turn it off in the Attendance settings to remove this category.", 409, code="category_used")
         [found] = fetch_dicts(cursor, "SELECT count(*) AS number FROM assessments WHERE category_id = %s", (key,))
         if found["number"]:
             them = "1 assessment" if found["number"] == 1 else f"{found['number']} assessments"
@@ -135,7 +146,9 @@ def save_categories(cursor, class_id: int, data: dict):
                 "UPDATE grade_categories SET name = %s, weight = %s, counting = %s, display_order = %s WHERE id = %s",
                 (category["name"], category["weight"], category["counting"], order, category["id"])
             )
-    confirm_grades(cursor, class_id, before, data.get("token"))
+    # The weight of attendance always needs a look at the grades, also if nobody gets another one
+    is_attendance_changed = any(item["is_attendance"] and item["weight"] != saved[item["id"]]["weight"] for item in wanted)
+    confirm_grades(cursor, class_id, before, data.get("token"), always=is_attendance_changed)
     _log(cursor, "change_categories", class_id, saved.values())
 
 
@@ -146,6 +159,8 @@ def merge_categories(cursor, class_id: int, data: dict):
         raise ApiError("Choose the categories to merge.")
     if {into_id, *from_ids} - set(saved):
         raise ApiError("The categories were changed somewhere else. Refresh the page and try again.", 409, code="categories_changed")
+    if any(saved[key]["is_attendance"] for key in (into_id, *from_ids)):
+        raise ApiError("Attendance can't be merged with another category.", 409)
     name = read_text(data.get("name", saved[into_id]["name"]), "Category name", NAME_LENGTH)
     if any(name.lower() == category["name"].lower() for key, category in saved.items() if key not in (into_id, *from_ids)):
         raise ApiError(f"There is already a category named {name}.", 409, code="same_name")
@@ -176,7 +191,7 @@ def read_place(cursor, class_id: int, data: dict) -> dict:
     category_id, is_counted = data.get("category_id"), data.get("is_counted", True)
     if not isinstance(is_counted, bool):
         raise ApiError("Choose if this assessment counts.")
-    cursor.execute("SELECT 1 FROM grade_categories WHERE id = %s AND class_id = %s", (category_id if type(category_id) is int else 0, class_id))
+    cursor.execute("SELECT 1 FROM grade_categories WHERE id = %s AND class_id = %s AND NOT is_attendance", (category_id if type(category_id) is int else 0, class_id))
     if cursor.fetchone() is None:
         raise ApiError("Choose a category from the list.")
     return {"category_id": category_id, "is_counted": is_counted}

@@ -102,6 +102,11 @@ def grade_report(csv_path):
         for row in all_classes(cursor):
             name = _class_name(row)
             assessments, categories = read_counted(cursor, row["id"])
+            attendance = [category for category in categories.values() if category["is_attendance"]]
+            if attendance:
+                # The old rules had none, so the reasons are about the rest of the grade
+                notes.append(f"{name}: attendance counts too, and is only in the grade after.")
+                categories = {key: category for key, category in categories.items() if not category["is_attendance"]}
             for title, share in find_shares(assessments, categories).items():
                 assessments[title]["weight"] = share
             students = fetch_dicts(
@@ -142,7 +147,7 @@ def grade_report(csv_path):
             for line in lines:
                 click.echo(line)
 
-            weight = round(sum(category["weight"] for category in categories.values()) * 100, 2)
+            weight = round(sum(category["weight"] for category in (*categories.values(), *attendance)) * 100, 2)
             if assessments and weight != 100:
                 notes.append(f"{name}: weights add up to {float(weight):g}%.")
             if old_zeros:

@@ -42,7 +42,7 @@ def log():
 
 
 def test_shows_what_the_class_has(teacher):
-    assert teacher.get(url(CS101, "contents")).json == {"student_count": 2, "assessment_count": 1, "score_count": 1}
+    assert teacher.get(url(CS101, "contents")).json == {"student_count": 2, "assessment_count": 1, "score_count": 1, "session_count": 0}
 
 
 @pytest.mark.parametrize("typed", ["", None, "cs3", "CS", "CS101", 3])

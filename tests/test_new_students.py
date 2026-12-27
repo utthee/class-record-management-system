@@ -384,7 +384,7 @@ def test_stops_if_both_have_scores_in_the_same_class(admin, teacher, two_classes
     before = saved_scores(), rows("SELECT * FROM students ORDER BY 1"), rows("SELECT * FROM enrollments ORDER BY 1")
     assert merge_preview(admin).json["has_conflict"] is True
     response = merge(admin)
-    assert response.status_code == 409 and "scores in the same class" in response.json["message"]
+    assert response.status_code == 409 and "scores or attendance in the same class" in response.json["message"]
     assert (saved_scores(), rows("SELECT * FROM students ORDER BY 1"), rows("SELECT * FROM enrollments ORDER BY 1")) == before
     assert log() == []
 

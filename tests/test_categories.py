@@ -340,6 +340,7 @@ def test_the_database_keeps_categories_and_classes_together(teacher, scored):
 @pytest.fixture
 def old(newest):
     """Random classes in the tables of before 030, with odd names and weights, missing scores, and totals below and above 100%."""
+    run(newest, "rollbacks", "031_attendance.sql")
     run(newest, "rollbacks", "030_grade_categories.sql")
     newest.execute("DROP TABLE rollback_030_categories, rollback_030_assessments; SET search_path TO public")
     rng = random.Random(30)
@@ -385,6 +386,7 @@ def test_every_grade_of_an_old_class_stays_the_same(old):
     original, times = weights(old), query_dicts(old, changed)
 
     run(old, "migrations", "030_grade_categories.sql")
+    run(old, "migrations", "031_attendance.sql")  # the code of today reads it
     old.execute("SET search_path TO public")
     found = {}
     for item in query_dicts(old, "SELECT id FROM classes"):

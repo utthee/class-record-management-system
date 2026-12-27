@@ -183,7 +183,7 @@ def edit_class(user_id: int, class_id: int, data: dict, section_code: str, semes
 
 
 def duplicate_class(user_id: int, class_id: int, section_code: str, academic_year, semester: int, include_assessments: bool) -> tuple[int, str]:
-    """Returns the ID of the copy and a message. Students and scores are not copied."""
+    """Returns the ID of the copy and a message. Students, scores and attendance are not copied, but the attendance settings are."""
     course = term = None
     try:
         with db_cursor() as cursor:
@@ -195,8 +195,8 @@ def duplicate_class(user_id: int, class_id: int, section_code: str, academic_yea
             term = _read_term(cursor, academic_year, semester)
             # Without custom scales, the copy starts with the school default like every new class
             cursor.execute(
-                "INSERT INTO classes (course_id, term_id, section_code, teacher_id, custom_name, outcome_target, grading_scale, has_custom_scale) "
-                "SELECT cl.course_id, %s, %s, %s, cl.custom_name, cl.outcome_target, "
+                "INSERT INTO classes (course_id, term_id, section_code, teacher_id, custom_name, outcome_target, late_percent, absence_limit, grading_scale, has_custom_scale) "
+                "SELECT cl.course_id, %s, %s, %s, cl.custom_name, cl.outcome_target, cl.late_percent, cl.absence_limit, "
                 "CASE WHEN can_customize_scale THEN cl.grading_scale ELSE s.grading_scale END, can_customize_scale AND cl.has_custom_scale "
                 "FROM classes cl, school_settings s WHERE cl.id = %s RETURNING id",
                 (term["id"], section_code, user_id, class_id)
@@ -214,8 +214,8 @@ def duplicate_class(user_id: int, class_id: int, section_code: str, academic_yea
                 (new_id, class_id)
             )
             cursor.execute(
-                "INSERT INTO grade_categories (class_id, name, weight, counting, display_order) "
-                "SELECT %s, name, weight, counting, display_order FROM grade_categories WHERE class_id = %s ORDER BY display_order, id",
+                "INSERT INTO grade_categories (class_id, name, weight, counting, display_order, is_attendance) "
+                "SELECT %s, name, weight, counting, display_order, is_attendance FROM grade_categories WHERE class_id = %s ORDER BY display_order, id",
                 (new_id, class_id)
             )
             if include_assessments:

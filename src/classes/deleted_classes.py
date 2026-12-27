@@ -12,7 +12,8 @@ from .class_fields import CLASS_FIELDS, CLASSES, class_label, with_semester_name
 CONTENTS = (
     "(SELECT count(*) FROM enrollments e WHERE e.class_id = cl.id) AS student_count, "
     "(SELECT count(*) FROM assessments a WHERE a.class_id = cl.id) AS assessment_count, "
-    "(SELECT count(s.score) FROM assessments a JOIN scores s ON s.assessment_id = a.id WHERE a.class_id = cl.id) AS score_count"
+    "(SELECT count(s.score) FROM assessments a JOIN scores s ON s.assessment_id = a.id WHERE a.class_id = cl.id) AS score_count, "
+    "(SELECT count(*) FROM attendance_sessions s WHERE s.class_id = cl.id) AS session_count"
 )
 
 

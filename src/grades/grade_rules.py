@@ -8,6 +8,8 @@ The grade rules. This is the only place that computes a percentage or final grad
 - Until every score is there, the grade is incomplete: people see INC as the final grade, and what is
   computed here only as the grade so far. See describe_grade in class_grades.py.
 - Weights are added as they are, even when they do not total 100%.
+- Attendance is one more category, if the teacher turned it on. Its result comes from attendance_rules.py.
+  It is missing without any mark, and left out if a student was only excused.
 - An assessment that is not counted never gets here, see read_counted in class_grades.py.
 - The percentage is rounded half up to two decimals before finding the final grade.
 
@@ -17,6 +19,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from math import floor, fsum
 from typing import Mapping, NamedTuple, Sequence
+
+from ..attendance.attendance_rules import Attendance
 
 # The grades that a scale has a lowest percentage for, from best to worst. Everything lower is 5.00.
 # They are fixed. Only the percentages can change, see grading_scale.py
@@ -33,11 +37,11 @@ class Grade(NamedTuple):
     percentage: Decimal | None
     final_grade: Decimal | None  # only the grade so far if it is incomplete
     missing: tuple[str, ...]  # titles of the assessments without a score
-    waiting: tuple[str, ...]  # names of the categories without any assessment that counts
+    waiting: tuple[str, ...]  # names of the categories without any assessment that counts, or without a mark for attendance
 
     @property
     def is_incomplete(self) -> bool:
-        return bool(self.missing or self.waiting)
+        return bool(self.missing or self.waiting) or self.percentage is None
 
 
 def _exact(number) -> Fraction:
@@ -59,13 +63,16 @@ def _find_result(scores: Mapping, assessments: Mapping, counting: str) -> Fracti
     return sum(score for score, _ in scored) / sum(highest for _, highest in scored)
 
 
-def exact_percentage(scores: Mapping, assessments: Mapping, categories: Mapping) -> Fraction | None:
+def exact_percentage(scores: Mapping, assessments: Mapping, categories: Mapping, attendance: Attendance | None = None) -> Fraction | None:
     """The percentage before rounding, or None if nothing is scored yet."""
     earned = scored_weight = total_weight = Fraction(0)
     for key, category in categories.items():
         weight = _exact(category["weight"])
         total_weight += weight
-        result = _find_result(scores, _in_category(assessments, key), category["counting"])
+        if category.get("is_attendance"):
+            result = attendance and attendance.result
+        else:
+            result = _find_result(scores, _in_category(assessments, key), category["counting"])
         if result is not None:
             earned += result * 100 * weight
             scored_weight += weight
@@ -127,15 +134,20 @@ def find_shares(assessments: Mapping, categories: Mapping) -> dict[str, Fraction
     return shares
 
 
-def compute_grade(scores: Mapping, assessments: Mapping, scale: Sequence[Decimal], categories: Mapping) -> Grade:
+def compute_grade(
+    scores: Mapping, assessments: Mapping, scale: Sequence[Decimal], categories: Mapping, attendance: Attendance | None = None
+) -> Grade:
     """
     Compute the grade of one student. `scores` has a score or None per title, `assessments` has a max_score
     and category_id per title, `scale` is the one of the class, and `categories` has a name, weight and
-    counting per ID.
+    counting per ID. `attendance` is only needed if one of them is for attendance.
     """
     missing = tuple(title for title in assessments if scores.get(title) is None)
-    waiting = tuple(category["name"] for key, category in categories.items() if not _in_category(assessments, key))
-    exact = exact_percentage(scores, assessments, categories)
+    waiting = tuple(
+        category["name"] for key, category in categories.items()
+        if not (attendance and attendance.is_marked if category.get("is_attendance") else _in_category(assessments, key))
+    )
+    exact = exact_percentage(scores, assessments, categories, attendance)
     if exact is None:
         return Grade(None, None, missing, waiting)
     percentage = round_half_up(exact)

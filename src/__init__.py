@@ -22,6 +22,7 @@ def start_server() -> Flask:
     from .auth.controller import auth_bp
     from .grades.controller import grades_bp
     from .admin.controller import admin_bp
+    from .attendance.controller import attendance_bp
 
     server.register_blueprint(assessments_bp)
     server.register_blueprint(classes_bp)
@@ -30,6 +31,7 @@ def start_server() -> Flask:
     server.register_blueprint(auth_bp)
     server.register_blueprint(grades_bp)
     server.register_blueprint(admin_bp)
+    server.register_blueprint(attendance_bp)
 
     from .admin.commands import import_teachers, make_admin
     from .admin.accounts import warn_without_admin

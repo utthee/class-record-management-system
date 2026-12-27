@@ -11,9 +11,9 @@ from tests.conftest import ANA, CS101, CS102, assessment, class_form, enroll, on
 MINE = 3
 CLASS = "/api/classes/<int:class_id>"
 # The records in CS101 that the routes use, see two_teachers
-THEIRS = {"class_id": CS101, "learning_outcome_id": 2, "assessment_id": 1, "enrollment_id": 1, "outcome_id": 2, "category_id": 1, "extra_id": 101}
+THEIRS = {"class_id": CS101, "learning_outcome_id": 2, "assessment_id": 1, "enrollment_id": 1, "outcome_id": 2, "category_id": 1, "extra_id": 101, "session_id": 1}
 # The same in MINE
-OWN = {"class_id": MINE, "learning_outcome_id": 3, "assessment_id": 2, "enrollment_id": 2, "outcome_id": 2, "category_id": 2, "extra_id": 102}
+OWN = {"class_id": MINE, "learning_outcome_id": 3, "assessment_id": 2, "enrollment_id": 2, "outcome_id": 2, "category_id": 2, "extra_id": 102, "session_id": 2}
 ANA_DETAILS = {
     "student_number": "2099-0001", "first_name": "Ana", "last_name": "Aquino", "year_level": 3, "program_code": "BSCS", "email": "ana@example.com",
 }
@@ -60,6 +60,12 @@ CLASS_ROUTES = [
     ("PUT", f"{CLASS}/assessments/<int:assessment_id>", assessment("Renamed", category_id="{category_id}", learning_outcome_ids=["{learning_outcome_id}"])),
     ("DELETE", f"{CLASS}/assessments/<int:assessment_id>", None),
     ("PUT", f"{CLASS}/categories", CATEGORIES),
+    ("GET", f"{CLASS}/attendance", None),
+    ("PUT", f"{CLASS}/attendance/settings", {"late_percent": 75, "absence_limit": 3}),
+    ("POST", f"{CLASS}/attendance/sessions", {"held_on": "2026-10-20", "label": "Lab"}),
+    ("PUT", f"{CLASS}/attendance/sessions/<int:session_id>", {"held_on": "2026-10-21"}),
+    ("DELETE", f"{CLASS}/attendance/sessions/<int:session_id>", None),
+    ("PUT", f"{CLASS}/attendance/sessions/<int:session_id>/marks", {"marks": [{"enrollment_id": "{enrollment_id}", "status": "absent"}]}),
     ("POST", f"{CLASS}/categories/merge", {"into_id": "{extra_id}", "from_ids": ["{category_id}"]}),
 ]
 RESTORE = ("POST", f"{CLASS}/restore", None)  # only for a deleted class
@@ -73,7 +79,7 @@ OTHER_ROUTES = {
 TABLES = (
     "classes", "learning_outcomes", "assessments", "assessment_learning_outcomes", "students", "enrollments", "scores", "programs", "outcomes",
     "learning_outcome_links", "deleted_outcome_codes", "school_settings", "courses", "program_courses", "course_learning_outcomes",
-    "course_learning_outcome_links", "terms", "grade_categories", "departments", "colleges",
+    "course_learning_outcome_links", "terms", "grade_categories", "departments", "colleges", "attendance_sessions", "attendance_marks",
 )
 
 
@@ -94,6 +100,10 @@ def two_teachers(clean_database, teacher, other_teacher):
     added = other_teacher.post("/api/classes", json={**class_form(section_code="X1", learning_outcomes=["Mine", "Mine too"]), "new_course": {"code": "MINE", "name": "Mine"}})
     assert (added.status_code, added.json["id"]) == (201, MINE)
     enroll(MINE, 2)
+    execute_query("""
+        INSERT INTO attendance_sessions (class_id, held_on) VALUES (1, '2026-10-01'), (3, '2026-10-01');
+        INSERT INTO attendance_marks (session_id, enrollment_id, class_id, status) VALUES (1, 1, 1, 'present'), (2, 2, 3, 'present');
+    """)
     execute_query("INSERT INTO grade_categories (id, class_id, name, weight, display_order) OVERRIDING SYSTEM VALUE VALUES (101, 1, 'Extra', 0.1, 2), (102, 3, 'Extra', 0.1, 9)")
     assert other_teacher.post(url(MINE, "assessments"), json=assessment("My Exam", learning_outcome_ids=[4])).status_code == 200
 
@@ -153,7 +163,7 @@ def test_the_same_requests_work_for_the_owner(teacher, method, route, body):
     assert send(teacher, method, route, body).status_code in (200, 201)
 
 
-@pytest.mark.parametrize("theirs", ["category_id", "learning_outcome_id", "assessment_id", "enrollment_id"])
+@pytest.mark.parametrize("theirs", ["category_id", "learning_outcome_id", "assessment_id", "enrollment_id", "session_id"])
 @pytest.mark.parametrize("method,route,body", CLASS_ROUTES)
 def test_cannot_use_their_records_through_your_own_class(other_teacher, method, route, body, theirs):
     """Your own class in the address does not open the records of another class."""

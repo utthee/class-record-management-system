@@ -1,15 +1,17 @@
 """Applies the grade rules in grade_rules.py to the scores of one class in the database."""
 from typing import NamedTuple
 
+from ..attendance.attendance_rules import Attendance
 from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label
 from ..utils.errors import ApiError
-from .grade_rules import INCOMPLETE, Grade, compute_grade
+from .grade_rules import INCOMPLETE, Grade, compute_grade, round_half_up
 
 
 class StudentScores(NamedTuple):
     scores: dict[str, float | None]  # by the title of the assessment
     needs_review: list[str]  # titles of old zeros that may be missing scores
     grade: Grade
+    attendance: Attendance | None = None  # only if it counts in the grade
 
 
 def fetch_dicts(cursor, query, params=()) -> list[dict]:
@@ -50,7 +52,7 @@ def get_class_label(cursor, class_id: int) -> str:
 
 
 def read_categories(cursor, class_id: int) -> list[dict]:
-    return fetch_dicts(cursor, "SELECT id, name, weight, counting FROM grade_categories WHERE class_id = %s ORDER BY display_order, id", (class_id,))
+    return fetch_dicts(cursor, "SELECT id, name, weight, counting, is_attendance FROM grade_categories WHERE class_id = %s ORDER BY display_order, id", (class_id,))
 
 
 def read_counted(cursor, class_id: int) -> tuple[dict[str, dict], dict[int, dict]]:
@@ -59,6 +61,18 @@ def read_counted(cursor, class_id: int) -> tuple[dict[str, dict], dict[int, dict
         cursor, "SELECT title, max_score, category_id FROM assessments WHERE class_id = %s AND is_counted ORDER BY date_given, title", (class_id,)
     )
     return {row["title"]: row for row in assessments}, {row["id"]: row for row in read_categories(cursor, class_id)}
+
+
+def read_attendance(cursor, class_id: int) -> dict[int, Attendance]:
+    """How often every student has each status, by the ID of the student."""
+    return {
+        row.pop("student_id"): Attendance(**row) for row in fetch_dicts(
+            cursor,
+            "SELECT e.student_id, cl.late_percent, count(*) FILTER (WHERE status = 'present') AS present, count(*) FILTER (WHERE status = 'late') AS late, "
+            "count(*) FILTER (WHERE status = 'absent') AS absent, count(*) FILTER (WHERE status = 'excused') AS excused "
+            "FROM classes cl JOIN enrollments e ON e.class_id = cl.id LEFT JOIN attendance_marks m ON m.enrollment_id = e.id WHERE cl.id = %s GROUP BY 1, 2", (class_id,)
+        )
+    }
 
 
 def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict[int, StudentScores]:
@@ -72,6 +86,7 @@ def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict
         return {}
     scale = found[0]["grading_scale"]
     assessments, categories = read_counted(cursor, class_id)
+    attendance = read_attendance(cursor, class_id) if any(category["is_attendance"] for category in categories.values()) else {}
     students = {}
     for row in fetch_dicts(
         cursor,
@@ -87,7 +102,7 @@ def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict
             needs_review.append(row["title"])
 
     return {
-        student: StudentScores(scores, needs_review, compute_grade(scores, assessments, scale, categories))
+        student: StudentScores(scores, needs_review, compute_grade(scores, assessments, scale, categories, attendance.get(student)), attendance.get(student))
         for student, (scores, needs_review) in students.items()
     }
 
@@ -126,7 +141,15 @@ def describe_grade(grade: Grade) -> dict:
 
 def describe(result: StudentScores) -> dict:
     """The grade as it is sent to the browser."""
-    return {**describe_grade(result.grade), "missing": list(result.grade.missing), "needs_review": result.needs_review}
+    return {
+        **describe_grade(result.grade), "missing": list(result.grade.missing), "needs_review": result.needs_review,
+        "attendance": result.attendance and describe_attendance(result.attendance),
+    }
+
+
+def describe_attendance(attendance: Attendance) -> dict:
+    """The result in the attendance category. It is empty without a mark, and if the student was only excused."""
+    return {"percentage": None if attendance.result is None else str(round_half_up(attendance.result * 100)), "is_marked": attendance.is_marked}
 
 
 # ---- For the commands
