@@ -20,6 +20,7 @@ os.environ["CLIENT_ID"] = "test-client-id"
 os.environ["RESEND_API_KEY"] = "test"
 os.environ["RESEND_FROM_EMAIL"] = "test@example.com"
 os.environ["EMAIL_TEST_MODE"] = "true"
+os.environ["SHOW_SCHOOL_LOGO"] = "false"  # tests/test_school_logo.py turns it on
 
 import psycopg2
 from flask.testing import FlaskClient
