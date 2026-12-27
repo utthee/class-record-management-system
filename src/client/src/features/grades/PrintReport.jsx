@@ -1,10 +1,13 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import SchoolLogo from "../../components/ui/SchoolLogo";
+import { FULL_NAME } from "../../lib/app";
 import { countingName, percent } from "../../lib/assessments";
 import { count } from "../../lib/count";
 import { shortDate } from "../../lib/dates";
 import { rangesOf } from "../../lib/gradingScale";
 import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, INCOMPLETE, soFar } from "../../lib/labels";
+import { useSchoolLogo } from "../../lib/schoolLogo";
 import { NOT_MARKED, sessionName, STATUSES } from "../attendance/attendance";
 
 const ROWS_PER_PAGE = 20;
@@ -62,7 +65,10 @@ function AttendancePages({ classInfo, courseName, attendance: { sessions, studen
  * print window, then calls onDone. The rest of the app is hidden on paper.
  */
 export default function PrintReport({ classInfo, courseName, students, minimums, categories, attendance, teacher, onDone }) {
+  const logo = useSchoolLogo();
+  const isReady = logo !== undefined; // or the logo could be missing on paper
   useEffect(() => {
+    if (!isReady) return undefined;
     document.documentElement.dataset.printing = "";
     window.addEventListener("afterprint", onDone);
     // Give the browser a moment to lay out the report
@@ -72,7 +78,7 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
       window.removeEventListener("afterprint", onDone);
       delete document.documentElement.dataset.printing;
     };
-  }, [onDone]);
+  }, [onDone, isReady]);
 
   const hasIncomplete = students.some(({ is_incomplete }) => is_incomplete);
   const headings = ["No.", "ID No.", "Name", "Percentage", FINAL_GRADE, ...(hasIncomplete ? [GRADE_SO_FAR] : []), "Remarks"];
@@ -80,22 +86,30 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
   for (let start = 0; start < students.length; start += ROWS_PER_PAGE) pages.push({ start, rows: students.slice(start, start + ROWS_PER_PAGE) });
   const cell = "border border-black px-2 py-1.5 text-left";
 
+  const details = <><strong>{classInfo.course_code} {classInfo.section_code}, {courseName}</strong><br />SY {classInfo.academic_year}, {classInfo.semester}</>;
+  const university = "Mindanao State University - Iligan Institute of Technology";
+
   return createPortal(
     <div id="print-report" className="hidden bg-white text-[11pt] leading-snug text-black print:block">
       {pages.map(({ start, rows }, index) => (
         <section key={start} className="break-after-page last:break-after-auto">
-          {index === 0 && (
+          {index === 0 && !logo && (
             <header className="mb-5 text-center">
-              <p>Mindanao State University - Iligan Institute of Technology</p>
+              <p>{university}</p>
               <h1 className="mt-2 text-[16pt] font-bold">Report of Grades</h1>
             </header>
           )}
-          <div className="mb-3 flex justify-between gap-6">
-            <p>
-              <strong>{classInfo.course_code} {classInfo.section_code}, {courseName}</strong><br />
-              SY {classInfo.academic_year}, {classInfo.semester}
-            </p>
-            <p className="whitespace-nowrap">Page {index + 1} of {pages.length}</p>
+          {/* With the logo, the first page has everything beside it, which is not higher than without it */}
+          <div className={index === 0 && logo ? "mb-5 flex gap-5" : "mb-3 flex justify-between gap-6"}>
+            {index === 0 && logo && <SchoolLogo className="h-[0.95in] self-start" />}
+            {index === 0 && logo ? (
+              <header className="mr-auto min-w-0">
+                <p>{university}</p>
+                <h1 className="mb-1 text-[16pt] leading-tight font-bold">Report of Grades</h1>
+                <p>{details}</p>
+              </header>
+            ) : <p>{details}</p>}
+            <p className={`whitespace-nowrap ${index === 0 && logo ? "self-end" : ""}`}>Page {index + 1} of {pages.length}</p>
           </div>
           <table className="tabular w-full border-collapse">
             <thead>
@@ -149,7 +163,7 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
               </table>
               <div className="mt-14 flex items-end justify-between">
                 <p className="w-64 border-t border-black pt-1 text-center"><strong>{teacher}</strong><br />Faculty</p>
-                <p className="text-[9pt]">Printed {new Date().toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}</p>
+                <p className="text-[9pt]">Printed {new Date().toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}<br />{FULL_NAME}</p>
               </div>
             </div>
           )}
