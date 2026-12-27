@@ -1,11 +1,13 @@
 from flask import Flask
 from .utils.email_service import EmailService
 from .utils.errors import register_error_handlers
+from .utils.json_numbers import NumberJSONProvider
 
 email_service = EmailService()
 
 def start_server() -> Flask:
     server = Flask(__name__, static_folder="client/dist", static_url_path="/")
+    server.json = NumberJSONProvider(server)
     email_service.warn_without_key()
     register_error_handlers(server)
 
