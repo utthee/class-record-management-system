@@ -47,7 +47,6 @@ BEGIN
     AND academic_year = NEW.academic_year
     AND semester      = NEW.semester
     AND subject_code  = NEW.subject_code;
-
   RETURN NULL;
 END;
 $$;
@@ -62,36 +61,16 @@ CREATE FUNCTION public.student_enrolls() RETURNS trigger
     AS $$
 BEGIN
   INSERT INTO takes (student_id, title, section_code, academic_year, semester, subject_code)
-	SELECT NEW.student_id, title, section_code, academic_year, semester, subject_code
-	FROM assessment
-	WHERE
-	section_code = NEW.section_code AND
-	academic_year = NEW.academic_year AND
-	semester = NEW.semester AND
-	subject_code = NEW.subject_code;
-
+  SELECT NEW.student_id, title, section_code, academic_year, semester, subject_code
+  FROM assessment
+  WHERE section_code  = NEW.section_code
+    AND academic_year = NEW.academic_year
+    AND semester      = NEW.semester
+    AND subject_code  = NEW.subject_code;
   RETURN NULL;
 END;
 $$;
 
---
--- TOC entry 231 (class 1255 OID 57638)
--- Name: unenroll_student(); Type: FUNCTION; Schema: public; Owner: postgres
---
-
-CREATE FUNCTION public.unenroll_student() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-  DELETE FROM takes WHERE
-  student_id = OLD.student_id AND
-  section_code = OLD.section_code AND
-  subject_code = OLD.subject_code AND
-  academic_year = OLD.academic_year AND
-  semester = OLD.semester;
-  RETURN OLD;
-END;
-$$;
 
 SET default_tablespace = '';
 
@@ -112,24 +91,11 @@ CREATE TABLE public.assessment (
     date_taken date NOT NULL,
     description character varying(128) NOT NULL,
     type character varying(50) NOT NULL,
-    weight real NOT NULL,
-    CONSTRAINT assessment_values_check
-        CHECK (max_score > 0 AND weight > 0 AND weight <= 1)
+    weight numeric NOT NULL,  -- 0.25 is 25%
+    CONSTRAINT assessment_values_check CHECK (max_score > 0 AND weight > 0 AND weight <= 1),
+    CONSTRAINT assessment_names_check CHECK (btrim(title) <> '' AND btrim(type) <> '')
 );
 
---
--- TOC entry 222 (class 1259 OID 57485)
--- Name: assessment_group; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.assessment_group (
-    group_title character varying(20) NOT NULL,
-    section_code character varying(10) NOT NULL,
-    academic_year character varying(9) NOT NULL,
-    semester integer NOT NULL,
-    subject_code character varying(10) NOT NULL,
-    weight real NOT NULL
-);
 
 --
 -- TOC entry 225 (class 1259 OID 57517)
@@ -155,20 +121,9 @@ CREATE TABLE public.enrolls (
     section_code character varying(20) NOT NULL,
     subject_code character varying(10) NOT NULL,
     academic_year character varying(9) NOT NULL,
-    semester integer NOT NULL,
-    grade double precision
+    semester integer NOT NULL
 );
 
---
--- TOC entry 218 (class 1259 OID 49159)
--- Name: faculty; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.faculty (
-    faculty_id character varying(10) NOT NULL,
-    first_name character varying(50) NOT NULL,
-    last_name character varying(50) NOT NULL
-);
 
 --
 -- TOC entry 224 (class 1259 OID 57505)
@@ -183,7 +138,8 @@ CREATE TABLE public.learning_outcome (
     description text NOT NULL,
     subject_code character varying(10) NOT NULL,
     target smallint,
-    CONSTRAINT learning_outcome_target_check CHECK (target BETWEEN 1 AND 100)
+    CONSTRAINT learning_outcome_target_check CHECK (target BETWEEN 1 AND 100),
+    CONSTRAINT learning_outcome_text_check CHECK (code >= 1 AND btrim(description) <> '')
 );
 
 --
@@ -193,7 +149,12 @@ CREATE TABLE public.learning_outcome (
 
 CREATE TABLE public.offering_schedule (
     academic_year character varying(9) NOT NULL,
-    semester integer NOT NULL
+    semester integer NOT NULL,
+    -- Two years in a row, such as 2026-2027. 1 and 2 are the semesters, and 3 is the summer term
+    CONSTRAINT offering_schedule_term_check CHECK (
+        CASE WHEN academic_year ~ '^[0-9]{4}-[0-9]{4}$' THEN right(academic_year, 4)::integer = left(academic_year, 4)::integer + 1 ELSE false END
+        AND semester BETWEEN 1 AND 3
+    )
 );
 
 --
@@ -213,7 +174,8 @@ CREATE TABLE public.section (
     grading_scale numeric(5,2)[] DEFAULT '{98,92,86,80,74,68,62,56,50}' NOT NULL,
     has_custom_scale boolean DEFAULT false NOT NULL,  -- true if the teacher chose the scale
     CONSTRAINT section_grading_scale_check CHECK (public.is_grading_scale(grading_scale)),
-    CONSTRAINT section_outcome_target_check CHECK (outcome_target BETWEEN 1 AND 100)
+    CONSTRAINT section_outcome_target_check CHECK (outcome_target BETWEEN 1 AND 100),
+    CONSTRAINT section_names_check CHECK (btrim(section_code) <> '' AND btrim(subject_code) <> '' AND btrim(subject_name) <> '')
 );
 
 --
@@ -231,7 +193,10 @@ CREATE TABLE public.students (
     email_changed_at timestamp with time zone,
     needs_review boolean DEFAULT false NOT NULL,
     added_by integer,
-    added_at timestamp with time zone
+    added_at timestamp with time zone,
+    CONSTRAINT students_names_check CHECK (btrim(student_id) <> '' AND btrim(first_name) <> '' AND btrim(last_name) <> ''),
+    CONSTRAINT students_email_check CHECK (email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
+    CONSTRAINT students_year_level_check CHECK (year_level BETWEEN 1 AND 9)
 );
 
 --
@@ -243,10 +208,10 @@ CREATE TABLE public.takes (
     student_id character varying(10) NOT NULL,
     title character varying(100) NOT NULL,
     section_code character varying(20) NOT NULL,
-    academic_year character varying(20) NOT NULL,
+    academic_year character varying(9) NOT NULL,
     semester integer NOT NULL,
     subject_code character varying(10) NOT NULL,
-    score real,
+    score numeric,  -- empty means "not scored yet"
     needs_review boolean DEFAULT false NOT NULL,
     CONSTRAINT takes_score_check CHECK (score >= 0 AND score < 'Infinity'),
     CONSTRAINT takes_needs_review_check CHECK (NOT needs_review OR (score IS NOT NULL AND score = 0))
@@ -300,13 +265,6 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
 
---
--- TOC entry 4799 (class 2606 OID 57489)
--- Name: assessment_group assessment_group_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.assessment_group
-    ADD CONSTRAINT assessment_group_pkey PRIMARY KEY (group_title, section_code, academic_year, semester, subject_code);
 
 --
 -- TOC entry 4805 (class 2606 OID 57521)
@@ -332,13 +290,6 @@ ALTER TABLE ONLY public.assessment
 ALTER TABLE ONLY public.enrolls
     ADD CONSTRAINT enrolls_pkey PRIMARY KEY (student_id, section_code, subject_code, academic_year, semester);
 
---
--- TOC entry 4791 (class 2606 OID 49185)
--- Name: faculty faculty_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.faculty
-    ADD CONSTRAINT faculty_pkey PRIMARY KEY (faculty_id);
 
 --
 -- TOC entry 4803 (class 2606 OID 57511)
@@ -364,13 +315,6 @@ ALTER TABLE ONLY public.offering_schedule
 ALTER TABLE ONLY public.section
     ADD CONSTRAINT section_pkey PRIMARY KEY (section_code, subject_code, academic_year, semester);
 
---
--- TOC entry 4807 (class 2606 OID 57538)
--- Name: students students_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.students
-    ADD CONSTRAINT students_email_key UNIQUE (email);
 
 --
 -- TOC entry 4809 (class 2606 OID 57536)
@@ -388,13 +332,6 @@ ALTER TABLE ONLY public.students
 ALTER TABLE ONLY public.takes
     ADD CONSTRAINT takes_pkey PRIMARY KEY (student_id, title, section_code, academic_year, semester, subject_code);
 
---
--- TOC entry 4793 (class 2606 OID 49240)
--- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.users
-    ADD CONSTRAINT users_email_key UNIQUE (email);
 
 --
 -- TOC entry 4795 (class 2606 OID 49238)
@@ -418,12 +355,6 @@ CREATE TRIGGER after_add_assessment AFTER INSERT ON public.assessment FOR EACH R
 
 CREATE TRIGGER after_student_enrolls AFTER INSERT ON public.enrolls FOR EACH ROW EXECUTE FUNCTION public.student_enrolls();
 
---
--- TOC entry 4828 (class 2620 OID 57639)
--- Name: enrolls before_unenroll_student; Type: TRIGGER; Schema: public; Owner: postgres
---
-
-CREATE TRIGGER before_unenroll_student BEFORE DELETE ON public.enrolls FOR EACH ROW EXECUTE FUNCTION public.unenroll_student();
 
 --
 -- TOC entry 4819 (class 2606 OID 57522)
@@ -465,21 +396,6 @@ ALTER TABLE ONLY public.assessment_learning_outcome
 ALTER TABLE ONLY public.section
     ADD CONSTRAINT offering_sched_fkey FOREIGN KEY (academic_year, semester) REFERENCES public.offering_schedule(academic_year, semester);
 
---
--- TOC entry 4816 (class 2606 OID 57490)
--- Name: assessment_group section_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.assessment_group
-    ADD CONSTRAINT section_fkey FOREIGN KEY (section_code, academic_year, semester, subject_code) REFERENCES public.section(section_code, academic_year, semester, subject_code) ON UPDATE CASCADE ON DELETE CASCADE;
-
---
--- TOC entry 4822 (class 2606 OID 57591)
--- Name: enrolls section_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.enrolls
-    ADD CONSTRAINT section_fkey FOREIGN KEY (section_code, subject_code, academic_year, semester) REFERENCES public.section(section_code, subject_code, academic_year, semester) ON UPDATE CASCADE ON DELETE CASCADE;
 
 --
 -- TOC entry 4817 (class 2606 OID 57623)
@@ -507,11 +423,12 @@ ALTER TABLE ONLY public.enrolls
 
 --
 -- TOC entry 4824 (class 2606 OID 57601)
--- Name: takes takes_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: takes takes_enrolls_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
+-- A score belongs to an enrollment, and through it to a student
 ALTER TABLE ONLY public.takes
-    ADD CONSTRAINT takes_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id) ON UPDATE CASCADE ON DELETE CASCADE;
+    ADD CONSTRAINT takes_enrolls_fkey FOREIGN KEY (student_id, section_code, subject_code, academic_year, semester) REFERENCES public.enrolls(student_id, section_code, subject_code, academic_year, semester) ON UPDATE CASCADE ON DELETE CASCADE;
 
 --
 -- TOC entry 4825 (class 2606 OID 57606)
@@ -577,7 +494,8 @@ CREATE TABLE public.program (
     code character varying(10) NOT NULL,
     name character varying(128) NOT NULL,
     CONSTRAINT program_pkey PRIMARY KEY (code),
-    CONSTRAINT program_code_check CHECK (code = upper(btrim(code)) AND code <> '')
+    CONSTRAINT program_code_check CHECK (code = upper(btrim(code)) AND code <> ''),
+    CONSTRAINT program_name_check CHECK (btrim(name) <> '')
 );
 
 CREATE TABLE public.program_outcome (
@@ -637,7 +555,7 @@ CREATE TABLE public.removed_benchmark (
 ALTER TABLE ONLY public.students
     ADD CONSTRAINT students_added_by_fkey FOREIGN KEY (added_by) REFERENCES public.users(id);
 -- To find the same email or name quickly, also with many students
-CREATE INDEX students_lower_email_idx ON public.students (lower(email));
+CREATE UNIQUE INDEX students_lower_email_key ON public.students (lower(email));
 CREATE INDEX students_lower_name_idx ON public.students (lower(last_name), lower(first_name));
 CREATE INDEX students_program_idx ON public.students (program_code);
 CREATE INDEX students_needs_review_idx ON public.students (added_at) WHERE needs_review;
@@ -658,3 +576,17 @@ CREATE TABLE public.school_setting (
     CONSTRAINT school_setting_grading_scale_check CHECK (public.is_grading_scale(grading_scale))
 );
 INSERT INTO public.school_setting DEFAULT VALUES;
+
+
+-- The students, assessments and scores of one class, and the classes of one teacher
+CREATE INDEX enrolls_section_idx ON public.enrolls (section_code, subject_code, academic_year, semester);
+CREATE INDEX assessment_section_idx ON public.assessment (section_code, subject_code, academic_year, semester);
+CREATE INDEX takes_assessment_idx ON public.takes (section_code, subject_code, academic_year, semester, title);
+CREATE INDEX section_user_idx ON public.section (user_id);
+
+-- What migrations removed, so a rollback can bring it back. The app does not use it
+CREATE TABLE public.removed_data (
+    source character varying(50) NOT NULL,  -- the table it comes from
+    data jsonb NOT NULL,
+    removed_at timestamp with time zone DEFAULT now() NOT NULL
+);
