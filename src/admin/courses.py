@@ -25,22 +25,29 @@ COURSE_LIMIT = 100
 
 # c is the course and cl a class. A course code has three digits, such as CCC101
 _LOOKS_LIKE_A_COURSE = "~ '^[A-Za-z]{2,5}[ -]?[0-9]{3}'"
-_SWAPPED = (
-    f"(upper(btrim(cl.section_code)) = upper(c.code) "
-    f"OR (cl.course_id = c.id AND cl.section_code {_LOOKS_LIKE_A_COURSE} AND NOT c.code {_LOOKS_LIKE_A_COURSE}))"
-)
+_IS_SECTION = "upper(btrim(cl.section_code)) = upper(c.code)"
+_IN_SECTION = f"cl.course_id = c.id AND cl.section_code {_LOOKS_LIKE_A_COURSE} AND NOT c.code {_LOOKS_LIKE_A_COURSE}"
 
+# Every course and why it needs attention. The counts are made once for all courses, so many classes stay fast
 _COURSES = f"""
+    WITH used AS (
+        SELECT course_id, count(*) FILTER (WHERE deleted_at IS NULL) AS class_count, count(deleted_at) AS deleted_class_count,
+               count(custom_name) AS other_names
+        FROM classes GROUP BY course_id
+    ), swapped AS (
+        SELECT c.id FROM courses c JOIN classes cl ON {_IS_SECTION}
+        UNION
+        SELECT c.id FROM courses c JOIN classes cl ON {_IN_SECTION}
+    )
     SELECT c.id, c.code, c.name, c.is_ge, c.needs_review, c.department_id, d.name AS department,
-           (SELECT count(*) FROM classes WHERE course_id = c.id AND deleted_at IS NULL) AS class_count,
-           (SELECT count(*) FROM classes WHERE course_id = c.id AND deleted_at IS NOT NULL) AS deleted_class_count,
+           COALESCE(u.class_count, 0) AS class_count, COALESCE(u.deleted_class_count, 0) AS deleted_class_count,
            array_remove(ARRAY[
                CASE WHEN c.needs_review OR c.name IS NULL THEN 'review' END,
                CASE WHEN NOT c.is_ge AND NOT EXISTS (SELECT 1 FROM program_courses WHERE course_id = c.id) THEN 'setup' END,
-               CASE WHEN EXISTS (SELECT 1 FROM classes WHERE course_id = c.id AND custom_name IS NOT NULL) THEN 'names' END,
-               CASE WHEN EXISTS (SELECT 1 FROM classes cl WHERE {_SWAPPED}) THEN 'swapped' END
+               CASE WHEN u.other_names > 0 THEN 'names' END,
+               CASE WHEN c.id IN (SELECT id FROM swapped) THEN 'swapped' END
            ], NULL) AS attention
-    FROM courses c LEFT JOIN departments d ON d.id = c.department_id
+    FROM courses c LEFT JOIN used u ON u.course_id = c.id LEFT JOIN departments d ON d.id = c.department_id
 """
 
 
@@ -95,7 +102,7 @@ def get_course(course_id: int) -> dict:
             # c is the course that was asked for, and own is the course of the class
             f"SELECT cl.id, own.code AS course_code, COALESCE(cl.custom_name, own.name, own.code) AS course_name, cl.section_code, t.academic_year, "
             "t.semester, COALESCE(u.name, u.email) AS teacher FROM courses c JOIN classes cl ON "
-            f"{_SWAPPED} JOIN courses own ON own.id = cl.course_id JOIN terms t ON t.id = cl.term_id JOIN users u ON u.id = cl.teacher_id "
+            f"(({_IS_SECTION}) OR ({_IN_SECTION})) JOIN courses own ON own.id = cl.course_id JOIN terms t ON t.id = cl.term_id JOIN users u ON u.id = cl.teacher_id "
             "WHERE c.id = %s ORDER BY t.academic_year DESC, t.semester DESC, own.code",
             (course_id,)
         )
