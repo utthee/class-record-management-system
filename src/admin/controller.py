@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from . import admin_bp
-from . import courses, departments, model, programs, school_years, settings
+from . import courses, departments, merge_courses, model, programs, school_years, settings
 from . import students as student_list
 from ..utils.access import for_admins
 from ..utils.general import read_semester
@@ -222,6 +222,18 @@ def edit_course_link(course_id, link_id):
 def unlink_course(course_id, link_id):
     courses.remove_program_link(course_id, link_id)
     return jsonify({"success": True})
+
+
+@admin_bp.route("/api/admin/courses/merge/preview", methods=["POST"])
+@for_admins
+def preview_course_merge():
+    return jsonify(merge_courses.preview_merge(request.get_json()))
+
+
+@admin_bp.route("/api/admin/courses/merge", methods=["POST"])
+@for_admins
+def merge_two_courses():
+    return jsonify(merge_courses.merge_courses(request.get_json()))
 
 
 # ---- Colleges and departments

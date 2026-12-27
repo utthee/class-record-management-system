@@ -17,7 +17,7 @@ LOGGED_FIELDS = {
     "program_name", "outcomes",
     # colleges, departments and courses
     "college", "college_name", "department_name", "course_code", "course_name", "is_ge", "program", "course_type", "curriculum_year",
-    "learning_outcomes", "class_names", "outcome_code", "description", "is_active", "order",
+    "learning_outcomes", "class_names", "program_double", "outcome_code", "description", "is_active", "order",
     # classes
     "class_status", "grading_scale", "can_customize_scale",
     # school years
