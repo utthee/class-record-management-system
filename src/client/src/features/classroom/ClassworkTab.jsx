@@ -1,30 +1,34 @@
-import { EllipsisVertical, NotebookPen, Pencil, Plus, SearchX, Trash2 } from "lucide-react";
+import { EllipsisVertical, Merge, NotebookPen, Pencil, Plus, SearchX, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import Badge from "../../components/ui/Badge";
 import Button, { IconButton } from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import TypeIcon from "../../components/ui/TypeIcon";
-import { groupByType, longDate, percent } from "../../lib/assessments";
+import { countingName, examsIn, groupByCategory, longDate, percent, shareText } from "../../lib/assessments";
 import { classApi, classUrl } from "../../lib/classes";
+import { count } from "../../lib/programOutcomes";
 import { useApi } from "../../lib/useApi";
 import AssessmentDialog from "./AssessmentDialog";
+import MergeDialog from "./MergeDialog";
 import { useClass } from "./useClass";
 import WeightNotice from "./WeightNotice";
 
-function matches(item, search) {
-  const text = [item.title, item.type, item.description, longDate(item.date_given), percent(item.weight), item.max_score];
+function matches(item, category, search) {
+  const text = [item.title, item.type, item.description, longDate(item.date_given), category.name, shareText(item), item.max_score];
   return text.join(" ").toLowerCase().includes(search.trim().toLowerCase());
 }
 
-function Assessment({ item, codes, type, onEdit, onDelete }) {
+function Assessment({ item, codes, onEdit, onDelete }) {
   return (
     <li className="flex items-start gap-4 py-4 sm:items-center">
       <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-(--cover) text-white">
-        <TypeIcon type={type} />
+        <TypeIcon type={item.type} />
       </span>
       <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1fr)_7rem_7rem] sm:items-center sm:gap-4">
         <div className="min-w-0">
@@ -36,7 +40,9 @@ function Assessment({ item, codes, type, onEdit, onDelete }) {
           </p>
         </div>
         <p className="tabular mt-1 inline-block sm:mt-0 sm:text-right"><strong className="font-semibold">{item.max_score}</strong> points</p>
-        <p className="tabular ml-5 inline-block sm:ml-0 sm:text-right"><strong className="font-semibold">{percent(item.weight)}</strong> of grade</p>
+        <p className="tabular ml-5 inline-block sm:ml-0 sm:text-right">
+          {item.is_counted ? <><strong className="font-semibold">{shareText(item)}</strong> of grade</> : <Badge>Not counted</Badge>}
+        </p>
       </div>
       <Menu
         trigger={<IconButton icon={EllipsisVertical} label={`Options for ${item.title}`} />}
@@ -49,9 +55,50 @@ function Assessment({ item, codes, type, onEdit, onDelete }) {
   );
 }
 
+function Category({ group, size, isSearching, codesOf, onAdd, onMerge, onEditCategories, onEdit, onDelete }) {
+  const { category, items } = group;
+  const isWaiting = !items.some(({ is_counted }) => is_counted);
+  const exams = examsIn(items).length;
+  return (
+    <section className="mt-8">
+      <div className="flex items-end gap-2 border-b-2 border-(--cover) pb-2">
+        <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-6">
+          <h2 className="text-2xl leading-tight font-bold wrap-anywhere text-(--cover)">{category.name}</h2>
+          <p className="tabular shrink-0 text-ink-soft">
+            <strong className="font-semibold text-ink">{percent(category.weight)}</strong> of grade, {countingName(category.counting).toLowerCase()}
+          </p>
+        </div>
+        <Menu
+          trigger={<IconButton icon={EllipsisVertical} label={`Options for the category ${category.name}`} className="-my-1.5" />}
+          items={[
+            { label: "Add assessment here", icon: Plus, onSelect: () => onAdd(category) },
+            ...(size > 1 ? [{ label: "Merge other categories into this", icon: Merge, onSelect: () => onMerge(category) }] : []),
+            { label: "Edit categories", icon: Pencil, onSelect: onEditCategories },
+          ]}
+        />
+      </div>
+      {isWaiting && !isSearching && (
+        <p className="pt-3 text-ink-soft">
+          {items.length === 0 ? "No assessments yet." : "Nothing in here counts yet."} Until it has scored work, it is left out and grades are marked Incomplete.
+        </p>
+      )}
+      {exams > 1 && !isSearching && (
+        <p className="pt-3 text-ink-soft">
+          This category has {count(exams, "exam")}. If they need different weights, such as a midterm and a final, give each its own category.
+        </p>
+      )}
+      <ul className="divide-y divide-line">
+        {items.map((item) => <Assessment key={item.id} item={item} codes={codesOf(item)} onEdit={onEdit} onDelete={onDelete} />)}
+      </ul>
+    </section>
+  );
+}
+
 export default function ClassworkTab() {
+  const navigate = useNavigate();
   const { section } = useClass();
-  const [editing, setEditing] = useState(null); // an assessment, or "new"
+  const [editing, setEditing] = useState(null); // { item } for an assessment, or { categoryId } for a new one
+  const [merging, setMerging] = useState(null); // a category
   const [deleting, setDeleting] = useState(null);
   const [search, setSearch] = useState("");
   const { data, error, isLoading, reload } = useApi(classUrl(section, "classwork"), () =>
@@ -64,6 +111,7 @@ export default function ClassworkTab() {
   const finish = () => {
     setEditing(null);
     setDeleting(null);
+    setMerging(null);
     reload();
   };
   const dialogs = (
@@ -71,13 +119,16 @@ export default function ClassworkTab() {
       {editing && (
         <AssessmentDialog
           section={section}
-          item={editing === "new" ? null : editing}
+          item={editing.item ?? null}
+          categoryId={editing.categoryId}
           assessments={data.assessments}
+          categories={data.categories}
           learningOutcomes={data.learning_outcomes}
           onSaved={finish}
           onClose={() => setEditing(null)}
         />
       )}
+      {merging && <MergeDialog section={section} category={merging} categories={data.categories} onSaved={finish} onClose={() => setMerging(null)} />}
       {deleting && (
         <ConfirmDialog
           title={`Delete ${deleting.title}?`}
@@ -95,14 +146,20 @@ export default function ClassworkTab() {
     </>
   );
 
+  const editCategories = () => navigate(classUrl(section, "categories"));
   if (data.assessments.length === 0) {
     return (
       <>
         <EmptyState
           icon={NotebookPen}
           title="No classwork yet"
-          text="Add an exam, quiz, or activity. It becomes a column in Grades."
-          action={<Button variant="primary" icon={Plus} onClick={() => setEditing("new")}>Add assessment</Button>}
+          text={`This class is graded with ${data.categories.map(({ name, weight }) => `${name} ${percent(weight)}`).join(", ")}. You can change that anytime.`}
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button onClick={editCategories}>Edit categories</Button>
+              <Button variant="primary" icon={Plus} onClick={() => setEditing({})}>Add assessment</Button>
+            </div>
+          }
         />
         {dialogs}
       </>
@@ -110,23 +167,35 @@ export default function ClassworkTab() {
   }
 
   const codesOf = ({ learning_outcome_ids }) => data.learning_outcomes.filter(({ id }) => learning_outcome_ids?.includes(id)).map(({ code }) => code);
-  const groups = groupByType(data.assessments.filter((item) => matches(item, search)));
+  const isSearching = search.trim() !== "";
+  const groups = groupByCategory(data, { showsEmpty: true })
+    .map(({ category, items }) => ({ category, items: items.filter((item) => matches(item, category, search)) }))
+    .filter(({ items }) => !isSearching || items.length > 0);
   return (
     <div className="mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
         <SearchField label="Search classwork" value={search} onChange={setSearch} className="sm:w-80" />
-        <Button variant="primary" icon={Plus} onClick={() => setEditing("new")}>Add assessment</Button>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button onClick={editCategories}>Edit categories</Button>
+          <Button variant="primary" icon={Plus} onClick={() => setEditing({})}>Add assessment</Button>
+        </div>
       </div>
-      <div className="mt-5"><WeightNotice assessments={data.assessments} /></div>
+      <div className="mt-5 empty:hidden"><WeightNotice section={section} categories={data.categories} hasButton={false} /></div>
 
       {groups.length === 0 && <EmptyState icon={SearchX} title="No matches" text={`Nothing in this class matches “${search}”.`} />}
-      {groups.map(({ name, plural, items }) => (
-        <section key={name} className="mt-8">
-          <h2 className="border-b-2 border-(--cover) pb-2 text-2xl font-bold text-(--cover)">{plural}</h2>
-          <ul className="divide-y divide-line">
-            {items.map((item) => <Assessment key={item.id} item={item} codes={codesOf(item)} type={name} onEdit={setEditing} onDelete={setDeleting} />)}
-          </ul>
-        </section>
+      {groups.map((group) => (
+        <Category
+          key={group.category.id}
+          group={group}
+          size={data.categories.length}
+          isSearching={isSearching}
+          codesOf={codesOf}
+          onAdd={({ id }) => setEditing({ categoryId: id })}
+          onMerge={setMerging}
+          onEditCategories={editCategories}
+          onEdit={(item) => setEditing({ item })}
+          onDelete={setDeleting}
+        />
       ))}
       {dialogs}
     </div>

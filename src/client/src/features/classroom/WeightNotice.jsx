@@ -1,17 +1,21 @@
-import { TriangleAlert } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import Button from "../../components/ui/Button";
+import Notice from "../../components/ui/Notice";
 import { totalWeight } from "../../lib/assessments";
+import { classUrl } from "../../lib/classes";
 
-/** A reminder that never blocks the teacher. */
-export default function WeightNotice({ assessments }) {
-  const total = totalWeight(assessments);
-  if (assessments.length === 0 || total === 100) return null;
+/** A reminder that never blocks the teacher. The page can have its own Edit categories button. */
+export default function WeightNotice({ section, categories, hasButton = true }) {
+  const navigate = useNavigate();
+  const total = totalWeight(categories);
+  if (total === 100) return null;
   return (
-    <p className="flex items-start gap-3 rounded-2xl bg-warn-tint px-4 py-3 text-warn">
-      <TriangleAlert size={22} aria-hidden="true" className="mt-0.5 shrink-0" />
-      <span>
-        <strong className="font-semibold">Weights add up to {total}%, not 100%.</strong> You can keep working, but final
-        percentages will be too {total < 100 ? "low" : "high"} until this is fixed.
-      </span>
-    </p>
+    <Notice
+      title={`Weights add up to ${total}%, not 100%.`}
+      action={hasButton && <Button onClick={() => navigate(classUrl(section, "categories"))}>Edit categories</Button>}
+    >
+      You can keep working, but final percentages will be too {total < 100 ? "low" : "high"} until this is fixed.
+      {total > 100 && " You can lower the weights, but not raise the total."}
+    </Notice>
   );
 }
