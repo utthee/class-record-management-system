@@ -22,11 +22,11 @@ SIZES = pytest.mark.parametrize("size", [DESKTOP, WIDE, TABLET, PHONE], ids=["de
 CLASS_TABS = ("overview", "classwork", "people", "attendance", "grades", "outcomes")
 ADMIN_TABS = ("teachers", "students", "courses", "programs", "settings", "log")
 
-# The tabs with their width, and the left edge and the top of what is below them
+# The tabs with their width, and the edges and the top of what is below them
 PLACES = """() => {
     const nav = document.querySelector('nav[aria-label="Class pages"], nav[aria-label="Admin pages"]'), page = nav.nextElementSibling, style = getComputedStyle(page), box = page.getBoundingClientRect();
     const top = nav.getBoundingClientRect();
-    return { tabs: [top.x, top.y + scrollY, top.width], left: box.x + parseFloat(style.paddingLeft), top: box.y + scrollY + parseFloat(style.paddingTop) };
+    return { tabs: [top.x, top.y + scrollY, top.width], left: box.x + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight), top: box.y + scrollY + parseFloat(style.paddingTop) };
 }"""
 
 
@@ -100,6 +100,10 @@ def box(page, name, role="button"):
     return {key: round(value, 2) for key, value in found.items()}
 
 
+def assert_centered(found, edges):
+    assert found["x"] - edges["left"] == pytest.approx(edges["right"] - found["x"] - found["width"], abs=0.6)
+
+
 def places(page):
     page.wait_for_function("!document.querySelector('.animate-pulse')")
     return page.evaluate(PLACES)
@@ -117,13 +121,19 @@ def test_the_attendance_views_have_the_same_top_row_and_left_edge(full_class, op
 
         page.get_by_role("button", name="Mark all present").wait_for()
         take = look()
-        start = page.get_by_role("combobox", name="Class day", exact=True).bounding_box()["x"]
+        students = page.get_by_role("list", name="Students", exact=True).bounding_box()
+        status = page.get_by_role("list", name="Totals of this day").locator("xpath=..").get_by_text("Saved").bounding_box()
+        day = page.get_by_role("combobox", name="Class day", exact=True).bounding_box()
         page.get_by_role("button", name="Results", exact=True).click()
         page.get_by_role("table").wait_for()
         assert look() == take
-        # The table goes to the edge of the screen on a phone
-        assert page.get_by_role("region", name="Attendance of every student").bounding_box()["x"] == (0 if size == PHONE else start)
-        assert start == take[1]["left"]
+        # The table has all the room, and goes to the edge of the screen on a phone
+        table, edges = page.get_by_role("region", name="Attendance of every student").bounding_box(), take[1]
+        assert (table["x"], table["x"] + table["width"]) == ((0, edges["tabs"][2]) if size == PHONE else (edges["left"], edges["right"]))
+        # The list is in the middle, never wider than it reads well, with the save status at its right side
+        assert_centered(students, edges)
+        assert students["width"] == min(944, edges["right"] - edges["left"])
+        assert students["x"] <= day["x"] <= students["x"] + 50 and 0 <= students["x"] + students["width"] - status["x"] - status["width"] <= 20
         page.get_by_role("button", name="Take attendance", exact=True).click()
         page.get_by_role("button", name="Mark all present").wait_for()
         assert look() == take
@@ -165,6 +175,33 @@ def test_every_admin_tab_starts_in_the_same_place(open_page, size):
         page.wait_for_url(f"**/{tab}")
         found[tab] = places(page)
     assert found == dict.fromkeys(ADMIN_TABS, found["teachers"])
+
+
+# What has to be in the middle on each tab. A tab that has a row with buttons above it keeps that at the edges
+CENTERED = (
+    (TEACHER, f"/classes/{CS101}/overview", "h2", None), (TEACHER, f"/classes/{CS101}/people", "h2", None), (TEACHER, f"/classes/{CS101}/outcomes", "h2", None),
+    (TEACHER, f"/classes/{CS101}/classwork", "h2", ("Search classwork", "Add assessment")), (ADMIN, "/admin/students", "h2", (None, "Import student list")),
+    *((ADMIN, f"/admin/{tab}", "h2", None) for tab in ("teachers", "courses", "programs", "settings")), (ADMIN, "/admin/log", "p", None),
+)
+
+
+@SIZES
+def test_no_tab_leaves_the_empty_space_on_one_side(full_class, open_page, size):
+    pages = {user: open_page(user, size) for user in (TEACHER, ADMIN)}
+    for user, path, first, top_row in CENTERED:
+        page = pages[user]
+        page.goto(path)
+        page.locator("nav[aria-label='Class pages'], nav[aria-label='Admin pages']").wait_for()
+        edges = places(page)
+        content = page.locator("nav[aria-label='Class pages'] + div .max-w-6xl, nav[aria-label='Admin pages'] + div .max-w-6xl")
+        content.locator(first).first.wait_for()
+        found = content.bounding_box()
+        assert_centered(found, edges)
+        assert found["width"] == min(1152, edges["right"] - edges["left"]), path
+        if top_row:
+            search, button = top_row
+            assert box(page, button)["x"] + box(page, button)["width"] == pytest.approx(edges["right"], abs=0.1) or size == PHONE
+            assert not search or page.get_by_role("searchbox", name=search).locator("xpath=..").bounding_box()["x"] == edges["left"]
 
 
 @pytest.mark.parametrize("class_id", [CS101, CS102], ids=["with a scrollbar", "without a scrollbar"])
