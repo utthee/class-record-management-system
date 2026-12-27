@@ -17,6 +17,7 @@ and every link between them.
   of a class together.
 * **A score belongs to one enrollment and one assessment.** Both links also have the class in them, so the database refuses a
   score when the student and the assessment are from different classes. The outcomes of an assessment work the same way.
+* **Every assessment is in one category of its class.** The weight belongs to the category, not to the assessment.
 * **Percentages and final grades are never stored.** They are calculated from the scores every time.
 * **Times.** `created_at` and `updated_at` are empty for rows from before migrations 021 to 028, because nobody knows them.
 * **Names.** Tables are plural. A link to another table is its name and `_id`.
@@ -31,6 +32,8 @@ erDiagram
     classes ||--o{ enrollments : has
     students ||--o{ enrollments : "is in"
     classes ||--o{ assessments : has
+    classes ||--o{ grade_categories : "is graded with"
+    grade_categories ||--o{ assessments : contains
     enrollments ||--o{ scores : gets
     assessments ||--o{ scores : "is graded with"
     classes ||--o{ learning_outcomes : has
@@ -73,7 +76,16 @@ erDiagram
         int class_id FK "unique with title"
         text title
         int max_score
+        int category_id FK
+        bool is_counted "practice work is not"
+    }
+    grade_categories {
+        int id PK
+        int class_id FK "unique with name"
+        text name
         numeric weight
+        text counting "points or equal"
+        int display_order
     }
     scores {
         int enrollment_id PK,FK
@@ -236,7 +248,7 @@ app has to delete the scores first, in the same step, and only does so after the
 | --- | --- |
 | A class, enrollment or assessment that has scores | Refused. In the app, a class is only marked as deleted |
 | A student who is in a class, a course or term with classes, or a teacher with classes | Refused |
-| A learning outcome that an assessment uses | Refused |
+| A learning outcome that an assessment uses, or a category with assessments | Refused |
 | A program with students or outcomes, or an outcome that is linked | Refused |
 | A college with departments, or a department with courses or teachers | Refused |
 | An assessment, or a learning outcome of a class | Its links to outcomes are deleted with it |

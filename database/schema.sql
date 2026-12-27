@@ -336,6 +336,24 @@ CREATE TABLE public.enrollments (
 );
 CREATE INDEX enrollments_student_idx ON public.enrollments (student_id);
 
+-- How a class is graded. Every assessment is in one of its categories
+CREATE TABLE public.grade_categories (
+    id integer GENERATED ALWAYS AS IDENTITY,
+    class_id integer NOT NULL,
+    name character varying(100) NOT NULL,
+    weight numeric NOT NULL,  -- 0.25 is 25%. The app keeps the total of a class at 100%, or at what it was before categories
+    counting character varying(10) DEFAULT 'points' NOT NULL,  -- how its assessments count: by points, or equally
+    display_order integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT grade_categories_pkey PRIMARY KEY (id),
+    CONSTRAINT grade_categories_class_key UNIQUE (id, class_id),  -- for assessments, which check the class
+    CONSTRAINT grade_categories_values_check CHECK (btrim(name) <> '' AND weight > 0 AND counting IN ('points', 'equal')),
+    CONSTRAINT grade_categories_class_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE RESTRICT
+);
+CREATE UNIQUE INDEX grade_categories_name_key ON public.grade_categories (class_id, lower(name));
+CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.grade_categories FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
 CREATE TABLE public.assessments (
     id integer GENERATED ALWAYS AS IDENTITY,
     class_id integer NOT NULL,
@@ -344,16 +362,19 @@ CREATE TABLE public.assessments (
     type character varying(50) NOT NULL,
     date_given date NOT NULL,
     max_score integer NOT NULL,
-    weight numeric NOT NULL,  -- 0.25 is 25%
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    category_id integer NOT NULL,
+    is_counted boolean DEFAULT true NOT NULL,  -- if not, it affects no grade and no outcome
     CONSTRAINT assessments_pkey PRIMARY KEY (id),
     CONSTRAINT assessments_title_key UNIQUE (class_id, title),
     CONSTRAINT assessments_class_key UNIQUE (id, class_id),  -- for scores, which check the class
     CONSTRAINT assessments_names_check CHECK (btrim(title) <> '' AND btrim(type) <> ''),
-    CONSTRAINT assessments_values_check CHECK (max_score > 0 AND weight > 0 AND weight <= 1),
-    CONSTRAINT assessments_class_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE RESTRICT
+    CONSTRAINT assessments_values_check CHECK (max_score > 0),
+    CONSTRAINT assessments_class_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE RESTRICT,
+    CONSTRAINT assessments_category_fkey FOREIGN KEY (category_id, class_id) REFERENCES public.grade_categories(id, class_id) ON DELETE RESTRICT
 );
+CREATE INDEX assessments_category_idx ON public.assessments (category_id);
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.assessments FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 -- The learning outcomes that an assessment measures. Both must be from the same class
