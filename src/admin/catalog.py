@@ -18,8 +18,8 @@ from ..database import db_cursor
 from ..grades.class_grades import fetch_dicts
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
+from .accounts import lock_admins
 from .courses import TYPES
-from .model import lock_admins
 
 FILES = ("colleges", "departments", "programs", "courses", "program_courses", "outcomes")
 ROW_LIMIT = 5000  # per file

@@ -12,7 +12,7 @@ from ..students.model import STUDENT_COLUMNS, STUDENT_FIELDS, STUDENTS, find_pro
 from ..students.new_students import CHANGED, Existing, find_errors, get_program_list, public, read_row, read_rows
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
-from .model import lock_admins
+from .accounts import lock_admins
 
 LIST_ROWS = 20_000  # the most an admin can import at once
 IDS_PER_ENTRY = 500  # one log entry names this many new students

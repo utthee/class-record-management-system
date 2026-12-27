@@ -11,7 +11,7 @@ import { ErrorState, Skeleton } from "../../components/ui/States";
 import { COUNTING, totalWeight } from "../../lib/assessments";
 import { classApi, classUrl, readId } from "../../lib/classes";
 import { cn } from "../../lib/cn";
-import { count } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 import { useApi } from "../../lib/useApi";
 import { useForm } from "../../lib/useForm";
 import { categoryErrors, formTotal, highestTotal, moved, toBody, toFormCategory } from "./categoryForm";

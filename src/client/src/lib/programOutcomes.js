@@ -1,7 +1,7 @@
 /** How program outcomes (POs) are shown. Flask calculates every result. */
+import { count } from "./count.js";
 
 const list = (codes) => codes.map((code) => `LO${code}`).join(", ");
-export const count = (number, one, many = `${one}s`) => `${number} ${number === 1 ? one : many}`;
 
 /** Why a teacher sees no program outcomes, or only old ones. */
 export const NEEDS_SETUP = "An admin has to link this course to its programs first. Then their outcomes are shown here. Grades already work.";

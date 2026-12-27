@@ -5,7 +5,7 @@ import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { classApi, classUrl, readId } from "../../lib/classes";
-import { count } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 import { useApi } from "../../lib/useApi";
 import ImportPage from "./ImportPage";
 

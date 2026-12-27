@@ -50,6 +50,3 @@ export function shareText({ is_counted, share }) {
 
 /** The exams that count in a list of assessments. Two or more in one category may need different weights. */
 export const examsIn = (items) => items.filter(({ type, is_counted }) => type === "Exam" && is_counted);
-
-export const longDate = (isoDate) =>
-  new Date(`${isoDate}T00:00`).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" });

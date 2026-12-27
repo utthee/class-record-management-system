@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
-import { shortDate } from "../../lib/changeLog";
+import { shortDate } from "../../lib/dates";
 
 /** Says that an admin changed an email. "Got it" hides it for this teacher only. */
 export default function EmailNotice({ student, onDismissed }) {

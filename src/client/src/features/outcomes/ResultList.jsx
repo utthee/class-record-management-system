@@ -1,4 +1,4 @@
-import { count } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 import OutcomeResult from "./OutcomeResult";
 
 /** Results per PO. `note` explains an outcome further, for example where its result comes from. */

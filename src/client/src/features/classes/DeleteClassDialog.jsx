@@ -5,7 +5,7 @@ import { TextField } from "../../components/ui/Field";
 import FormDialog from "../../components/ui/FormDialog";
 import { Skeleton } from "../../components/ui/States";
 import { classApi, classUrl } from "../../lib/classes";
-import { count } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 import { useApi } from "../../lib/useApi";
 import { useForm } from "../../lib/useForm";
 import { restoreClass } from "./restoreClass";

@@ -16,7 +16,7 @@ from ..outcomes.program_outcome_rules import (
     CODE_LENGTH, GE, SMALLEST_GROUP, TARGET, ClassResults, describe, next_outcome_code, student_result, summarize, summarize_for_admins, visible_groups,
 )
 from ..utils.validation import read_text
-from .model import lock_admins
+from .accounts import lock_admins
 
 LAST_ACTIVE = "This is the last active outcome of {}. A program needs at least one, so add or activate another one first."
 SAME_CODE = "There is already an outcome with this code."

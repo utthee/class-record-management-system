@@ -7,7 +7,7 @@ import FormDialog from "../../components/ui/FormDialog";
 import { FormPage, FormSection } from "../../components/ui/FormPage";
 import { Skeleton } from "../../components/ui/States";
 import { readStudents } from "../../lib/csv";
-import { count } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 import { useForm } from "../../lib/useForm";
 import { FilePicker, TemplateButton } from "./FilePicker";
 import ImportGroup from "./ImportGroups";

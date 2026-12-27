@@ -9,7 +9,7 @@ import click
 from config import DATABASE
 from ..database import db_cursor
 from ..utils.maintainer import by_option, maintainer_command
-from .model import USERS, add_user, is_school_email, update_user
+from .accounts import USERS, add_user, is_school_email, update_user
 
 
 def _find_users(cursor, emails) -> dict[str, dict]:

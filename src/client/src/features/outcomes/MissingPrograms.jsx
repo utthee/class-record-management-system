@@ -1,4 +1,5 @@
-import { count, NEEDS_SETUP } from "../../lib/programOutcomes";
+import { NEEDS_SETUP } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 
 /** Students of this class who don't count, because of their program. */
 export default function MissingPrograms({ data }) {

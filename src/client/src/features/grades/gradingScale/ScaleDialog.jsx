@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import ConfirmDialog from "../../../components/ui/ConfirmDialog";
 import { finalGrade } from "../../../lib/labels";
-import { count } from "../../../lib/programOutcomes";
+import { count } from "../../../lib/count";
 
 /** Shows every grade that changes, before the scale is saved. `plan` is the preview of Flask. */
 export default function ScaleDialog({ plan, onConfirm, onClose }) {

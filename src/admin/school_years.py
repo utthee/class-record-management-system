@@ -5,7 +5,7 @@ from ..classes.school_years import current_year, get_school_years, is_school_yea
 from ..database import FetchMode, db_cursor, execute_query
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
-from .model import lock_admins
+from .accounts import lock_admins
 
 FIRST_YEAR = 2000
 YEARS_AHEAD = 5  # a typo such as 2207-2208 must not become the year that every new class starts with

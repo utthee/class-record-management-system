@@ -227,6 +227,6 @@ def test_a_change_is_not_saved_without_its_log_entry(admin, monkeypatch):
     def fail(*args):
         raise RuntimeError("no log")
 
-    monkeypatch.setattr("src.admin.model.add_to_log", fail)
+    monkeypatch.setattr("src.admin.accounts.add_to_log", fail)
     assert put(admin, TEACHER, "status", status="inactive")[0] == 500
     assert state(TEACHER) == ("teacher", "active")

@@ -6,7 +6,7 @@ use them from the browser.
 import click
 
 from config import SCHOOL_EMAIL_DOMAIN
-from ..admin.model import is_school_email
+from ..admin.accounts import is_school_email
 from ..database import db_cursor
 from ..utils.change_log import find_changes
 from ..utils.errors import ApiError

@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from src.admin.model import warn_without_admin
+from src.admin.accounts import warn_without_admin
 from src.database import FetchMode, execute_query
 from tests.conftest import one
 

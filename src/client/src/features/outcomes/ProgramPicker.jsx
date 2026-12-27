@@ -1,6 +1,7 @@
 import { useId } from "react";
 import Select from "../../components/ui/Select";
-import { count, groupKey } from "../../lib/programOutcomes";
+import { groupKey } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 
 /** Shows the name of the only program, or a list to choose from. General education (GE) is in it too. */
 export default function ProgramPicker({ programs, value, onChange }) {

@@ -32,7 +32,7 @@ def start_server() -> Flask:
     server.register_blueprint(admin_bp)
 
     from .admin.commands import import_teachers, make_admin
-    from .admin.model import warn_without_admin
+    from .admin.accounts import warn_without_admin
     from .grades.grade_report import check_scores, grade_report
     from .students.commands import correct_student
     for command in (import_teachers, make_admin, correct_student, grade_report, check_scores):

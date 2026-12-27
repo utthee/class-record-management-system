@@ -18,7 +18,7 @@ from ..outcomes.program_outcome_rules import GE
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
 from ..utils.validation import read_text
-from .model import lock_admins
+from .accounts import lock_admins
 
 TYPES = {"major": "Major", "service": "Service", "elective": "Elective", "ge": "GE"}
 COURSE_LIMIT = 100

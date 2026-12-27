@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from . import admin_bp
-from . import catalog, catalog_review, courses, departments, merge_courses, model, programs, school_years, settings
+from . import accounts, catalog, catalog_review, change_log, courses, departments, merge_courses, programs, school_years, settings, shared_students
 from . import students as student_list
 from ..classes.class_fields import read_semester
 from ..utils.access import for_admins
@@ -10,54 +10,54 @@ from ..utils.access import for_admins
 @admin_bp.route("/api/admin/users", methods=["GET"])
 @for_admins
 def users():
-    return jsonify({"users": model.get_users()})
+    return jsonify({"users": accounts.get_users()})
 
 
 @admin_bp.route("/api/admin/users", methods=["POST"])
 @for_admins
 def add_teacher():
     data = request.get_json()
-    user = model.add_teacher(data.get("email"), data.get("faculty_id"), data.get("department_id"))
+    user = accounts.add_teacher(data.get("email"), data.get("faculty_id"), data.get("department_id"))
     return jsonify({"user": user}), 201
 
 
 @admin_bp.route("/api/admin/users/<int:user_id>/status", methods=["PUT"])
 @for_admins
 def change_status(user_id):
-    return jsonify({"user": model.change_status(user_id, request.get_json().get("status"))})
+    return jsonify({"user": accounts.change_status(user_id, request.get_json().get("status"))})
 
 
 @admin_bp.route("/api/admin/users/<int:user_id>/role", methods=["PUT"])
 @for_admins
 def change_role(user_id):
-    return jsonify({"user": model.change_role(user_id, request.get_json().get("role"))})
+    return jsonify({"user": accounts.change_role(user_id, request.get_json().get("role"))})
 
 
 @admin_bp.route("/api/admin/users/<int:user_id>/details", methods=["PUT"])
 @for_admins
 def change_details(user_id):
     data = request.get_json()
-    return jsonify({"user": model.change_details(user_id, data.get("faculty_id"), data.get("department_id"))})
+    return jsonify({"user": accounts.change_details(user_id, data.get("faculty_id"), data.get("department_id"))})
 
 
 @admin_bp.route("/api/admin/students", methods=["GET"])
 @for_admins
-def shared_students():
-    return jsonify(model.get_shared_students(request.args.get("search", "")))
+def get_shared_students():
+    return jsonify(shared_students.get_shared_students(request.args.get("search", "")))
 
 
 @admin_bp.route("/api/admin/students/<int:student_id>", methods=["PUT"])
 @for_admins
 def correct_student(student_id):
     data = request.get_json()
-    model.correct_shared_student(student_id, data, data.get("confirm_email"))
+    shared_students.correct_shared_student(student_id, data, data.get("confirm_email"))
     return jsonify({"success": True})
 
 
 @admin_bp.route("/api/admin/log", methods=["GET"])
 @for_admins
-def change_log():
-    return jsonify(model.get_log(request.args.get("before", type=int)))
+def get_change_log():
+    return jsonify(change_log.get_log(request.args.get("before", type=int)))
 
 
 # ---- Programs, general education (GE) and their outcomes. Without a program_id, an outcome is one of GE

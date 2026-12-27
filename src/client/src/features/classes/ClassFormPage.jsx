@@ -16,7 +16,7 @@ import { courseBody, courseErrors } from "../../lib/courses";
 import { outcomeActions } from "../../lib/outcomeActions";
 import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
-import YearNotice from "../admin/YearNotice";
+import SchoolYearNotice from "../admin/settings/SchoolYearNotice";
 import CoursePicker from "./CoursePicker";
 import RestoreClassDialog from "./RestoreClassDialog";
 
@@ -122,7 +122,7 @@ function ClassForm({ original, courses, years, currentYear }) {
       </FormSection>
       <FormSection title="Term" text="When the class is offered.">
         {!original && !years.includes(currentYear) && (isAdmin(user)
-          ? <YearNotice year={currentYear} hasLink />
+          ? <SchoolYearNotice year={currentYear} hasLink />
           : <Notice title={`The school year ${currentYear} is not open yet.`}>Contact an administrator to add it.</Notice>)}
         <div className="grid gap-5 sm:grid-cols-2">
           <SelectField label="Academic year" options={years} {...field("year")} />

@@ -6,7 +6,7 @@ from ..grades.class_grades import fetch_dicts
 from ..utils.change_log import add_to_log, find_changes
 from ..utils.errors import ApiError
 from ..utils.validation import read_text
-from .model import lock_admins
+from .accounts import lock_admins
 
 
 def get_departments() -> dict:

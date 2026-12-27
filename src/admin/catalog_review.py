@@ -9,8 +9,8 @@ from ..database import db_cursor
 from ..grades.class_grades import fetch_dicts
 from ..utils.change_log import add_to_log
 from ..utils.errors import ApiError
+from .accounts import lock_admins
 from .catalog import FILES, count_items
-from .model import lock_admins
 
 OTHER = "Other courses and programs"
 

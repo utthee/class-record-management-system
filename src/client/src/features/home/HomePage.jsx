@@ -12,7 +12,7 @@ import Weave from "../../components/ui/Weave";
 import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { SCALE_LABELS } from "../../lib/gradingScale";
-import { AdminYearReminder } from "../admin/YearNotice";
+import { AdminYearReminder } from "../admin/settings/SchoolYearNotice";
 import SetupNotice from "../classes/SetupNotice";
 import { useClassMenu } from "../classes/useClassMenu";
 

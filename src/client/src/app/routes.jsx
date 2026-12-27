@@ -1,20 +1,20 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AdminLayout from "../features/admin/AdminLayout";
-import CatalogImportPage from "../features/admin/CatalogImportPage";
-import CatalogReviewPage from "../features/admin/CatalogReviewPage";
-import CourseOutcomesPage from "../features/admin/CourseOutcomesPage";
-import CoursePage from "../features/admin/CoursePage";
-import CoursesTab from "../features/admin/CoursesTab";
-import DefaultScalePage from "../features/admin/DefaultScalePage";
-import GeneralEducationPage from "../features/admin/GeneralEducationPage";
-import LogTab from "../features/admin/LogTab";
-import ProgramFormPage from "../features/admin/ProgramFormPage";
-import ProgramPage from "../features/admin/ProgramPage";
-import ProgramsTab from "../features/admin/ProgramsTab";
-import SettingsTab from "../features/admin/SettingsTab";
-import StudentImportPage from "../features/admin/StudentImportPage";
-import StudentsTab from "../features/admin/StudentsTab";
-import TeachersTab from "../features/admin/TeachersTab";
+import CatalogImportPage from "../features/admin/catalog/CatalogImportPage";
+import CatalogReviewPage from "../features/admin/catalog/CatalogReviewPage";
+import ChangeLogTab from "../features/admin/changeLog/ChangeLogTab";
+import CourseOutcomesPage from "../features/admin/courses/CourseOutcomesPage";
+import CoursePage from "../features/admin/courses/CoursePage";
+import CoursesTab from "../features/admin/courses/CoursesTab";
+import GeneralEducationPage from "../features/admin/programs/GeneralEducationPage";
+import ProgramFormPage from "../features/admin/programs/ProgramFormPage";
+import ProgramPage from "../features/admin/programs/ProgramPage";
+import ProgramsTab from "../features/admin/programs/ProgramsTab";
+import DefaultScalePage from "../features/admin/settings/DefaultScalePage";
+import SettingsTab from "../features/admin/settings/SettingsTab";
+import StudentImportPage from "../features/admin/students/StudentImportPage";
+import StudentsTab from "../features/admin/students/StudentsTab";
+import TeachersTab from "../features/admin/teachers/TeachersTab";
 import CategoriesPage from "../features/assessments/CategoriesPage";
 import ClassworkTab from "../features/assessments/ClassworkTab";
 import LoginPage from "../features/auth/LoginPage";
@@ -62,7 +62,7 @@ export const router = createBrowserRouter([
           { path: "courses", element: <CoursesTab /> },
           { path: "courses/:courseId", element: <CoursePage /> },
           { path: "settings", element: <SettingsTab /> },
-          { path: "log", element: <LogTab /> },
+          { path: "log", element: <ChangeLogTab /> },
         ],
       },
       { path: "classes/deleted", element: <DeletedClassesPage /> },

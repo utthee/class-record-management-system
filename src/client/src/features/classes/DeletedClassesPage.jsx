@@ -6,9 +6,9 @@ import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import Button from "../../components/ui/Button";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import { shortDate } from "../../lib/changeLog";
+import { shortDate } from "../../lib/dates";
 import { termLabel } from "../../lib/classes";
-import { count } from "../../lib/programOutcomes";
+import { count } from "../../lib/count";
 import { useApi } from "../../lib/useApi";
 import { restoreClass } from "./restoreClass";
 
