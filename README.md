@@ -23,10 +23,12 @@ It is built with Flask, React and PostgreSQL. It started as a group project for 
 * **Grade categories.** Each class has categories with a weight, such as Quizzes 25%. Teachers can add, rename, reorder,
   merge and remove them, and move assessments between them. They see the old and new grades before a change is saved.
 * **Grades.** Type scores in a grid like a spreadsheet, with paste, fill and undo. Every score is saved right away.
+* **Attendance.** Mark each student Present, Late, Absent or Excused, with a warning near an absence limit. A teacher can
+  count it in the grade.
 * **Grading scale.** Each class shows which percentage gives which final grade. Teachers can change it for their own classes.
 * **Reports.** Print a report of grades, or email students their own grade. Both show the grading scale and
   the grade categories.
-* **Excel.** Export a class as an .xlsx file with every score, the final grades, and the outcome results.
+* **Excel.** Export a class as an .xlsx file with every score, the final grades, attendance, and the outcome results.
 * **Learning outcomes.** See how many students reached each learning outcome (LO) of a class.
 * **Program outcomes.** Link LOs to program outcomes (POs), and see the results per class and per program.
 * **General education.** GE courses have their own outcomes, for the students of every program.
@@ -102,6 +104,17 @@ first:
 * The grades from 1.00 to 5.00 are fixed. Each lowest percentage must be below the one of the better grade, so there is no
   gap or overlap.
 * If an admin turns custom scales off, teachers can't change a scale anymore. Existing scales and grades stay.
+
+**Attendance.** A class day has a date and, if there are several on one day, a label.
+
+* The attendance rate is the average of the marked days: Present is 100%, Absent 0%, and Late 50% at first. A teacher can
+  change the Late value for each class. Excused is left out.
+* **Not marked is not absent.** It is shown, and never counts. "Mark all present" skips students who joined after that day.
+* The absence limit only shows a warning. It counts Absent, and never changes a grade.
+* Attendance counts in no grade until the teacher turns it on. Then it is one more category with its own weight. The app
+  shows the old and new grades before it is turned on or off, and before its weight or the Late value changes.
+* When it counts, a student without any marked day has INC. If all marked days are Excused, the category is left out.
+* Attendance never changes a learning outcome or program outcome.
 
 ## Outcome rules
 
@@ -374,7 +387,7 @@ psql -h localhost -U postgres -d mcs -f database/checks/status.sql
 Run the files in `database/migrations` that are missing, one by one and in order, for example:
 
 ```bash
-psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/030_grade_categories.sql
+psql -h localhost -U postgres -d mcs -v ON_ERROR_STOP=1 -f database/migrations/031_attendance.sql
 ```
 
 Files 017 to 019 make the database refuse impossible data. If yours already has some, that file stops and changes nothing.
@@ -414,6 +427,7 @@ A feature has the same name in Flask and in the screens:
 | Classes, courses to choose from, school years | `classes/` | `classes/` |
 | Assessments and categories | `assessments/` | `assessments/` |
 | Students in classes | `students/` | `students/` |
+| Attendance | `attendance/` | `attendance/` |
 | Scores, grades, grading scales, emails, print and Excel | `grades/` | `grades/` |
 | Learning outcomes, program outcomes and targets | `outcomes/` | `outcomes/` |
 | Admin area | `admin/`, one file per topic | `admin/`, one folder per topic |
@@ -437,6 +451,8 @@ Names of files:
   never stored, so they always follow the scores.
   Changing, moving and merging categories is in `src/assessments/categories.py`.
   Grading scales are in `src/grades/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
+* **Attendance:** `src/attendance/attendance_rules.py`, tested in `tests/test_attendance.py`. Turning it on in the grade is in
+  `settings.py`. In the grade, it is the category with `is_attendance`.
 * **Excel:** `src/grades/class_export.py` reads what is in the file, with the same functions as the pages. How it looks is in
   `class_workbook.py`. It calculates nothing, and always writes names as text, so none of them can run as a formula.
 * **Program outcomes:** `src/outcomes/program_outcome_rules.py`, tested in `tests/test_program_outcome_rules.py`. Flask gives
