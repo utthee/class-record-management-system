@@ -8,9 +8,9 @@ const toFraction = (text) => Math.round(Number(text) * 100) / 10000;
 
 let lastKey = 0;
 /** `key` stays the same while the list is reordered. `saved` is the weight in Flask, which can have more decimals. */
-export function toFormCategory({ id = null, name = "", weight = null, counting = "points" } = {}) {
+export function toFormCategory({ id = null, name = "", weight = null, counting = "points", is_attendance = false } = {}) {
   lastKey += 1;
-  return { key: `c${lastKey}`, id, name, saved: weight, weight: weight === null ? "" : toPercentText(weight), counting };
+  return { key: `c${lastKey}`, id, name, saved: weight, weight: weight === null ? "" : toPercentText(weight), counting, isAttendance: is_attendance };
 }
 
 /** A weight that was not touched is sent as it was. */

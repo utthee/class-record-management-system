@@ -1,6 +1,7 @@
 import { groupByCategory, percent, shareText } from "../../lib/assessments.js";
 import { rangesOf, scaleInWords } from "../../lib/gradingScale.js";
 import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, soFar } from "../../lib/labels.js";
+import { rateText } from "../attendance/attendance.js";
 
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -14,7 +15,7 @@ function performance(percentage) {
 }
 
 /**
- * The email for one student. `student` has names, email, percentage, final_grade, grade_so_far, is_incomplete
+ * The email for one student. `student` has names, email, percentage, final_grade, grade_so_far, is_incomplete, attendance
  * and a score per assessment title. The percentage, grade_so_far and scores can be null. Email apps need inline styles and tables.
  */
 export function gradeEmail({ student, assessments, categories, minimums, classInfo, courseName, teacher }) {
@@ -44,7 +45,7 @@ export function gradeEmail({ student, assessments, categories, minimums, classIn
   const scores = groupByCategory({ categories, assessments }, { showsEmpty: true }).map(({ category, items }) => `
           <tr>
             <th colspan="2" align="left" style="padding:18px 0 4px;font-size:16px;color:#a51d22;">${e(category.name)}, ${percent(category.weight)} of grade</th>
-          </tr>${items.length > 0 ? items.map(scoreRow).join("") : row("Nothing here yet", "")}`);
+          </tr>${category.is_attendance ? row("Attendance rate", rateText(student.attendance)) : items.length > 0 ? items.map(scoreRow).join("") : row("Nothing here yet", "")}`);
 
   const html = `<!DOCTYPE html>
 <html lang="en">

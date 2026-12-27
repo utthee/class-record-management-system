@@ -30,7 +30,10 @@ export const COUNTING = [
   { value: "points", label: "By points", text: "All points earned, divided by all points possible. Longer work counts more." },
   { value: "equal", label: "Equally", text: "The average of the percentages. Every assessment counts the same." },
 ];
-export const countingName = (counting) => COUNTING.find(({ value }) => value === counting).label;
+export const countingName = ({ counting, is_attendance }) => (is_attendance ? "From attendance" : COUNTING.find(({ value }) => value === counting).label);
+
+/** The categories that an assessment can be in. The one of attendance has none. */
+export const forAssessments = (categories) => categories.filter(({ is_attendance }) => !is_attendance);
 
 const byDate = (a, b) => a.date_given.localeCompare(b.date_given) || a.title.localeCompare(b.title);
 

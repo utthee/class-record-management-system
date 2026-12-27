@@ -5,17 +5,23 @@ import { IconButton } from "../../components/ui/Button";
 import { percent, shareText } from "../../lib/assessments";
 import { cn } from "../../lib/cn";
 import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, soFar } from "../../lib/labels";
+import { rateText } from "../attendance/attendance";
 import ScoreCell from "./ScoreCell";
 import { rangeOf } from "./useGridSelection";
 
-function Totals({ book, studentId }) {
-  const { percentage, final_grade: grade, grade_so_far, isIncomplete, isPending } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
+function Totals({ book, studentId, hasAttendance }) {
+  const { percentage, final_grade: grade, grade_so_far, isIncomplete, isPending, attendance } = useSyncExternalStore(book.subscribe, () => book.getRow(studentId));
   const label = percentage === null ? "No percentage yet" : `Percentage ${isIncomplete ? soFar(percentage) : percentage}`;
   const gradeLabel = grade === null ? `No ${finalGrade} yet` : `${FINAL_GRADE} ${grade}${grade_so_far ? `, ${GRADE_SO_FAR.toLowerCase()} ${grade_so_far}` : ""}`;
   const note = "block text-xs font-semibold whitespace-nowrap text-warn";
   const style = "tabular border-b border-line bg-ground px-3 text-right text-lg lg:sticky";
   return (
     <>
+      {hasAttendance && (
+        <td role="gridcell" aria-label={`Attendance ${rateText(attendance)}`} className="tabular border-r border-b border-line border-r-line-strong/50 bg-ground px-2.5 text-right">
+          {attendance.is_marked ? rateText(attendance) : "–"}
+        </td>
+      )}
       <td role="gridcell" aria-label={`${label}${isPending ? ", not final" : ""}`} className={cn(style, "font-bold lg:right-25 lg:border-l", isPending && "text-ink-soft")}>
         <span className="block leading-tight">{percentage === null ? "–" : `${percentage}%`}</span>
         {isIncomplete && percentage !== null && <span className={note}>so far</span>}
@@ -29,7 +35,7 @@ function Totals({ book, studentId }) {
 }
 
 /** Only gets new props when something in this row changes, so other rows are left alone. */
-const StudentRow = memo(function StudentRow({ book, student, row, columns, activeCol, mode, draft, left, right, handleCol, showsAbove, onDraft, onEmail }) {
+const StudentRow = memo(function StudentRow({ book, student, row, columns, activeCol, mode, draft, left, right, handleCol, showsAbove, hasAttendance, onDraft, onEmail }) {
   return (
     <tr>
       <th scope="row" className="sticky left-0 z-[2] border-r border-b border-line border-r-line-strong/50 bg-sheet px-3 text-left font-normal sm:px-5">
@@ -59,12 +65,12 @@ const StudentRow = memo(function StudentRow({ book, student, row, columns, activ
           onDraft={onDraft}
         />
       ))}
-      <Totals book={book} studentId={student.student_number} />
+      <Totals book={book} studentId={student.student_number} hasAttendance={hasAttendance} />
     </tr>
   );
 });
 
-export default function GradeTable({ book, students, groups, columns, grid, onEmail }) {
+export default function GradeTable({ book, students, groups, columns, attendance, grid, onEmail }) {
   const { sel, handlers, setDraft } = grid;
   const range = rangeOf(sel);
   const isWide = range.top !== range.bottom || range.left !== range.right;
@@ -96,6 +102,7 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
         <colgroup>
           <col className="w-34 min-w-34 sm:w-56 sm:min-w-56" />
           {columns.map(({ title }) => <col key={title} className="w-25 min-w-25" />)}
+          {attendance && <col className="w-27 min-w-27" />}
           <col className="w-27 min-w-27" />
           <col className="w-25 min-w-25" />
         </colgroup>
@@ -105,6 +112,12 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
               Student
             </th>
             {groupHeaders}
+            {attendance && (
+              <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-27 border-r border-r-line-strong/50 px-2.5 pb-3 text-right align-bottom leading-tight font-semibold")}>
+                <span className="line-clamp-2 wrap-anywhere" title={attendance.name}>{attendance.name}</span>
+                <span className="tabular mt-1 block text-sm font-normal text-ink-soft">{percent(attendance.weight)}</span>
+              </th>
+            )}
             <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-27 px-3 pb-3 text-right align-bottom font-bold lg:right-25 lg:z-[4] lg:border-l")}>Percentage</th>
             <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-25 px-3 pb-3 text-right align-bottom font-bold lg:right-0 lg:z-[4]")}>{FINAL_GRADE}</th>
           </tr>
@@ -140,6 +153,7 @@ export default function GradeTable({ book, students, groups, columns, grid, onEm
                 right={isRowInRange ? range.right : -2}
                 handleCol={sel.isTouched && row === range.bottom ? range.right : -1}
                 showsAbove={row >= students.length - 2 && row > 1}
+                hasAttendance={Boolean(attendance)}
                 onDraft={setDraft}
                 onEmail={onEmail}
               />

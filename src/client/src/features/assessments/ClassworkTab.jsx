@@ -1,6 +1,6 @@
 import { EllipsisVertical, Merge, NotebookPen, Pencil, Plus, SearchX, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import Badge from "../../components/ui/Badge";
@@ -10,7 +10,7 @@ import Menu from "../../components/ui/Menu";
 import SearchField from "../../components/ui/SearchField";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import TypeIcon from "../../components/ui/TypeIcon";
-import { countingName, examsIn, groupByCategory, percent, shareText } from "../../lib/assessments";
+import { countingName, examsIn, forAssessments, groupByCategory, percent, shareText } from "../../lib/assessments";
 import { longDate } from "../../lib/dates";
 import { classApi, classUrl } from "../../lib/classes";
 import { count } from "../../lib/count";
@@ -67,19 +67,24 @@ function Category({ group, size, isSearching, codesOf, onAdd, onMerge, onEditCat
         <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-6">
           <h2 className="text-2xl leading-tight font-bold wrap-anywhere text-(--cover)">{category.name}</h2>
           <p className="tabular shrink-0 text-ink-soft">
-            <strong className="font-semibold text-ink">{percent(category.weight)}</strong> of grade, {countingName(category.counting).toLowerCase()}
+            <strong className="font-semibold text-ink">{percent(category.weight)}</strong> of grade, {countingName(category).toLowerCase()}
           </p>
         </div>
         <Menu
           trigger={<IconButton icon={EllipsisVertical} label={`Options for the category ${category.name}`} className="-my-1.5" />}
           items={[
-            { label: "Add assessment here", icon: Plus, onSelect: () => onAdd(category) },
-            ...(size > 1 ? [{ label: "Merge other categories into this", icon: Merge, onSelect: () => onMerge(category) }] : []),
+            ...(category.is_attendance ? [] : [{ label: "Add assessment here", icon: Plus, onSelect: () => onAdd(category) }]),
+            ...(size > 1 && !category.is_attendance ? [{ label: "Merge other categories into this", icon: Merge, onSelect: () => onMerge(category) }] : []),
             { label: "Edit categories", icon: Pencil, onSelect: onEditCategories },
           ]}
         />
       </div>
-      {isWaiting && !isSearching && (
+      {category.is_attendance && (
+        <p className="pt-3 text-ink-soft">
+          Its result is the attendance rate. <Link to="../attendance" relative="path" className="font-semibold text-maroon underline underline-offset-4">Open Attendance</Link>
+        </p>
+      )}
+      {isWaiting && !isSearching && !category.is_attendance && (
         <p className="pt-3 text-ink-soft">
           {items.length === 0 ? "No assessments yet." : "Nothing in here counts yet."} Until it has scored work, it is left out and every {finalGrade} is {INCOMPLETE}.
         </p>
@@ -124,13 +129,13 @@ export default function ClassworkTab() {
           item={editing.item ?? null}
           categoryId={editing.categoryId}
           assessments={data.assessments}
-          categories={data.categories}
+          categories={forAssessments(data.categories)}
           learningOutcomes={data.learning_outcomes}
           onSaved={finish}
           onClose={() => setEditing(null)}
         />
       )}
-      {merging && <MergeCategoriesDialog classInfo={classInfo} category={merging} categories={data.categories} onSaved={finish} onClose={() => setMerging(null)} />}
+      {merging && <MergeCategoriesDialog classInfo={classInfo} category={merging} categories={forAssessments(data.categories)} onSaved={finish} onClose={() => setMerging(null)} />}
       {deleting && (
         <ConfirmDialog
           title={`Delete ${deleting.title}?`}
@@ -189,7 +194,7 @@ export default function ClassworkTab() {
         <Category
           key={group.category.id}
           group={group}
-          size={data.categories.length}
+          size={forAssessments(data.categories).length}
           isSearching={isSearching}
           codesOf={codesOf}
           onAdd={({ id }) => setEditing({ categoryId: id })}

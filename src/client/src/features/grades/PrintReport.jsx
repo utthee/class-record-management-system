@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { countingName, percent } from "../../lib/assessments";
+import { count } from "../../lib/count";
 import { rangesOf } from "../../lib/gradingScale";
 import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, INCOMPLETE, soFar } from "../../lib/labels";
+import { NOT_MARKED, sessionName, STATUSES } from "../attendance/attendance";
 
 const ROWS_PER_PAGE = 20;
 
@@ -11,11 +13,40 @@ function remarksFor({ final_grade, is_incomplete }) {
   return Number(final_grade) <= 3 ? "Passing" : "Failed";
 }
 
+/** The attendance of every student, on pages of its own after the grades. */
+function AttendancePages({ classInfo, courseName, attendance: { sessions, students, settings }, cell }) {
+  const headings = ["ID No.", "Name", ...STATUSES.map(({ label }) => label), NOT_MARKED, "Rate"];
+  return (
+    <section className="break-before-page">
+      <h2 className="text-center text-[16pt] font-bold">Attendance</h2>
+      <p className="my-3">
+        <strong>{classInfo.course_code} {classInfo.section_code}, {courseName}</strong><br />
+        SY {classInfo.academic_year}, {classInfo.semester}. {count(sessions.length, "class day")}, from {sessionName(sessions[0])} to {sessionName(sessions.at(-1))}
+      </p>
+      <table className="tabular w-full border-collapse">
+        <thead><tr>{headings.map((title) => <th key={title} scope="col" className={cell}>{title}</th>)}</tr></thead>
+        <tbody>
+          {students.map((student) => (
+            <tr key={student.enrollment_id} className="break-inside-avoid">
+              <td className={`${cell} whitespace-nowrap`}>{student.student_number}</td>
+              <td className={cell}>{`${student.last_name}, ${student.first_name}`.toUpperCase()}</td>
+              {STATUSES.map(({ value }) => <td key={value} className={cell}>{student[value]}</td>)}
+              <td className={cell}>{student.unmarked}</td>
+              <td className={cell}>{student.rate === null ? "-" : `${student.rate}%`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-[9pt]">Present counts 100%, Late {settings.late_percent}% and Absent 0%. Excused and not marked days are left out of the rate.</p>
+    </section>
+  );
+}
+
 /**
  * The Report of Grades. It is only on the page while printing: it opens the
  * print window, then calls onDone. The rest of the app is hidden on paper.
  */
-export default function PrintReport({ classInfo, courseName, students, minimums, categories, teacher, onDone }) {
+export default function PrintReport({ classInfo, courseName, students, minimums, categories, attendance, teacher, onDone }) {
   useEffect(() => {
     document.documentElement.dataset.printing = "";
     window.addEventListener("afterprint", onDone);
@@ -90,8 +121,8 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
                   <tr>{["Category", "Weight", "Assessments count"].map((title) => <th key={title} scope="col" className="border border-black px-2 py-0.5 text-left">{title}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {categories.map(({ id, name, weight, counting }) => (
-                    <tr key={id}>{[name, percent(weight), countingName(counting)].map((text, column) => <td key={column} className="border border-black px-2 py-0.5">{text}</td>)}</tr>
+                  {categories.map((category) => (
+                    <tr key={category.id}>{[category.name, percent(category.weight), countingName(category)].map((text, column) => <td key={column} className="border border-black px-2 py-0.5">{text}</td>)}</tr>
                   ))}
                 </tbody>
               </table>
@@ -109,6 +140,7 @@ export default function PrintReport({ classInfo, courseName, students, minimums,
           )}
         </section>
       ))}
+      {attendance && <AttendancePages classInfo={classInfo} courseName={courseName} attendance={attendance} cell={cell} />}
     </div>,
     document.body,
   );

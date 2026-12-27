@@ -13,10 +13,10 @@ export default function CategorySection({ classInfo, categories }) {
         <Button className="text-sm" aria-label="Change grade categories" onClick={() => navigate(classUrl(classInfo, "categories"))}>Change</Button>
       </div>
       <dl className="mt-3 divide-y divide-line border-y border-line">
-        {categories.map(({ id, name, weight, counting }) => (
-          <div key={id} className="flex items-baseline justify-between gap-4 py-2">
-            <dt className="min-w-0 wrap-anywhere">{name} <span className="block text-sm text-ink-soft">{countingName(counting)}</span></dt>
-            <dd className="tabular font-semibold">{percent(weight)}</dd>
+        {categories.map((category) => (
+          <div key={category.id} className="flex items-baseline justify-between gap-4 py-2">
+            <dt className="min-w-0 wrap-anywhere">{category.name} <span className="block text-sm text-ink-soft">{countingName(category)}</span></dt>
+            <dd className="tabular font-semibold">{percent(category.weight)}</dd>
           </div>
         ))}
         <div className="flex justify-between gap-4 py-2 font-semibold"><dt>Total</dt><dd className="tabular">{totalWeight(categories)}%</dd></div>

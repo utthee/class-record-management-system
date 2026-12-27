@@ -39,15 +39,18 @@ function Row({ item, index, size, used, errors, isBlocked, onChange, onMove, onR
         <TextField label="Name" maxLength={100} value={item.name} error={errors[`name${index}`]} onChange={(value) => onChange("name", value)} />
         <TextField label="Weight" inputMode="decimal" suffix="%" value={item.weight} error={errors[`weight${index}`]} onChange={(value) => onChange("weight", value)} />
         <div className="flex items-end gap-2 max-xl:col-span-2 xl:contents">
-          <SelectField className="min-w-0 flex-1" label="Assessments count" options={COUNTING} value={item.counting} onChange={(value) => onChange("counting", value)} />
+          {item.isAttendance ? (
+            <p className="min-w-0 flex-1 self-center text-ink-soft xl:pt-8">From attendance</p>
+          ) : <SelectField className="min-w-0 flex-1" label="Assessments count" options={COUNTING} value={item.counting} onChange={(value) => onChange("counting", value)} />}
           <div className="flex pb-0.5 xl:pt-8">
             <IconButton icon={ArrowUp} label={`Move ${name} up`} aria-disabled={index === 0} className="aria-disabled:opacity-40" onClick={() => index > 0 && onMove(-1)} data-move="-1" />
             <IconButton icon={ArrowDown} label={`Move ${name} down`} aria-disabled={index === size - 1} className="aria-disabled:opacity-40" onClick={() => index < size - 1 && onMove(1)} data-move="1" />
-            <IconButton icon={X} label={`Remove ${name}`} onClick={onRemove} />
+            {!item.isAttendance && <IconButton icon={X} label={`Remove ${name}`} onClick={onRemove} />}
           </div>
         </div>
       </div>
       {used > 0 && !isBlocked && <p className="mt-2 text-sm text-ink-soft">{count(used, "assessment")}</p>}
+      {item.isAttendance && <p className="mt-2 text-sm text-ink-soft">To take it out of the grade, open Attendance, then Settings.</p>}
       {isBlocked && (
         <p role="alert" className="mt-2 text-sm font-semibold text-bad">
           {used > 0 ? `${name} has ${count(used, "assessment")}. Move ${used === 1 ? "it" : "them"} to another category in Classwork first.` : "A class needs at least one category."}
@@ -111,7 +114,7 @@ function CategoriesForm({ classInfo, categories, assessments }) {
     setStatus(`${name} is now number ${index + step + 1} of ${list.length}`);
   };
   const remove = (index) => {
-    if (usedBy(list[index]) > 0 || list.length === 1) {
+    if (usedBy(list[index]) > 0 || list.filter(({ isAttendance }) => !isAttendance).length === 1) {
       setBlockedKey(list[index].key);
       return;
     }

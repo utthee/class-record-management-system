@@ -42,11 +42,12 @@ async function loadGrades(classInfo) {
     api.get(classApi(classInfo, "grades")),
     api.get(classApi(classInfo, "assessments")),
   ]);
-  if (!record.assessments || !record.class_records) return { assessments, categories, students: [], book: null };
+  if (!record.assessments || !record.class_records) return { assessments, categories, students: [], classDays: 0, book: null };
   const enrollments = new Map(record.class_records.map((row) => [row.student_number, row.enrollment_id]));
   return {
     assessments,
     categories,
+    classDays: record.class_days,
     students: sortStudents(record.class_records),
     book: new ScoreBook({
       rows: record.class_records,
@@ -63,7 +64,7 @@ const VIEWS = [
   { id: "programs", label: "Program outcomes", short: "PO results" },
 ];
 
-function Gradebook({ classInfo, details, assessments, categories, students, book, reload, reloadDetails }) {
+function Gradebook({ classInfo, details, assessments, categories, students, classDays, book, reload, reloadDetails }) {
   const { user, classes } = useSession();
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
@@ -165,10 +166,10 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
     assessment_id: assessments.find(({ title }) => title === item.title).id,
   }))));
 
-  const openReport = async () => {
+  const openReport = async ({ withAttendance = false } = {}) => {
     setQuestion(null);
     try {
-      setReport(await loadReport(classInfo));
+      setReport(await loadReport(classInfo, withAttendance));
     } catch (error) {
       toast.error(error.message);
     }
@@ -187,7 +188,9 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
   /** Asks first if there is something to know about these grades. */
   const start = (action) => whenSaved(action, () => {
     const warnings = warningsFor(students);
-    if (warnings.length > 0) setQuestion({ action, warnings });
+    // Print also asks if attendance should be on the paper
+    const hasOption = action === "print" && classDays > 0;
+    if (warnings.length > 0 || hasOption) setQuestion({ action, warnings, hasOption });
     else REPORTS[action]();
   });
   const print = start("print");
@@ -271,6 +274,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
               students={shown}
               groups={groups}
               columns={columns}
+              attendance={categories.find(({ is_attendance }) => is_attendance)}
               grid={grid}
               onEmail={(student) => emailTo([student])}
             />
@@ -321,7 +325,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
         />
       )}
       {question && <ReportDialog {...question} onConfirm={REPORTS[question.action]} onClose={() => setQuestion(null)} />}
-      {report && <PrintReport classInfo={classInfo} courseName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} teacher={user.name} onDone={finishPrint} />}
+      {report && <PrintReport classInfo={classInfo} courseName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} attendance={report.attendance} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(classInfo)} book={book} nameOf={nameOf} />
     </div>
   );
