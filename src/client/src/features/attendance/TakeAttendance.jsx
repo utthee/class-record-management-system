@@ -58,7 +58,7 @@ export default function TakeAttendance({ book, sessions, session, students, limi
 
   return (
     <>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center sm:gap-1">
         <Select
           aria-label="Class day"
           className="h-11 min-w-0 flex-1 rounded-full border-line-strong font-semibold sm:max-w-sm"
