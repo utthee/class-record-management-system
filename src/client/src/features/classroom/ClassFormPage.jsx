@@ -11,17 +11,18 @@ import OutcomeFields from "../../components/ui/OutcomeFields";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import Notice from "../../components/ui/Notice";
 import { ErrorState, Skeleton } from "../../components/ui/States";
-import { classFromParams, classUrl, currentTerm, SEMESTERS } from "../../lib/classes";
+import { classApi, classUrl, currentTerm, readId, SEMESTERS } from "../../lib/classes";
+import { courseBody, courseErrors } from "../../lib/courses";
 import { outcomeActions } from "../../lib/outcomeFields";
 import { useApi } from "../../lib/useApi";
 import { FieldError, required, useForm } from "../../lib/useForm";
 import YearNotice from "../admin/YearNotice";
+import CoursePicker from "./CoursePicker";
 import RestoreDialog from "./RestoreDialog";
 
-function validate(values, canSkipOutcomes) {
+function validate(values, courses, canSkipOutcomes) {
   const errors = {
-    subjectName: required(values.subjectName, "Enter the subject name"),
-    subjectCode: required(values.subjectCode, "Enter the subject code"),
+    ...courseErrors(values, courses),
     sectionCode: required(values.sectionCode, "Enter the section"),
     year: required(values.year, "No school year is open yet"),
   };
@@ -34,58 +35,58 @@ function validate(values, canSkipOutcomes) {
 }
 
 /** `original` is the class being edited, or null for a new one. */
-function ClassForm({ original, details, years, currentYear }) {
+function ClassForm({ original, courses, years, currentYear }) {
   const navigate = useNavigate();
   const { user, classes } = useSession();
   // Flask compares these with the database, in case they changed in another tab
-  const [saved, setSaved] = useState(details?.learning_outcomes ?? []);
-  const [deleting, setDeleting] = useState(null); // the position of a saved outcome
-  const [deleted, setDeleted] = useState(null); // a deleted class with the same codes and term
+  const [saved, setSaved] = useState(original?.learning_outcomes ?? []);
+  const [deleting, setDeleting] = useState(null); // a saved outcome
+  const [deleted, setDeleted] = useState(null); // a deleted class with the same course, section and term
   const now = currentTerm();
   const needsSetup = original !== null && saved.length === 0;
+  const savedTexts = saved.map(({ description }) => description);
+  const course = courses.find(({ id }) => id === original?.course_id);
 
   const form = useForm({
     initial: {
-      subjectName: details?.subject_name ?? "",
-      subjectCode: original?.subject_code ?? "",
+      courseId: original?.course_id ?? null,
+      isNewCourse: false,
+      courseCode: "",
+      // Only a class with another name than its course has one here
+      courseName: original && original.course_name !== course?.name ? original.course_name : "",
       sectionCode: original?.section_code ?? "",
       year: original?.academic_year ?? (years.includes(currentYear) ? currentYear : years[0] ?? ""),
       semester: original?.semester ?? now.semester,
-      outcomes: saved.length > 0 ? saved : [""],
+      outcomes: saved.length > 0 ? savedTexts : [""],
     },
     draftKey: original ? classUrl(original, "edit") : "class",
-    validate: (values) => validate(values, needsSetup),
+    validate: (values) => validate(values, courses, needsSetup),
     send: async (values) => {
-      const section = {
+      const body = {
+        ...courseBody(values),
+        section_code: values.sectionCode.trim(),
         academic_year: values.year,
         semester: values.semester,
-        section_code: values.sectionCode.trim(),
-        subject_code: values.subjectCode.trim(),
+        learning_outcomes: values.outcomes.map((text) => text.trim()),
       };
-      const body = {
-        academicYearValue: section.academic_year,
-        semesterValue: String(SEMESTERS.indexOf(values.semester) + 1),
-        sectionCodeValue: section.section_code,
-        subjectCodeValue: section.subject_code,
-        subjectNameValue: values.subjectName.trim(),
-        learningOutcomeValues: values.outcomes.map((text) => text.trim()),
-      };
+      let id = original?.id;
       try {
-        if (original) await api.put("/api/section", { ...original, ...body, savedOutcomes: saved });
-        else await api.post("/api/section", body);
+        if (original) await api.put(classApi(original), { ...body, saved_outcomes: savedTexts });
+        else ({ id } = await api.post("/api/classes", body));
       } catch (error) {
         if (error.code === "deleted_class") {
-          if (!original) setDeleted(section);
+          if (!original) setDeleted(error.data.class);
           throw new FieldError("sectionCode", error.message);
         }
         if (error.code === "term_closed") throw new FieldError("semester", error.message);
-        if (error.status === 409 && error.message.endsWith("already exists!")) throw new FieldError("sectionCode", error.message);
+        if (error.code === "class_exists") throw new FieldError("sectionCode", error.message);
+        if (error.code === "course_exists") throw new FieldError("courseCode", `${error.message} Refresh the page if it is not there yet.`);
         throw error;
       }
       guard.allow();
       classes.reload();
       toast.success(original ? "Class saved" : "Class created");
-      navigate(classUrl(section, "overview"), { replace: true });
+      navigate(classUrl({ id }, "overview"), { replace: true });
     },
   });
   const guard = useLeaveGuard(form.isDirty);
@@ -93,23 +94,31 @@ function ClassForm({ original, details, years, currentYear }) {
   const outcomes = outcomeActions(form);
 
   const deleteOutcome = async () => {
-    await api.delete("/api/section/learning_outcomes", { ...original, code: deleting + 1, description: saved[deleting] });
+    await api.delete(classApi(original, `learning_outcomes/${saved[deleting].id}`));
     const without = saved.filter((_, i) => i !== deleting);
     setSaved(without);
-    form.markSaved((before) => ({ ...before, outcomes: without }));
+    form.markSaved((before) => ({ ...before, outcomes: without.map(({ description }) => description) }));
     outcomes.remove(deleting);
     setDeleting(null);
     toast.success("Learning outcome deleted");
   };
 
+  /** A new class starts with the default outcomes of its course, unless something was typed already. */
+  const [filledFrom, setFilledFrom] = useState(null);
+  const chooseCourse = ({ code, learning_outcomes }) => {
+    const isUntouched = values.outcomes.every((text) => text.trim() === "") || filledFrom?.outcomes === values.outcomes;
+    if (original || !isUntouched) return;
+    const next = learning_outcomes.length > 0 ? learning_outcomes : [""];
+    form.set("outcomes", next);
+    values.outcomes.forEach((_, index) => form.set(`outcome${index}`, undefined));
+    setFilledFrom(learning_outcomes.length > 0 ? { code, outcomes: next } : null);
+  };
+
   return (
     <FormBody form={form} submitLabel={original ? "Save changes" : "Create class"} cancelTo={original ? classUrl(original, "overview") : "/dashboard"}>
-      <FormSection title="Subject" text="Shown on the class card and in reports.">
-        <TextField label="Subject name" maxLength={128} autoFocus={!original} {...field("subjectName")} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label="Subject code" maxLength={10} hint="For example, CCC101" {...field("subjectCode")} />
-          <TextField label="Section" maxLength={20} hint="For example, CS1A" {...field("sectionCode")} />
-        </div>
+      <FormSection title="Course" text="Shown on the class card and in reports.">
+        <CoursePicker courses={courses} form={form} canRename={original !== null} onChoose={chooseCourse} />
+        <TextField label="Section" maxLength={20} hint="For example, CS1A" {...field("sectionCode")} />
       </FormSection>
       <FormSection title="Term" text="When the class is offered.">
         {!original && !years.includes(currentYear) && (isAdmin(user)
@@ -121,6 +130,7 @@ function ClassForm({ original, details, years, currentYear }) {
         </div>
       </FormSection>
       <FormSection title="Learning outcomes" text="Each assessment is linked to one of these.">
+        {filledFrom && filledFrom.outcomes === values.outcomes && <p role="status" className="text-ink-soft">These are the default outcomes of {filledFrom.code}. You can change them for this class.</p>}
         <OutcomeFields
           outcomes={values.outcomes}
           label={(index) => `Learning outcome ${index + 1}`}
@@ -138,7 +148,7 @@ function ClassForm({ original, details, years, currentYear }) {
       {deleting !== null && (
         <ConfirmDialog
           title={`Delete learning outcome ${deleting + 1}?`}
-          description={`“${saved[deleting]}” and its links to program outcomes are deleted right away. The ones after it move up a number.`}
+          description={`“${saved[deleting].description}” and its links to program outcomes are deleted right away. The ones after it move up a number.`}
           confirmLabel="Delete outcome"
           workingLabel="Deleting…"
           onConfirm={deleteOutcome}
@@ -152,16 +162,17 @@ function ClassForm({ original, details, years, currentYear }) {
 }
 
 export default function ClassFormPage() {
-  const params = useParams();
-  const original = params.year ? classFromParams(params) : null;
-  const key = original ? classUrl(original, "edit") : "new";
-  const title = original ? "Edit class" : "New class";
-  const { data, error, isLoading, reload } = useApi(key, async () => {
-    const [{ academic_years, current_year }, details] = await Promise.all([
-      api.get("/api/section/academic_years"),
-      original ? api.get("/api/section/details", original) : null,
+  const { classId } = useParams();
+  const isEdit = classId !== undefined;
+  const id = readId(classId);
+  const title = isEdit ? "Edit class" : "New class";
+  const { data, error, isLoading, reload } = useApi(isEdit ? `class/${id}/edit` : "class/new", async () => {
+    const [{ academic_years, current_year }, { courses }, original] = await Promise.all([
+      api.get("/api/school_years"),
+      api.get("/api/courses"),
+      isEdit ? api.get(classApi({ id })) : null,
     ]);
-    return { years: academic_years, currentYear: current_year, details };
+    return { years: academic_years, currentYear: current_year, courses, original };
   });
 
   useEffect(() => {
@@ -169,10 +180,10 @@ export default function ClassFormPage() {
   }, [title]);
 
   return (
-    <FormPage title={title} subtitle={original && `${original.subject_code}, section ${original.section_code}`}>
+    <FormPage title={title} subtitle={data?.original && `${data.original.course_code}, section ${data.original.section_code}`}>
       {isLoading && <div className="mt-10 space-y-4"><Skeleton count={5} className="h-16" /></div>}
       {error && <ErrorState message={error.message} onRetry={reload} />}
-      {data && <ClassForm key={key} original={original} {...data} />}
+      {data && <ClassForm key={id ?? "new"} {...data} />}
     </FormPage>
   );
 }
