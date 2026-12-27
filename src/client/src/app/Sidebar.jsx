@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import Logo from "../components/ui/Logo";
 import Menu from "../components/ui/Menu";
 import { Skeleton } from "../components/ui/States";
+import { APP_NAME } from "../lib/app.js";
 import { classUrl, groupClassesByTerm } from "../lib/classes";
 import { cn } from "../lib/cn";
 import { useSession } from "./sessionContext";
@@ -104,7 +105,7 @@ export default function Sidebar({ onNavigate }) {
     <div className="flex h-full flex-col">
       <Link to="/dashboard" onClick={onNavigate} className="mx-3 mt-4 mb-3 flex min-h-11 items-center gap-3 rounded-xl px-2 text-lg font-bold tracking-tight">
         <Logo />
-        Class Record System
+        {APP_NAME}
       </Link>
       <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col px-3">
         <NavLink to="/dashboard" onClick={onNavigate} className={({ isActive }) => linkStyle(isActive)}>

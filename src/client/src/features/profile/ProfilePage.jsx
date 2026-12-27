@@ -6,6 +6,7 @@ import { UserAvatar } from "../../app/UserAvatar";
 import Button from "../../components/ui/Button";
 import { SelectField } from "../../components/ui/Field";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { pageTitle } from "../../lib/app.js";
 import { classUrl, groupClassesByTerm } from "../../lib/classes";
 
 export default function ProfilePage() {
@@ -13,7 +14,7 @@ export default function ProfilePage() {
   const [term, setTerm] = useState("all");
 
   useEffect(() => {
-    document.title = "Profile | Class Record System";
+    document.title = pageTitle("Profile");
   }, []);
 
   const terms = groupClassesByTerm(classes.data ?? []);

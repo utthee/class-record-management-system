@@ -10,6 +10,7 @@ import { TextField } from "../../../components/ui/Field";
 import { FormBody, FormPage, FormSection } from "../../../components/ui/FormPage";
 import OutcomeFields from "../../../components/ui/OutcomeFields";
 import { ErrorState, Skeleton } from "../../../components/ui/States";
+import { pageTitle } from "../../../lib/app.js";
 import { outcomeActions } from "../../../lib/outcomeActions";
 import { useApi } from "../../../lib/useApi";
 import { FieldError, useForm } from "../../../lib/useForm";
@@ -90,7 +91,7 @@ export default function ProgramFormPage() {
   const title = programId ? "Set up program" : "New program";
 
   useEffect(() => {
-    if (canSee) document.title = `${title} | Class Record System`;
+    if (canSee) document.title = pageTitle(title);
   }, [canSee, title]);
 
   if (!canSee) return <NotFoundPage />;

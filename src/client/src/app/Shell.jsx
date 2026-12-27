@@ -5,6 +5,7 @@ import { Link, Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
 import { IconButton } from "../components/ui/Button";
 import Logo from "../components/ui/Logo";
+import { APP_NAME } from "../lib/app.js";
 import Sidebar, { AccountMenu } from "./Sidebar";
 import { UserAvatar } from "./UserAvatar";
 
@@ -26,7 +27,7 @@ export default function Shell() {
         <IconButton ref={menuButton} icon={MenuIcon} label="Main menu" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(true)} />
         <Link to="/dashboard" className="mr-auto flex min-h-11 items-center gap-2 rounded-xl px-1 font-bold tracking-tight">
           <Logo size={30} />
-          Class Record System
+          {APP_NAME}
         </Link>
         <AccountMenu>
           <button type="button" aria-label="Account menu" className="grid size-11 place-items-center rounded-full">

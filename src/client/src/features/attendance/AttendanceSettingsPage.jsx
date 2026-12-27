@@ -6,6 +6,7 @@ import { useLeaveGuard } from "../../app/useLeaveGuard";
 import { TextField } from "../../components/ui/Field";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import { ErrorState, Skeleton } from "../../components/ui/States";
+import { pageTitle } from "../../lib/app.js";
 import { classApi, classUrl, readId } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import { FieldError, useForm } from "../../lib/useForm";
@@ -96,7 +97,7 @@ export default function AttendanceSettingsPage() {
     return { classInfo, attendance };
   });
   useEffect(() => {
-    document.title = "Attendance settings | Class Record System";
+    document.title = pageTitle("Attendance settings");
   }, []);
 
   return (

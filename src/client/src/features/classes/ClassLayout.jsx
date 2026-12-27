@@ -9,6 +9,7 @@ import Menu from "../../components/ui/Menu";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import TabPage from "../../components/ui/TabPage";
 import Weave from "../../components/ui/Weave";
+import { pageTitle } from "../../lib/app.js";
 import { classApi, classUrl, readId, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { PLAIN_COVER } from "../../lib/covers";
@@ -28,7 +29,7 @@ export default function ClassLayout() {
   const classInfo = details ?? listed;
 
   useEffect(() => {
-    if (details) document.title = `${details.course_name} | Class Record System`;
+    if (details) document.title = pageTitle(details.course_name);
   }, [details]);
 
   // On phones not every tab fits, so the open one is moved into view

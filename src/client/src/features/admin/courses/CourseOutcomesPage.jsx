@@ -11,6 +11,7 @@ import Button, { IconButton } from "../../../components/ui/Button";
 import { TextArea } from "../../../components/ui/Field";
 import { FormBody, FormPage, FormSection } from "../../../components/ui/FormPage";
 import { ErrorState, Skeleton } from "../../../components/ui/States";
+import { pageTitle } from "../../../lib/app.js";
 import { courseUrl, defaultErrors } from "../../../lib/courses";
 import { groupKey } from "../../../lib/programOutcomes";
 import { useAddedFocus } from "../../../lib/useAddedFocus";
@@ -104,7 +105,7 @@ export default function CourseOutcomesPage() {
   const { data, error, isLoading, reload } = useApi(`admin/courses/${courseId}/outcomes`, () => (canSee ? api.get(`/api/admin/courses/${courseId}`) : null));
 
   useEffect(() => {
-    if (canSee) document.title = "Default outcomes | Class Record System";
+    if (canSee) document.title = pageTitle("Default outcomes");
   }, [canSee]);
 
   if (!canSee) return <NotFoundPage />;

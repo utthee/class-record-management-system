@@ -8,6 +8,7 @@ import Button, { IconButton } from "../../components/ui/Button";
 import { FormError, SelectField, TextField } from "../../components/ui/Field";
 import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import { ErrorState, Skeleton } from "../../components/ui/States";
+import { pageTitle } from "../../lib/app.js";
 import { COUNTING, totalWeight } from "../../lib/assessments";
 import { classApi, classUrl, readId } from "../../lib/classes";
 import { cn } from "../../lib/cn";
@@ -179,7 +180,7 @@ export default function CategoriesPage() {
     return { classInfo, ...work };
   });
   useEffect(() => {
-    document.title = "Grade categories | Class Record System";
+    document.title = pageTitle("Grade categories");
   }, []);
 
   return (

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import { ErrorState, Skeleton } from "../../components/ui/States";
+import { pageTitle } from "../../lib/app.js";
 import { classApi, classUrl, readId } from "../../lib/classes";
 import { count } from "../../lib/count";
 import { useApi } from "../../lib/useApi";
@@ -25,7 +26,7 @@ export default function ClassStudentImportPage() {
   const { classes } = useSession();
   const { data: classInfo, error, reload } = useApi(`class/${id}/import`, () => api.get(classApi({ id })));
   useEffect(() => {
-    document.title = "Import students | Class Record System";
+    document.title = pageTitle("Import students");
   }, []);
 
   if (error) return <ErrorState as="h1" message={error.message} onRetry={reload} />;

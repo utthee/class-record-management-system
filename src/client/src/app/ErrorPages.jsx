@@ -3,10 +3,11 @@ import { useEffect } from "react";
 import { Link, useRouteError } from "react-router-dom";
 import Button from "../components/ui/Button";
 import { EmptyState } from "../components/ui/States";
+import { pageTitle } from "../lib/app.js";
 
 export function NotFoundPage() {
   useEffect(() => {
-    document.title = "Page not found | Class Record System";
+    document.title = pageTitle("Page not found");
   }, []);
   return (
     <EmptyState

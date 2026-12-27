@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import Button from "../components/ui/Button";
 import Logo from "../components/ui/Logo";
+import { APP_NAME, pageTitle } from "../lib/app.js";
 
 /** All that someone sees until an admin approves the account. */
 export default function WaitingPage({ user, onCheck, onSignOut }) {
@@ -10,7 +11,7 @@ export default function WaitingPage({ user, onCheck, onSignOut }) {
   const [hasChecked, setHasChecked] = useState(false);
 
   useEffect(() => {
-    document.title = "Waiting for approval | Class Record System";
+    document.title = pageTitle("Waiting for approval");
   }, []);
 
   const checkAgain = async () => {
@@ -30,7 +31,7 @@ export default function WaitingPage({ user, onCheck, onSignOut }) {
         </h1>
         <p className="mt-3 text-lg text-ink-soft">
           An administrator needs to approve <span className="font-semibold break-all text-ink">{user.email}</span> before you
-          can use the Class Record System.
+          can use {APP_NAME}.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button variant="primary" onClick={checkAgain} disabled={isChecking}>{isChecking ? "Checking…" : "Check again"}</Button>

@@ -8,6 +8,7 @@ import { useLeaveGuard } from "../../../app/useLeaveGuard";
 import { isAdmin } from "../../../app/user";
 import { FormBody, FormPage, FormSection } from "../../../components/ui/FormPage";
 import { ErrorState, Skeleton } from "../../../components/ui/States";
+import { pageTitle } from "../../../lib/app.js";
 import { scaleErrors, toMinimums, toValues } from "../../../lib/gradingScale";
 import { finalGrade } from "../../../lib/labels";
 import { useApi } from "../../../lib/useApi";
@@ -50,7 +51,7 @@ export default function DefaultScalePage() {
   const canSee = isAdmin(user);
   const { data, error, isLoading, reload } = useApi(`admin/scale/${canSee}`, () => (canSee ? api.get("/api/admin/grading_scale") : null));
   useEffect(() => {
-    if (canSee) document.title = "School grading scale | Class Record System";
+    if (canSee) document.title = pageTitle("School grading scale");
   }, [canSee]);
   if (!canSee) return <NotFoundPage />;
   return (

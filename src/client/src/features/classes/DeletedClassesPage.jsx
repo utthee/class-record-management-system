@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import Button from "../../components/ui/Button";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { pageTitle } from "../../lib/app.js";
 import { shortDate } from "../../lib/dates";
 import { termLabel } from "../../lib/classes";
 import { count } from "../../lib/count";
@@ -18,7 +19,7 @@ export default function DeletedClassesPage() {
   const { data, error, isLoading, reload } = useApi("deleted-classes", async () => (await api.get("/api/classes/deleted")).classes);
 
   useEffect(() => {
-    document.title = "Deleted classes | Class Record System";
+    document.title = pageTitle("Deleted classes");
   }, []);
 
   const restore = async (item) => {

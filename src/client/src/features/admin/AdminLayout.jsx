@@ -4,6 +4,7 @@ import { NotFoundPage } from "../../app/ErrorPages";
 import { useSession } from "../../app/sessionContext";
 import { isAdmin } from "../../app/user";
 import TabPage from "../../components/ui/TabPage";
+import { pageTitle } from "../../lib/app.js";
 import { cn } from "../../lib/cn";
 
 const TABS = [
@@ -23,7 +24,7 @@ export default function AdminLayout() {
   const tabs = useRef(null);
 
   useEffect(() => {
-    if (canSee) document.title = "Admin | Class Record System";
+    if (canSee) document.title = pageTitle("Admin");
   }, [canSee]);
 
   // On a phone, the tabs are wider than the screen

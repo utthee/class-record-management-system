@@ -11,6 +11,7 @@ import { FormBody, FormPage, FormSection } from "../../components/ui/FormPage";
 import Notice from "../../components/ui/Notice";
 import OutcomeFields from "../../components/ui/OutcomeFields";
 import { ErrorState, Skeleton } from "../../components/ui/States";
+import { pageTitle } from "../../lib/app.js";
 import { classApi, classUrl, currentTerm, readId, SEMESTERS } from "../../lib/classes";
 import { courseBody, courseErrors } from "../../lib/courses";
 import { outcomeActions } from "../../lib/outcomeActions";
@@ -176,7 +177,7 @@ export default function ClassFormPage() {
   });
 
   useEffect(() => {
-    document.title = `${title} | Class Record System`;
+    document.title = pageTitle(title);
   }, [title]);
 
   return (

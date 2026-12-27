@@ -9,6 +9,7 @@ import Button from "../../../components/ui/Button";
 import { FormBody, FormPage, FormSection } from "../../../components/ui/FormPage";
 import Notice from "../../../components/ui/Notice";
 import { ErrorState, Skeleton } from "../../../components/ui/States";
+import { pageTitle } from "../../../lib/app.js";
 import { classApi, classUrl, readId } from "../../../lib/classes";
 import { scaleErrors, toMinimums, toValues } from "../../../lib/gradingScale";
 import { finalGrade } from "../../../lib/labels";
@@ -86,7 +87,7 @@ export default function ClassScalePage() {
   const { data: classInfo, error, isLoading, reload } = useApi(`class/${id}/scale`, () => api.get(classApi({ id })));
   const data = classInfo?.grading_scale;
   useEffect(() => {
-    document.title = "Grading scale | Class Record System";
+    document.title = pageTitle("Grading scale");
   }, []);
 
   return (

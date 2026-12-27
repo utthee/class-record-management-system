@@ -12,6 +12,7 @@ import Dialog from "../../../components/ui/Dialog";
 import { FormError, TextField } from "../../../components/ui/Field";
 import { FormPage, FormSection } from "../../../components/ui/FormPage";
 import { Skeleton } from "../../../components/ui/States";
+import { pageTitle } from "../../../lib/app.js";
 import { count } from "../../../lib/count";
 import { countKinds, describeChanges, groupReasons, KINDS, readCatalog, sortItems, typedPrograms } from "./catalog";
 import SourceLink from "./SourceLink";
@@ -131,7 +132,7 @@ export default function CatalogImportPage() {
   const [error, setError] = useState("");
   const guard = useLeaveGuard(plan !== null);
   useEffect(() => {
-    if (canSee) document.title = "Import catalog | Class Record System";
+    if (canSee) document.title = pageTitle("Import catalog");
   }, [canSee]);
   if (!canSee) return <NotFoundPage />;
 

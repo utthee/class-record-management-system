@@ -7,6 +7,7 @@ import { isAdmin } from "../../../app/user";
 import Button from "../../../components/ui/Button";
 import Dialog from "../../../components/ui/Dialog";
 import Notice from "../../../components/ui/Notice";
+import { pageTitle } from "../../../lib/app.js";
 import { count } from "../../../lib/count";
 import ImportPage from "../../students/ImportPage";
 
@@ -26,7 +27,7 @@ export default function StudentImportPage() {
   const answer = useRef(null);
   const canSee = isAdmin(user);
   useEffect(() => {
-    if (canSee) document.title = "Import student list | Class Record System";
+    if (canSee) document.title = pageTitle("Import student list");
   }, [canSee]);
   if (!canSee) return <NotFoundPage />;
 
