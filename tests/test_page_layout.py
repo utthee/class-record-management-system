@@ -516,13 +516,27 @@ def test_the_warnings_above_the_scores_are_one_line(full_class, open_page):
         page.goto(f"/classes/{CS101}/grades")
         warnings = page.get_by_role("region", name="Needs attention")
         warnings.get_by_text("3 things need attention", exact=True).wait_for()
-        assert warnings.bounding_box()["height"] <= 60 and [button.text_content() for button in warnings.get_by_role("button").all()] == ["Show"]
+        assert warnings.bounding_box()["height"] <= 60 and warnings.locator("a:visible, button:visible").count() == 1
         show = warnings.get_by_role("button", name="Show")
         show.focus()
         page.keyboard.press("Enter")
-        assert [button.text_content() for button in warnings.get_by_role("button").all()] == ["Hide", "Edit categories", "Correct score", "Review"]
-        assert warnings.get_by_text("First21 Last21, Quiz 6: 11 out of 10").count() == 1
-    warnings.get_by_role("button", name="Correct score").click()
+        assert [row.text_content() for row in warnings.locator("li > *").all()] == [
+            "Weights add up to 90%, not 100%Final percentages are too low until this is fixed.Edit categories",
+            "1 score is above the highest scoreFirst21 Last21 (Quiz 6: 11 out of 10).Correct",
+            "1 old zero to reviewIt may be a missing score, and counts as 0 for now.Review",
+        ]
+        assert warnings.get_by_role("button", name="Hide").get_attribute("aria-expanded") == "true"
+        look = "row => { const { backgroundColor, minHeight, padding, fontSize } = getComputedStyle(row); return [backgroundColor, minHeight, padding, fontSize]; }"
+        rows = [warnings.locator("li > *").nth(index).evaluate(look) for index in range(3)]
+        page.goto(f"/classes/{CS101}/overview")
+        overview = page.locator("section", has_text="Needs attention").first.get_by_role("link")
+        # The same titles in the same order, and they look the same
+        assert [overview.nth(index).locator("strong").text_content() for index in range(3)] == ["Weights add up to 90%, not 100%", "1 score is above the highest score", "1 old zero to review"]
+        assert rows == [overview.nth(index).evaluate(look) for index in range(3)] and "First21" not in page.locator("main").text_content()
+        page.goto(f"/classes/{CS101}/grades")
+        warnings.get_by_role("button", name="Show").click()
+    row = warnings.get_by_role("button", name="Correct").bounding_box()
+    page.mouse.click(row["x"] + row["width"] / 2, row["y"] + 4)  # anywhere in the row
     page.wait_for_function("document.activeElement.value === '11'")
     # A score that is corrected leaves the list right away
     page.keyboard.type("10")
@@ -534,9 +548,10 @@ def test_the_warnings_above_the_scores_are_one_line(full_class, open_page):
     page.get_by_text("Every old zero is reviewed.").wait_for()
     page.get_by_role("button", name="Done").click()
     # One warning is one line with its own button
-    warnings.get_by_text("Weights add up to 90%, not 100%.", exact=True).wait_for()
+    warnings.get_by_role("link", name="Weights add up to 90%, not 100%").wait_for()
     assert warnings.bounding_box()["height"] <= 60 and warnings.get_by_role("button", name="Show").count() == 0
-    warnings.get_by_role("button", name="Edit categories").click()
+    warnings.get_by_role("link", name="Edit categories").focus()
+    page.keyboard.press("Enter")
     page.wait_for_url(f"**/classes/{CS101}/categories")
 
 
@@ -545,3 +560,31 @@ def test_grades_without_a_warning_have_no_line(full_class, open_page):
     page.goto(f"/classes/{CS101}/grades")
     page.get_by_role("grid").wait_for()
     assert page.get_by_role("region", name="Needs attention").count() == 0
+
+
+def test_a_long_name_does_not_push_the_scores_away(full_class, open_page):
+    execute_query("UPDATE students SET last_name = 'Villavicencio-Dela Cruz', first_name = 'Maria Guadalupe' WHERE id = (SELECT student_id FROM enrollments WHERE id = 5)")
+    for size, width in (((1280, 720), 208), (DESKTOP, 208), (TABLET, 240), (PHONE, 136)):
+        page = open_page(TEACHER, size)
+        page.goto(f"/classes/{CS101}/grades")
+        assert page.get_by_role("columnheader", name="Student").bounding_box()["width"] == pytest.approx(width, abs=1)
+        name = page.get_by_text("Villavicencio-Dela Cruz, Maria Guadalupe", exact=True)
+        assert name.evaluate("name => name.scrollHeight <= name.clientHeight + 1 && name.scrollWidth <= name.clientWidth")  # all of it can be read
+
+
+def test_nothing_shows_between_the_last_columns(full_class, open_page):
+    """Scores scroll under Percentage and Final grade. What is painted there must stay the same."""
+    page = open_page(TEACHER, (1100, 900))
+    page.goto(f"/classes/{CS101}/grades")
+    heading = page.get_by_role("columnheader", name="Final grade")
+    heading.wait_for()
+    page.evaluate("document.fonts.ready")
+    box = heading.bounding_box()
+    for x in (box["x"] - 8, box["x"] + box["width"] - 14):
+        clip = dict(x=x, y=box["y"] + 4, width=10, height=box["height"] + 150)
+        pictures = set()
+        for left in range(0, 300, 37):
+            page.get_by_role("grid").evaluate("(grid, left) => { grid.parentElement.scrollLeft = left; }", left)
+            page.wait_for_timeout(50)
+            pictures.add(page.screenshot(clip=clip))
+        assert len(pictures) == 1
