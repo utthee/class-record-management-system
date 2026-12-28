@@ -36,6 +36,11 @@
     scrollbar-gutter: stable;
   }
 
+  /* The pages before signing in have color up to the edge, and nothing that opens over them */
+  html:has([data-whole-page]) {
+    scrollbar-gutter: auto;
+  }
+
   /* An open dialog or menu hides the scrollbar. Its room stays, so the page needs no margin instead of it */
   html body[data-scroll-locked] {
     margin-right: 0 !important;
@@ -94,7 +99,7 @@
   }
 }
 
-/* The Report of Grades replaces the app on paper */
+/* What is printed replaces the app on paper, see PrintPage.jsx. It has margins of its own */
 @media print {
   @page {
     margin: 0.75in;
@@ -104,7 +109,7 @@
     background: #ffffff;
   }
 
-  html[data-printing] body > :not(#print-report) {
+  html[data-printing] body > :not(#print-page) {
     display: none !important;
   }
 }

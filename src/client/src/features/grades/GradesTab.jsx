@@ -43,12 +43,11 @@ async function loadGrades(classInfo) {
     api.get(classApi(classInfo, "grades")),
     api.get(classApi(classInfo, "assessments")),
   ]);
-  if (!record.assessments || !record.class_records) return { assessments, categories, students: [], classDays: 0, book: null };
+  if (!record.assessments || !record.class_records) return { assessments, categories, students: [], book: null };
   const enrollments = new Map(record.class_records.map((row) => [row.student_number, row.enrollment_id]));
   return {
     assessments,
     categories,
-    classDays: record.class_days,
     students: sortStudents(record.class_records),
     book: new ScoreBook({
       rows: record.class_records,
@@ -65,7 +64,7 @@ const VIEWS = [
   { id: "programs", label: "Program outcomes", short: "PO results" },
 ];
 
-function Gradebook({ classInfo, details, assessments, categories, students, classDays, book, reload, reloadDetails }) {
+function Gradebook({ classInfo, details, assessments, categories, students, book, reload, reloadDetails }) {
   const { user, classes } = useSession();
   const [view, setView] = useState("scores");
   const [recipients, setRecipients] = useState(null);
@@ -152,11 +151,13 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
     else action();
   };
 
-  const warningsFor = (list) => {
+  const warningsFor = (list, showsSoFar = true) => {
     const ids = new Set(list.map(({ student_number }) => student_number));
     return gradeWarnings({
       categories,
+      showsSoFar,
       incomplete: [...ids].filter((id) => book.getRow(id).isIncomplete).length,
+      missing: [...ids].reduce((sum, id) => sum + book.getRow(id).missing.length, 0),
       oldZeros: book.getOldZeros().filter(({ studentId }) => ids.has(studentId)).length,
       highScores: book.getHighScores().filter(({ student_number }) => ids.has(student_number)).length,
     });
@@ -167,10 +168,10 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
     assessment_id: assessments.find(({ title }) => title === item.title).id,
   }))));
 
-  const openReport = async ({ withAttendance = false } = {}) => {
+  const openReport = async () => {
     setQuestion(null);
     try {
-      setReport(await loadReport(classInfo, withAttendance));
+      setReport(await loadReport(classInfo));
     } catch (error) {
       toast.error(error.message);
     }
@@ -188,10 +189,8 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
   const REPORTS = { print: openReport, export: downloadExcel };
   /** Asks first if there is something to know about these grades. */
   const start = (action) => whenSaved(action, () => {
-    const warnings = warningsFor(students);
-    // Print also asks if attendance should be on the paper
-    const hasOption = action === "print" && classDays > 0;
-    if (warnings.length > 0 || hasOption) setQuestion({ action, warnings, hasOption });
+    const warnings = warningsFor(students, action !== "print");
+    if (warnings.length > 0) setQuestion({ action, warnings });
     else REPORTS[action]();
   });
   const print = start("print");
@@ -314,7 +313,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, clas
         />
       )}
       {question && <ReportDialog {...question} onConfirm={REPORTS[question.action]} onClose={() => setQuestion(null)} />}
-      {report && <PrintReport classInfo={classInfo} courseName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} attendance={report.attendance} teacher={user.name} onDone={finishPrint} />}
+      {report && <PrintReport classInfo={classInfo} courseName={details.course_name} students={report.students} minimums={report.minimums} categories={report.categories} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard key={classUrl(classInfo)} book={book} nameOf={nameOf} />
     </TabPage>
   );
