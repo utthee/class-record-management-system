@@ -238,18 +238,62 @@ def test_opening_a_dialog_or_menu_does_not_move_the_page(full_class, open_page, 
         assert page.evaluate(inside) == before, opener
 
 
+def start_print(page, address, button="Print"):
+    """Opens the paper of a tab without a print window. Returns its table."""
+    page.goto(address)
+    page.evaluate("() => { window.print = () => { window.isPrinting = true; }; }")
+    page.get_by_role("button", name=button, exact=True).click()
+
+
 def test_the_printed_attendance_repeats_its_notes_on_every_page(full_class, open_page):
-    """The browser repeats the head of a table on every page. Notes above or below the table are only on one."""
+    """It is on the Attendance tab. The browser repeats the head of a table on every page. Notes above or below the table are only on one."""
     execute_query("UPDATE enrollments SET joined_on = '2026-09-10' WHERE id = 5")
     page = open_page(TEACHER, DESKTOP)
-    page.goto(f"/classes/{CS101}/grades")
-    page.evaluate("() => { window.print = () => {}; }")
-    page.get_by_role("button", name="Print", exact=True).click()
-    page.get_by_role("checkbox", name="Include attendance").check()
-    page.get_by_role("dialog").get_by_role("button", name="Print").click()
-    table = page.locator("#print-report table", has_text="class days, from")
-    table.wait_for(state="attached")
+    start_print(page, f"/classes/{CS101}/attendance?view=results")
+    page.wait_for_function("window.isPrinting")
+    table = page.locator("#print-page > table")
     head = table.locator("thead").text_content()
     for text in ("Attendance", "CS101 CS3, Programming", "20 class days", "Present counts 100%, Late 50% and Absent 0%", "Days before a student joined", "Not marked"):
         assert text in head
     assert table.locator("tbody tr").count() == 30 and "Joined Sep 10, 2026" in table.locator("tbody").text_content()
+
+
+def test_the_report_of_grades_has_only_final_grades(full_class, open_page):
+    """35 students are on one page, also with a long name. INC is not explained with a result so far."""
+    execute_query("""
+        INSERT INTO students (student_number, first_name, last_name, year_level, program_id, email)
+            SELECT '2097-' || lpad(n::text, 4, '0'), 'Maria Concepcion Guadalupe', 'Villavicencio-Dela Cruz ' || n, 1, 1, 'm' || n || '@example.com' FROM generate_series(1, 5) n;
+        INSERT INTO enrollments (class_id, student_id) SELECT 1, id FROM students WHERE student_number LIKE '2097%%';
+        UPDATE scores SET score = 9 WHERE class_id = 1;
+        UPDATE scores SET score = 1 WHERE class_id = 1 AND enrollment_id = 5;
+        UPDATE scores SET score = NULL WHERE class_id = 1 AND enrollment_id IN (6, 7) AND assessment_id = (SELECT min(id) FROM assessments WHERE class_id = 1);
+        UPDATE scores SET score = NULL WHERE class_id = 1 AND enrollment_id = 7
+    """)
+    page = open_page(TEACHER, DESKTOP)
+    start_print(page, f"/classes/{CS101}/grades")
+    question = page.get_by_role("dialog")
+    assert "2 students will have INC as the final grade, because 7 scores are missing." in question.text_content()
+    assert question.get_by_role("checkbox").count() == 0  # attendance has a paper of its own
+    question.get_by_role("button", name="Print anyway").click()
+    page.wait_for_function("window.isPrinting")
+
+    paper = page.locator("#print-page > table")
+    assert "Report of Grades" in paper.locator("thead").text_content() and "so far" not in paper.text_content().lower()
+    rows = [[cell.text_content() for cell in row.locator("td").all()] for row in page.locator("#print-page > table > tbody > tr:has(> td:nth-child(6))").all()]
+    assert len(rows) == 35
+    results = [tuple(row[3:]) for row in rows]
+    assert (results.count(("90.00", "1.50", "Passing")), results.count(("10.00", "5.00", "Failed")), results.count(("", "INC", "Incomplete"))) == (32, 1, 2)
+    for size in ("A4", "Legal"):
+        assert page.pdf(format=size, prefer_css_page_size=True).count(b"/Type /Page\n") == 1, size
+
+
+def test_an_email_button_far_down_the_table_works(full_class, open_page):
+    """The table must not jump to the selected score, or the click is lost. The keyboard works too."""
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/grades")
+    buttons = page.get_by_role("grid").get_by_role("button")
+    buttons.last.click()
+    page.get_by_role("dialog").get_by_role("button", name="Cancel").click()
+    buttons.nth(20).focus()
+    page.keyboard.press("Enter")
+    page.get_by_role("dialog").wait_for()
