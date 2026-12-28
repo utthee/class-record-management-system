@@ -4,7 +4,7 @@
 
 A web app where teachers keep scores, attendance, final grades and learning outcomes in one place.
 
-<sub>A student project for MSU-IIT teachers. Not yet an official MSU-IIT system.</sub>
+<sub>A student project for MSU-IIT teachers.</sub>
 
 ![Home page with six classes, each with its own color and number of students](docs/screenshots/home.png)
 

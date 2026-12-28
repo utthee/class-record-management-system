@@ -51,7 +51,7 @@ test("uses the status words of the app", () => {
 test("shows INC, then the grade so far and what is missing", () => {
   const { html, text } = emailFor(isIncomplete);
   const words = wordsOf(html);
-  assert.ok(words.includes("Final grade INC Status Incomplete Grade so far: 1.50 (86.00%) Missing: Final "), words);
+  assert.ok(words.includes("Final grade INC Status Incomplete Grade so far: 1.50 (86.00%) Missing: Final You will get a final grade once these are scored. "), words);
   assert.ok(words.includes("Final exam 75% of grade No result yet Final Not scored yet Practice (Not counted) 5 / 10"), words);
   // The grade so far is never the big one
   assert.ok(html.includes("line-height:1.1;\">INC</strong>") && !words.includes("Percentage"));

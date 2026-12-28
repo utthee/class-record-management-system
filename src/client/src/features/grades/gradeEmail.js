@@ -131,7 +131,7 @@ export function gradeEmail({ student, assessments, categories, minimums, classIn
             <td colspan="2" class="line" style="padding:10px 18px 14px;border-top:1px solid #e2dfe3;font-size:15px;">
               <p style="margin:0;"><strong>${GRADE_SO_FAR}:</strong> ${e(soFar)}</p>${missing && `
               <p style="margin:4px 0 0;"><strong>Missing:</strong> <span ${WARN}>${e(missing)}</span></p>`}
-              <p style="margin:4px 0 0;font-size:14px;"><span ${SOFT}>You have no ${finalGrade} until these are in. The grade so far can still change.</span></p>
+              <p style="margin:4px 0 0;font-size:14px;"><span ${SOFT}>You will get a ${finalGrade} once these are scored.</span></p>
             </td>
           </tr>` : ""}
         </table>

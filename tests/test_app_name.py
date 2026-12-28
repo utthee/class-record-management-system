@@ -10,7 +10,7 @@ SOURCES = [path for folder in ("src",) for path in (PROJECT / folder).rglob("*")
 
 
 def test_the_names():
-    assert APP == {"name": "Talaan", "full_name": "Talaan for MSU-IIT", "tagline": "Class records for MSU-IIT teachers", "note": "A student project for MSU-IIT teachers. Not yet an official MSU-IIT system."}
+    assert APP == {"name": "Talaan", "full_name": "Talaan for MSU-IIT", "tagline": "Class records for MSU-IIT teachers", "note": "A student project for MSU-IIT teachers."}
 
 
 def test_the_readme_says_the_same():
