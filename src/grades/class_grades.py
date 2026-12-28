@@ -1,16 +1,18 @@
 """Applies the grade rules in grade_rules.py to the scores of one class in the database."""
+from fractions import Fraction
 from typing import NamedTuple
 
 from ..attendance.attendance_rules import Attendance
 from ..classes.class_fields import CLASS_FIELDS, CLASSES, class_label
 from ..utils.errors import ApiError
-from .grade_rules import INCOMPLETE, Grade, compute_grade, round_half_up
+from .grade_rules import INCOMPLETE, Grade, compute_grade, find_category_results, round_half_up
 
 
 class StudentScores(NamedTuple):
     scores: dict[str, float | None]  # by the title of the assessment
     needs_review: list[str]  # titles of old zeros that may be missing scores
     grade: Grade
+    category_results: dict[int, Fraction | None]  # by the ID of the category, where 1 is 100%
     attendance: Attendance | None = None  # only if it counts in the grade
 
 
@@ -102,7 +104,10 @@ def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict
             needs_review.append(row["title"])
 
     return {
-        student: StudentScores(scores, needs_review, compute_grade(scores, assessments, scale, categories, attendance.get(student)), attendance.get(student))
+        student: StudentScores(
+            scores, needs_review, compute_grade(scores, assessments, scale, categories, attendance.get(student)),
+            find_category_results(scores, assessments, categories, attendance.get(student)), attendance.get(student)
+        )
         for student, (scores, needs_review) in students.items()
     }
 
@@ -142,7 +147,8 @@ def describe_grade(grade: Grade) -> dict:
 def describe(result: StudentScores) -> dict:
     """The grade as it is sent to the browser."""
     return {
-        **describe_grade(result.grade), "missing": list(result.grade.missing), "needs_review": result.needs_review,
+        **describe_grade(result.grade), "missing": list(result.grade.missing), "waiting": list(result.grade.waiting), "needs_review": result.needs_review,
+        "category_results": {key: None if value is None else str(round_half_up(value * 100)) for key, value in result.category_results.items()},
         "attendance": result.attendance and describe_attendance(result.attendance),
     }
 

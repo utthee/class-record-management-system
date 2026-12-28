@@ -63,16 +63,21 @@ def _find_result(scores: Mapping, assessments: Mapping, counting: str) -> Fracti
     return sum(score for score, _ in scored) / sum(highest for _, highest in scored)
 
 
+def find_category_results(scores: Mapping, assessments: Mapping, categories: Mapping, attendance: Attendance | None = None) -> dict[int, Fraction | None]:
+    """The result of one student in every category, by the ID of the category. It is None for a category without a result yet."""
+    return {
+        key: attendance and attendance.result if category.get("is_attendance") else _find_result(scores, _in_category(assessments, key), category["counting"])
+        for key, category in categories.items()
+    }
+
+
 def exact_percentage(scores: Mapping, assessments: Mapping, categories: Mapping, attendance: Attendance | None = None) -> Fraction | None:
     """The percentage before rounding, or None if nothing is scored yet."""
     earned = scored_weight = total_weight = Fraction(0)
+    results = find_category_results(scores, assessments, categories, attendance)
     for key, category in categories.items():
-        weight = _exact(category["weight"])
+        weight, result = _exact(category["weight"]), results[key]
         total_weight += weight
-        if category.get("is_attendance"):
-            result = attendance and attendance.result
-        else:
-            result = _find_result(scores, _in_category(assessments, key), category["counting"])
         if result is not None:
             earned += result * 100 * weight
             scored_weight += weight

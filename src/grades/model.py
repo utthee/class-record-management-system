@@ -27,8 +27,6 @@ def get_class_grades(class_id: int, user_id: int) -> dict:
         students = cursor.fetchall()
         grades = read_grades(cursor, class_id)
         grading_scale = describe_scale(cursor, class_id)
-        cursor.execute("SELECT count(*) AS number FROM attendance_sessions WHERE class_id = %s", (class_id,))
-        class_days = cursor.fetchone()["number"]
 
     # One row per student with one entry per assessment title. Titles are always
     # in title case, so they never clash with the lowercase keys.
@@ -42,7 +40,6 @@ def get_class_grades(class_id: int, user_id: int) -> dict:
             for assessment in assessments
         },
         "grading_scale": grading_scale,
-        "class_days": class_days,  # with attendance
     }
 
 

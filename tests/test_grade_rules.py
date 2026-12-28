@@ -1,10 +1,11 @@
 """The grade rules. These tests need no database."""
 import random
 from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
-from src.grades.grade_rules import average_result, compute_grade, exact_percentage, find_final_grade
+from src.grades.grade_rules import average_result, compute_grade, exact_percentage, find_category_results, find_final_grade
 from tests.conftest import SCALE, one_each
 
 
@@ -150,3 +151,13 @@ def test_learning_outcome_average_leaves_out_missing_scores():
     assert average_result({"A": 4.2, "B": None, "C": None}, assessments) == 60  # not 59.999
     assert average_result({"A": 4.2, "B": 50, "C": 0}, assessments) == Decimal("53.33")
     assert average_result({"A": None}, assessments) is None
+
+
+def test_category_results_are_what_the_percentage_is_made_of():
+    assessments = {"Q1": {"max_score": 20, "category_id": 1}, "Q2": {"max_score": 50, "category_id": 1}, "Exam": {"max_score": 100, "category_id": 2}, "Lab": {"max_score": 10, "category_id": 3}}
+    categories = {1: {"weight": 0.25, "counting": "points"}, 2: {"weight": 0.6, "counting": "points"}, 3: {"weight": 0.15, "counting": "equal"}, 4: {"weight": 0.2, "counting": "points"}}
+    scores = {"Q1": 7, "Q2": 44, "Exam": 81, "Lab": None}
+    results = find_category_results(scores, assessments, categories)
+    assert results == {1: Fraction(51, 70), 2: Fraction(81, 100), 3: None, 4: None}
+    total = sum(results[key] * Fraction(str(categories[key]["weight"])) for key in (1, 2)) / Fraction(85, 100) * Fraction(120, 100) * 100
+    assert exact_percentage(scores, assessments, categories) == total
