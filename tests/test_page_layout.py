@@ -139,6 +139,7 @@ def test_the_attendance_views_have_the_same_top_row_and_left_edge(full_class, op
         status = page.get_by_role("list", name="Totals of this day").locator("xpath=..").get_by_text("Saved").bounding_box()
         day = page.get_by_role("combobox", name="Class day", exact=True).bounding_box()
         search = page.get_by_role("searchbox", name="Search students").locator("xpath=..").bounding_box()
+        mark = page.get_by_role("button", name="Mark all present").bounding_box()
         before, after = (page.get_by_role("button", name=name, exact=True).bounding_box() for name in ("Class day before", "Next class day"))
         page.get_by_role("button", name="Results", exact=True).click()
         page.get_by_role("table").wait_for()
@@ -146,10 +147,16 @@ def test_the_attendance_views_have_the_same_top_row_and_left_edge(full_class, op
         # The table has all the room, and goes to the edge of the screen on a phone
         table, edges = page.get_by_role("region", name="Attendance of every student").bounding_box(), take[1]
         assert (table["x"], table["x"] + table["width"]) == ((0, edges["tabs"][2]) if size == PHONE else (edges["left"], edges["right"]))
-        # The list is as wide as the content of the other tabs. The date picker and search start with it, and the save status ends with it
+        # The list is as wide as the content of the other tabs. The date picker starts with it, and the save status ends with it
         assert_centered(students, edges)
         assert students["width"] == min(CONTENT_WIDTH, edges["right"] - edges["left"])
-        assert day["x"] == search["x"] == students["x"] and 0 <= students["x"] + students["width"] - status["x"] - status["width"] <= 20
+        # On a computer the day is on the left of one row, and search and Mark all present on the right. Smaller screens have more rows
+        if size in (DESKTOP, WIDE):
+            assert day["y"] + day["height"] / 2 == search["y"] + search["height"] / 2 and mark["x"] + mark["width"] == students["x"] + students["width"]
+            assert after["x"] + after["width"] < search["x"] < mark["x"]
+        else:
+            assert search["x"] == students["x"] and search["y"] > day["y"] + day["height"]
+        assert day["x"] == students["x"] and 0 <= students["x"] + students["width"] - status["x"] - status["width"] <= 20
         assert day["x"] + day["width"] <= before["x"] < before["x"] + before["width"] <= after["x"] <= before["x"] + before["width"] + 4  # both arrows, right of it
         page.get_by_role("button", name="Take attendance", exact=True).click()
         page.get_by_role("button", name="Mark all present").wait_for()
@@ -311,6 +318,7 @@ def test_the_overview_opens_the_place_to_fix(full_class, open_page):
     page = open_page(TEACHER, DESKTOP)
     for name, value in (("Quiz 2 1 score missing", ""), ("above the highest score", "11")):
         page.goto(f"/classes/{CS101}/overview")
+        assert "First" not in page.locator("main").text_content()  # no names
         page.get_by_role("link", name=name).click()
         page.wait_for_function("value => document.activeElement.tagName === 'INPUT' && document.activeElement.value === value", arg=value)
         assert page.url.endswith(f"/classes/{CS101}/grades")  # a refresh does not open it again
@@ -332,3 +340,163 @@ def test_the_overview_has_one_edit_button_per_section(full_class, open_page):
     dialog.get_by_role("button", name="Save targets").click()
     page.get_by_text("The class target is 70%.").wait_for()
     assert one("SELECT outcome_target, (SELECT target FROM learning_outcomes WHERE id = 1) FROM classes WHERE id = 1") == (70, 85)
+
+
+def test_the_overview_shows_three_things_to_fix_first(full_class, open_page):
+    execute_query("""
+        UPDATE grade_categories SET weight = 0.9 WHERE class_id = 1;
+        UPDATE scores SET score = 9 WHERE class_id = 1;
+        UPDATE scores SET score = NULL WHERE enrollment_id = 20 AND assessment_id < 5;
+        UPDATE scores SET score = 0, needs_review = true WHERE (enrollment_id, assessment_id) = (21, 3)
+    """)
+    for size in (PHONE, DESKTOP):
+        page = open_page(TEACHER, size)
+        page.goto(f"/classes/{CS101}/overview")
+        page.get_by_role("button", name="Show 4 more", exact=True).focus()  # 7 in all
+        lines = page.locator("section", has_text="Needs attention").first.get_by_role("link")
+        assert [line.locator("strong").text_content() for line in lines.all()] == ["Weights add up to 90%, not 100%", "1 old zero to review", "Quiz 1"]
+        page.keyboard.press("Enter")
+        assert lines.count() == 7 and lines.last.locator("strong").text_content() == "LO1 has no assessment that counts"
+        assert lines.nth(3).evaluate("line => line === document.activeElement")  # the keyboard goes on with the first new line
+
+
+def marks_on(session_id):
+    return one("SELECT count(*) FROM attendance_marks WHERE session_id = %s AND status = 'present'", (session_id,))[0]
+
+
+def test_undo_is_only_there_for_the_day_on_the_screen(full_class, open_page):
+    execute_query("DELETE FROM attendance_marks WHERE session_id IN (19, 20) AND enrollment_id > 2")
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/attendance?day=20")
+    undo, mark, saved = page.get_by_role("button", name="Undo"), page.get_by_role("button", name="Mark all present"), page.get_by_text("Saved", exact=True)
+
+    def mark_all():
+        mark.click()
+        undo.wait_for()
+        saved.wait_for()
+
+    for leave in (
+        lambda: page.get_by_role("button", name="Class day before", exact=True).click(), lambda: page.get_by_role("button", name="Results", exact=True).click(),
+        lambda: page.get_by_role("link", name="Grades", exact=True).click(), lambda: page.get_by_role("link", name="Home", exact=True).click(),
+    ):
+        execute_query("DELETE FROM attendance_marks WHERE session_id = 20 AND enrollment_id > 2")
+        page.goto(f"/classes/{CS101}/attendance?day=20")
+        mark_all()
+        leave()
+        undo.wait_for(state="detached")
+        assert marks_on(20) == 30 and marks_on(19) == 2
+
+    # The one of another day only changes that day
+    page.goto(f"/classes/{CS101}/attendance?day=19")
+    mark_all()
+    undo.click()
+    page.get_by_text("Not marked 28").wait_for()
+    saved.wait_for()
+    assert (marks_on(19), marks_on(20)) == (2, 30)
+
+
+def test_undo_of_scores_goes_with_the_grades_tab(full_class, open_page):
+    page = open_page(TEACHER, DESKTOP)
+    undo = page.get_by_role("button", name="Undo")
+
+    def paste():
+        page.goto(f"/classes/{CS101}/grades")
+        page.locator("[data-row='0'][data-col='0']").click()
+        page.keyboard.press("Escape")
+        page.evaluate("""() => {
+            const data = new DataTransfer();
+            data.setData("text/plain", "7\\n8");
+            document.activeElement.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+        }""")
+        undo.wait_for()
+        page.get_by_text("Saved", exact=True).wait_for()
+
+    paste()
+    assert one("SELECT count(*) FROM scores WHERE score IS NOT NULL") == (2,)
+    undo.click()
+    page.wait_for_timeout(300)
+    page.get_by_text("Saved", exact=True).wait_for()
+    assert one("SELECT count(*) FROM scores WHERE score IS NOT NULL") == (0,)
+    paste()
+    page.get_by_role("link", name="Classwork", exact=True).click()
+    undo.wait_for(state="detached")
+    assert one("SELECT count(*) FROM scores WHERE score IS NOT NULL") == (2,)
+
+
+@pytest.mark.parametrize("tab,change,sent_to", [
+    ("grades", lambda page: (page.locator("[data-row='0'][data-col='0']").click(), page.keyboard.type("5"), page.keyboard.press("Enter")), "**/scores"),
+    ("attendance", lambda page: page.get_by_role("list", name="Students", exact=True).get_by_text("Absent", exact=True).first.click(), "**/marks"),
+    ("outcomes", lambda page: page.get_by_role("checkbox", name="Link LO1 to PO1").click(), "**/links/*"),
+], ids=["grades", "attendance", "outcomes"])
+def test_the_save_status_is_the_same_everywhere(full_class, open_page, tab, change, sent_to):
+    page = open_page(TEACHER, DESKTOP)
+    status = page.get_by_role("status").filter(has_text="av")
+    page.goto(f"/classes/{CS101}/{tab}")
+    page.get_by_text("Saved", exact=True).wait_for()
+    look = lambda: status.locator("xpath=..").evaluate("pill => { const { backgroundColor, color, borderRadius, height } = getComputedStyle(pill); return [backgroundColor, color, borderRadius, height]; }")  # noqa: E731
+    assert look()[:2] == ["rgb(231, 244, 236)", "rgb(27, 110, 60)"] and look()[3] == "44px"
+    page.route(sent_to, lambda route: route.abort() if route.request.method == "PUT" else route.fallback())
+    change(page)
+    status.filter(has_text="Not saved").wait_for()
+    page.wait_for_timeout(100)
+    assert look()[:2] == ["rgb(253, 234, 234)", "rgb(179, 19, 31)"]
+    page.unroute(sent_to)
+    page.get_by_role("button", name="Retry", exact=True).click()
+    page.get_by_text("Saved", exact=True).wait_for()
+    saved = {"grades": "SELECT score FROM scores WHERE score IS NOT NULL", "attendance": "SELECT status FROM attendance_marks WHERE status = 'absent'",
+             "outcomes": "SELECT count(*) FROM learning_outcome_links"}[tab]
+    assert one(saved) == {"grades": (5,), "attendance": ("absent",), "outcomes": (0,)}[tab]
+
+
+def test_a_category_that_is_one_assessment_is_shown_once(full_class, open_page):
+    execute_query("""
+        UPDATE grade_categories SET weight = 0.6 WHERE class_id = 1;
+        INSERT INTO grade_categories (class_id, name, weight, display_order) VALUES (1, 'final exam', 0.3, 2), (1, 'Laboratory reports of the whole year', 0.1, 3);
+        INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id)
+            SELECT 1, CASE WHEN weight = 0.3 THEN 'Final Exam' ELSE 'Lab' END, 'x', 'Exam', '2026-10-02', 50, id FROM grade_categories WHERE class_id = 1 AND weight < 0.5
+    """)
+    page = open_page(TEACHER, WIDE)
+    page.goto(f"/classes/{CS101}/grades")
+    page.get_by_role("grid").wait_for()
+    headings = [" ".join(heading.text_content().split()) for heading in page.get_by_role("grid").get_by_role("columnheader").all()]
+    assert [heading for heading in headings if "xam" in heading] == ["Final Examout of 5030%"]
+    assert any(heading.startswith("Laboratory reports of the whole year") for heading in headings)
+    # Every column of scores still has one heading above it, in the same order
+    titles = page.locator("thead [scope=col]").evaluate_all("cells => cells.map(cell => [cell.getBoundingClientRect().x, cell.textContent]).sort((a, b) => a[0] - b[0]).map(([, text]) => text)")
+    assert [title[:6] for title in titles] == ["Studen", *(f"Quiz {number}" for number in range(1, 7)), "Final ", "Labout", "Percen", "Final "]
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/grades")
+    page.get_by_role("grid").wait_for()
+    # A name that is cut off shows on keyboard focus, beside the columns that stay in place
+    name = page.get_by_text("Laboratory reports of the whole year", exact=True).first
+    name.focus()
+    page.get_by_role("tooltip").wait_for()
+    shown = name.bounding_box()
+    assert shown["x"] + shown["width"] <= page.get_by_role("columnheader", name="Percentage").bounding_box()["x"] + 1
+
+
+def test_a_general_education_course_shows_its_own_outcomes_first(full_class, open_page):
+    execute_query("UPDATE courses SET is_ge = true WHERE id = 1")
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/outcomes")
+    page.get_by_role("heading", name="Link to general education outcomes").wait_for()
+    # The link to PO1 is still there, and still counts
+    text = page.locator("main").text_content()
+    assert text.index("General education has no outcomes yet.") < text.index("Program outcomes (optional)")
+    assert page.get_by_role("checkbox", name="Link LO1 to PO1").is_checked() and one("SELECT count(*) FROM learning_outcome_links") == (1,)
+
+    execute_query("INSERT INTO outcomes (code, description, display_order) VALUES ('GE1', 'Communicate', 1)")
+    page.reload()
+    page.get_by_text("LO1 has no general education outcome.").wait_for()
+    assert [box.get_attribute("aria-label") for box in page.get_by_role("checkbox").all()] == ["Link LO1 to GE1", "Link LO1 to PO1"]
+    page.get_by_role("checkbox", name="Link LO1 to GE1").check()
+    page.get_by_text("LO1 has no general education outcome.").wait_for(state="detached")
+    page.get_by_text("Saved", exact=True).wait_for()
+    assert one("SELECT count(*) FROM learning_outcome_links") == (2,)
+
+
+def test_other_courses_keep_their_title(full_class, open_page):
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/outcomes")
+    page.get_by_role("heading", name="Link to program outcomes").wait_for()
+    assert "optional)" not in page.locator("main").text_content()
