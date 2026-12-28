@@ -96,7 +96,7 @@ export default function LoginPage() {
   if (isSignedIn) return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="grid min-h-dvh grid-rows-[11rem_1fr] bg-sheet lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-1">
+    <div data-whole-page="" className="grid min-h-dvh grid-rows-[11rem_1fr] bg-sheet lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-1">
       <div className="bg-maroon lg:order-1">
         <Weave cover={APP_COVER} scale={1.5} />
       </div>
