@@ -1,6 +1,6 @@
 const REASONS = { waiting: "Still saving", saving: "Still saving", failed: "Not saved" };
 
-/** Names every student and assessment that is holding things up. */
+/** Names everything that is holding things up. */
 export default function UnsavedList({ items, nameOf }) {
   return (
     <ul className="mt-4 max-h-72 divide-y divide-line overflow-y-auto rounded-2xl border border-line">

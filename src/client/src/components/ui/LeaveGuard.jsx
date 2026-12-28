@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useBlocker } from "react-router-dom";
-import Button from "../../components/ui/Button";
-import Dialog from "../../components/ui/Dialog";
+import Button from "./Button";
+import Dialog from "./Dialog";
 import UnsavedList from "./UnsavedList";
 
-/** Warns before leaving while a score or an attendance mark is being typed, waiting, failed or invalid. */
+/** Warns before leaving while a score, an attendance mark or a link is being typed, waiting, failed or invalid. */
 export default function LeaveGuard({ book, nameOf, what = "scores" }) {
   const summary = useSyncExternalStore(book.subscribe, book.getSummary);
   const hasProblems = summary.failed > 0 || summary.invalid > 0;
