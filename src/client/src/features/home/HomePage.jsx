@@ -8,9 +8,8 @@ import Menu from "../../components/ui/Menu";
 import Notice from "../../components/ui/Notice";
 import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import SchoolLogo from "../../components/ui/SchoolLogo";
 import Weave from "../../components/ui/Weave";
-import { FULL_NAME, pageTitle } from "../../lib/app.js";
+import { pageTitle } from "../../lib/app.js";
 import { classUrl, groupClassesByTerm, termLabel } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { SCALE_LABELS } from "../../lib/gradingScale";
@@ -112,10 +111,6 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 lg:px-10 lg:py-10">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
-        <p className="flex w-full items-center gap-3 text-lg font-semibold">
-          <SchoolLogo className="h-10" />
-          {FULL_NAME}
-        </p>
         <h1 className="mr-auto text-3xl font-bold tracking-tight sm:text-4xl">Your classes</h1>
         <Button variant="primary" icon={Plus} onClick={() => navigate("/classes/new")}>New class</Button>
       </div>

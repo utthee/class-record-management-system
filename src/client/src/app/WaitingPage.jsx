@@ -22,7 +22,7 @@ export default function WaitingPage({ user, onCheck, onSignOut }) {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-sheet px-6 py-12">
+    <main data-whole-page="" className="grid min-h-dvh place-items-center bg-sheet px-6 py-12">
       <div className="w-full max-w-md">
         <Logo size={56} />
         <h1 className="mt-8 flex items-center gap-3 text-3xl font-bold tracking-tight">
