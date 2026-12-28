@@ -1,0 +1,30 @@
+import { cn } from "../../lib/cn";
+import { INCOMPLETE } from "../../lib/labels";
+import { whyIncomplete } from "./overview";
+
+/** The class in one row of numbers. While counted work is missing, the results are only so far. */
+export default function ResultSummary({ data }) {
+  const { average, passing, failing, incomplete, attendance_rate: rate } = data.results;
+  const isSoFar = incomplete > 0;
+  const facts = [
+    [isSoFar ? "Class average so far" : "Class average", average === null ? "–" : `${average}%`],
+    [isSoFar ? "Passing so far" : "Passing", passing],
+    [isSoFar ? "Failing so far" : "Failing", failing],
+    [INCOMPLETE, incomplete],
+    ...(rate === null ? [] : [["Attendance rate", `${rate}%`]]),
+  ];
+  return (
+    <section aria-label="Summary">
+      <dl className={cn("grid grid-cols-2 gap-x-6 border-y border-line sm:grid-cols-3", facts.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4")}>
+        {facts.map(([name, value], index) => (
+          // The average has the first row of a phone if the others fill the rest
+          <div key={name} className={cn("flex flex-col-reverse py-4", index === 0 && facts.length === 5 && "max-sm:col-span-2")}>
+            <dt className="text-ink-soft">{name}</dt>
+            <dd className="tabular text-3xl leading-tight font-bold tracking-tight">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {isSoFar && <p className="mt-2 text-ink-soft">{whyIncomplete(data)}</p>}
+    </section>
+  );
+}

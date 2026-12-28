@@ -23,7 +23,7 @@ import LoginPage from "../features/auth/LoginPage";
 import ClassFormPage from "../features/classes/ClassFormPage";
 import ClassLayout from "../features/classes/ClassLayout";
 import DeletedClassesPage from "../features/classes/DeletedClassesPage";
-import OverviewTab from "../features/classes/OverviewTab";
+import OverviewTab from "../features/overview/OverviewTab";
 import GradesTab from "../features/grades/GradesTab";
 import ClassScalePage from "../features/grades/gradingScale/ClassScalePage";
 import HomePage from "../features/home/HomePage";

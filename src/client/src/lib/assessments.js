@@ -9,17 +9,6 @@ export const TYPES = [
   { name: "Others", plural: "Others" },
 ];
 
-const OTHERS = TYPES.at(-1);
-
-/** Group by type, to count them. */
-export function groupByType(assessments) {
-  return TYPES.map((type) => ({
-    ...type,
-    items: assessments
-      .filter((item) => (TYPES.find(({ name }) => name === item.type) ?? OTHERS) === type),
-  })).filter(({ items }) => items.length > 0);
-}
-
 export const percent = (fraction) => `${Math.round(fraction * 1000) / 10}%`;
 
 /** The weights of categories as a percentage, without rounding noise such as 99.99999. */
