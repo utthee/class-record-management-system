@@ -270,20 +270,20 @@ def test_the_report_of_grades_has_only_final_grades(full_class, open_page):
         UPDATE scores SET score = NULL WHERE class_id = 1 AND enrollment_id = 7
     """)
     page = open_page(TEACHER, DESKTOP)
-    start_print(page, f"/classes/{CS101}/grades")
-    question = page.get_by_role("dialog")
-    assert "2 students will have INC as the final grade, because 7 scores are missing." in question.text_content()
-    assert question.get_by_role("checkbox").count() == 0  # attendance has a paper of its own
-    question.get_by_role("button", name="Print anyway").click()
-    page.wait_for_function("window.isPrinting")
+    for size in ("A4", "Legal"):  # the report closes after every print
+        start_print(page, f"/classes/{CS101}/grades")
+        question = page.get_by_role("dialog")
+        assert "2 students will have INC as the final grade, because 7 scores are missing." in question.text_content()
+        assert question.get_by_role("checkbox").count() == 0  # attendance has a paper of its own
+        question.get_by_role("button", name="Print anyway").click()
+        page.wait_for_function("window.isPrinting")
 
-    paper = page.locator("#print-page > table")
-    assert "Report of Grades" in paper.locator("thead").text_content() and "so far" not in paper.text_content().lower()
-    rows = [[cell.text_content() for cell in row.locator("td").all()] for row in page.locator("#print-page > table > tbody > tr:has(> td:nth-child(6))").all()]
-    assert len(rows) == 35
-    results = [tuple(row[3:]) for row in rows]
-    assert (results.count(("90.00", "1.50", "Passing")), results.count(("10.00", "5.00", "Failed")), results.count(("", "INC", "Incomplete"))) == (32, 1, 2)
-    for size in ("A4", "Legal"):
+        paper = page.locator("#print-page > table")
+        assert "Report of Grades" in paper.locator("thead").text_content() and "so far" not in paper.text_content().lower()
+        rows = [[cell.text_content() for cell in row.locator("td").all()] for row in page.locator("#print-page > table > tbody > tr:has(> td:nth-child(6))").all()]
+        assert len(rows) == 35
+        results = [tuple(row[3:]) for row in rows]
+        assert (results.count(("90.00", "1.50", "Passing")), results.count(("10.00", "5.00", "Failed")), results.count(("", "INC", "Incomplete"))) == (32, 1, 2)
         assert page.pdf(format=size, prefer_css_page_size=True).count(b"/Type /Page\n") == 1, size
 
 
