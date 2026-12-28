@@ -1,8 +1,9 @@
 import { Target } from "lucide-react";
 import { useState } from "react";
+import { AttentionLine } from "../../components/ui/AttentionList";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { groupKey, listOutcomes, NEEDS_SETUP } from "../../lib/programOutcomes";
-import HighScoreNotice from "../grades/HighScoreNotice";
+import { namedHighScoreItem } from "../grades/gradeAttention";
 import MissingPrograms from "./MissingPrograms";
 import ProgramPicker from "./ProgramPicker";
 import ResultList from "./ResultList";
@@ -28,7 +29,7 @@ export default function ProgramOutcomesView({ classInfo, nameOf, onCorrect }) {
   const program = data.programs.find((item) => groupKey(item) === chosen) ?? data.programs[0];
   return (
     <div className="space-y-6 pt-6">
-      <HighScoreNotice scores={data.high_scores} nameOf={nameOf} onCorrect={onCorrect} />
+      <AttentionLine items={[namedHighScoreItem(data.high_scores, nameOf, onCorrect)].filter(Boolean)} />
       <ProgramPicker programs={data.programs} value={groupKey(program)} onChange={setChosen} />
       <ResultList outcomes={program.outcomes} target={data.target} note={sourceFor(program)} />
       <div className="max-w-prose space-y-2 border-t border-line pt-4 text-ink-soft">

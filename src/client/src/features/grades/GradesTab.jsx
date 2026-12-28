@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
+import { AttentionLine } from "../../components/ui/AttentionList";
 import Button, { IconButton } from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import LeaveGuard from "../../components/ui/LeaveGuard";
@@ -27,7 +28,7 @@ import ProgramOutcomesView from "../outcomes/ProgramOutcomesView";
 import EmailDialog from "./EmailDialog";
 import { exportClass } from "./exportClass";
 import { loadReport } from "./gradeReport";
-import GradeNotices from "./GradeNotices";
+import { namedHighScoreItem, oldZeroItem, weightItem } from "./gradeAttention";
 import GradeTable from "./GradeTable";
 import { gradeWarnings } from "./gradeWarnings";
 import PrintReport from "./PrintReport";
@@ -188,6 +189,9 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
     setParams({}, { replace: true });
   }, [hasLink, setParams]);
 
+  // In the order of the Overview
+  const toFix = [weightItem(categories, classInfo), namedHighScoreItem(book.getHighScores(), nameOf, correct), oldZeroItem(oldZeroCount, { onAction: reviewZeros })].filter(Boolean);
+
   const openReport = async () => {
     setQuestion(null);
     try {
@@ -259,7 +263,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
         </div>
 
         <div className="pt-4 empty:hidden">
-          <GradeNotices classInfo={classInfo} categories={categories} highScores={book.getHighScores()} oldZeros={oldZeroCount} nameOf={nameOf} onCorrect={correct} onReview={reviewZeros} />
+          <AttentionLine items={toFix} />
         </div>
         <div className="pt-4">
           {shown.length === 0 ? (

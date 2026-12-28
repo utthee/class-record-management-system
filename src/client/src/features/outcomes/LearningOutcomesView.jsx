@@ -1,5 +1,6 @@
 import { Target, TrendingDown, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
+import { AttentionLine } from "../../components/ui/AttentionList";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
@@ -7,7 +8,7 @@ import { linkedPrograms } from "../../lib/programOutcomes";
 import { count } from "../../lib/count";
 import { sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
-import HighScoreNotice from "../grades/HighScoreNotice";
+import { namedHighScoreItem } from "../grades/gradeAttention";
 import { describeOutcomes, showPercent, studentResult } from "./learningOutcomes";
 import OutcomeResult from "./OutcomeResult";
 import OutcomeTarget, { ClassTarget } from "./OutcomeTarget";
@@ -87,7 +88,7 @@ export default function LearningOutcomesView({ classInfo, nameOf, onCorrect, onT
   return (
     <div className="pt-6">
       <div className="space-y-6">
-        <HighScoreNotice scores={data.high_scores} nameOf={nameOf} onCorrect={onCorrect} />
+        <AttentionLine items={[namedHighScoreItem(data.high_scores, nameOf, onCorrect)].filter(Boolean)} />
         <div>
           <ClassTarget target={data.class_target} onChange={targets.openClass} />
           <p className="mt-1 text-ink-soft">

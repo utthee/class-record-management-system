@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findAttention, gradeBars, includedText, inShort, isStarted, setupSteps, whyIncomplete } from "./overview.js";
+import { findAttention, gradeBars, includedText, isStarted, setupSteps, whyIncomplete } from "./overview.js";
+import { inShort } from "../../lib/count.js";
 
 const CLASS = { id: 7 };
 const QUIET = {

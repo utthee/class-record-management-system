@@ -1,18 +1,9 @@
 /** What the Overview says about the numbers from Flask, see src/overview/model.py. */
 import { totalWeight } from "../../lib/assessments.js";
 import { classUrl } from "../../lib/classes.js";
-import { count } from "../../lib/count.js";
+import { count, inShort } from "../../lib/count.js";
 import { INCOMPLETE } from "../../lib/labels.js";
-
-const NAMES = 3; // in one line
-export const SHOWN = 3; // before Show more
-
-/** "A, B and C", or "A, B, C and 4 more". */
-export function inShort(names, most = NAMES) {
-  const shown = names.slice(0, most);
-  if (names.length > most) return `${shown.join(", ")} and ${names.length - most} more`;
-  return shown.length < 2 ? shown.join("") : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
-}
+import { highScoreItem, oldZeroItem, weightItem } from "../grades/gradeAttention.js";
 
 /** If the class has students, assessments and a score. Before that there is nothing to show but how to start. */
 export const isStarted = ({ students, assessments, has_scores }) => students > 0 && assessments > 0 && has_scores;
@@ -28,18 +19,13 @@ export function findAttention(data, classInfo) {
   const hasStarted = isStarted(data); // before that, the setup steps say the rest
   const add = (key, title, text, address, action) => items.push({ key, title, text, to: address, action });
 
-  const total = totalWeight(categories);
-  if (total !== 100) add("weights", `Weights add up to ${total}%, not 100%`, `Final percentages are too ${total < 100 ? "low" : "high"} until this is fixed.`, to("categories"), "Edit categories");
   const high = attention.high_scores;
-  if (high.length > 0) {
-    const [{ enrollment_id: student, title }] = high;
-    add("high", `${count(high.length, "score is", "scores are")} above the highest score`, `In ${inShort([...new Set(high.map((item) => item.title))])}.`,
-      to(`grades?${new URLSearchParams({ student, assessment: title })}`), "Correct");
-  }
-  if (attention.old_zeros > 0) {
-    const isOne = attention.old_zeros === 1;
-    add("zeros", `${count(attention.old_zeros, "old zero", "old zeros")} to review`, `${isOne ? "It" : "They"} may be ${isOne ? "a missing score" : "missing scores"}, and ${isOne ? "counts" : "count"} as 0 for now.`, to("grades?review=zeros"), "Review");
-  }
+  const first = high[0] && new URLSearchParams({ student: high[0].enrollment_id, assessment: high[0].title });
+  items.push(...[
+    weightItem(categories, classInfo),
+    highScoreItem(high.length, `In ${inShort([...new Set(high.map(({ title }) => title))])}.`, { to: to(`grades?${first}`) }),
+    oldZeroItem(attention.old_zeros, { to: to("grades?review=zeros") }),
+  ].filter(Boolean));
   if (hasStarted) {
     for (const { id, title, students } of attention.missing) {
       add(`missing-${id}`, title, students === data.students ? "Nobody has a score yet" : `${count(students, "score")} missing`, to(`grades?${new URLSearchParams({ assessment: title })}`), "Enter scores");

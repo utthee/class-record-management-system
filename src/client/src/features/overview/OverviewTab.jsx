@@ -1,10 +1,10 @@
 import { api } from "../../api/client";
+import AttentionList from "../../components/ui/AttentionList";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import TabPage from "../../components/ui/TabPage";
 import { classApi, classUrl } from "../../lib/classes";
 import { useApi } from "../../lib/useApi";
 import { useClass } from "../classes/useClass";
-import AttentionList from "./AttentionList";
 import CategoryList from "./CategoryList";
 import GradeChart from "./GradeChart";
 import OutcomeList from "./OutcomeList";
