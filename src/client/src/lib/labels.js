@@ -11,3 +11,9 @@ export const finalGrade = "final grade";
 export const INCOMPLETE = "INC";
 export const GRADE_SO_FAR = "Grade so far";
 export const soFar = (value) => `${value} so far`;
+
+/** The status of a grade from Flask. Excel uses the same words, see status_of in class_workbook.py. */
+export function statusOf({ final_grade, is_incomplete }) {
+  if (is_incomplete) return "Incomplete";
+  return Number(final_grade) <= 3 ? "Passing" : "Failed";
+}

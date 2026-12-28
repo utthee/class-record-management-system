@@ -5,4 +5,7 @@ export const longDate = (isoDate) =>
 
 export const shortDate = (date) => new Date(date).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
 
+/** The date of today, as "December 28, 2026". */
+export const today = () => new Date().toLocaleDateString("en-PH", { dateStyle: "long" });
+
 export const dateAndTime = (date) => new Date(date).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });

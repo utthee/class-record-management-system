@@ -18,7 +18,7 @@ LOGO_FILE = Path(__file__).parent.parent.parent / "msu-iit-logo.png"
 ALT_TEXT = "Seal of MSU-IIT"
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 LARGEST = 2_000_000  # bytes. It goes into every email and Excel file
-EMAIL_HEIGHT = 48  # pixels
+EMAIL_HEIGHT = 32  # pixels
 CONTENT_ID = "school-logo"
 EMAIL_PLACE = "<!--school-logo-->"  # where gradeEmail.js leaves room for it
 
@@ -71,6 +71,6 @@ def add_to_email(html: str, logo: Logo | None) -> tuple[str, list[dict]]:
     if logo is None or EMAIL_PLACE not in html:
         return html.replace(EMAIL_PLACE, ""), []
     width = round(EMAIL_HEIGHT * logo.width / logo.height)
-    image = f'<td style="padding-right:16px;"><img src="cid:{CONTENT_ID}" width="{width}" height="{EMAIL_HEIGHT}" alt="{ALT_TEXT}" style="display:block;border:0;"></td>'
+    image = f'<td class="logo" style="padding:0;"><img src="cid:{CONTENT_ID}" width="{width}" height="{EMAIL_HEIGHT}" alt="{ALT_TEXT}" style="display:block;border:0;font-size:9px;line-height:10px;"></td>'
     attachment = {"filename": LOGO_FILE.name, "content": base64.b64encode(logo.content).decode(), "content_type": "image/png", "content_id": CONTENT_ID}
     return html.replace(EMAIL_PLACE, image, 1).replace(EMAIL_PLACE, ""), [attachment]

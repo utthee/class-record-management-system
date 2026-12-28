@@ -167,7 +167,7 @@ def test_one_email_has_the_logo_in_it(teacher, logo, outbox, copies):
     [email], batch = outbox["single"], outbox["batch"]
     [file] = email["attachments"]
     assert batch == [] and base64.b64decode(file["content"]) == picture() and file["content_id"] == "school-logo"
-    assert '<img src="cid:school-logo" width="45" height="48" alt="Seal of MSU-IIT"' in email["html"] and "<!--" not in email["html"]
+    assert '<img src="cid:school-logo" width="30" height="32" alt="Seal of MSU-IIT"' in email["html"] and "<!--" not in email["html"]
 
 
 def test_a_real_batch_can_not_have_it(teacher, logo, outbox):

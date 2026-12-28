@@ -1,62 +1,96 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FULL_NAME } from "../../lib/app.js";
+import { FULL_NAME, STUDENT_NOTE } from "../../lib/app.js";
 import { gradeEmail } from "./gradeEmail.js";
 
+const quiz = { title: "Rizal'S Quiz", date_given: "2026-10-01", category_id: 1, is_counted: true, share: 0.25, max_score: 50 };
+const final = { title: "Final", date_given: "2026-10-02", category_id: 2, is_counted: true, share: 0.75, max_score: 100 };
+const practice = { title: "Practice", date_given: "2026-10-02", category_id: 2, is_counted: false, share: 0, max_score: 10 };
+const ana = {
+  first_name: "Ana <b>", last_name: "Cruz", email: "ana@example.com", percentage: "80.90", final_grade: "1.75", grade_so_far: null, is_incomplete: false,
+  missing: [], waiting: [], category_results: { 1: "86.00", 2: "79.20" }, "Rizal'S Quiz": 43, Final: 79.2, Practice: 5,
+};
 const DETAILS = {
-  student: { first_name: "Ana <b>", last_name: "Cruz", email: "ana@example.com", percentage: "80.90", final_grade: "1.75", "Rizal'S Quiz": 43, is_incomplete: false },
-  assessments: [{ title: "Rizal'S Quiz", date_given: "2026-10-01", category_id: 1, is_counted: true, share: 0.0712, max_score: 50 }],
+  student: ana,
+  assessments: [quiz, final, practice],
   categories: [{ id: 1, name: "Quizzes & drills", weight: 0.25, counting: "points" }, { id: 2, name: "Final exam", weight: 0.75, counting: "points" }],
   classInfo: { course_code: "CS101", section_code: "CS3", academic_year: "2026-2027", semester: "1st Semester" },
   courseName: "Programming & Design",
   minimums: [97.5, 92, 86, 80, 74, 68, 62, 56, 50],
   teacher: "Sample Teacher",
+  sentOn: "December 28, 2026",
 };
-const email = gradeEmail(DETAILS);
+const emailFor = (student, more) => gradeEmail({ ...DETAILS, ...more, student: { ...ana, ...student } });
+const wordsOf = (html) => html.replace(/<style>.*?<\/style>/s, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace("&nbsp; ", "");
+const isIncomplete = { final_grade: "INC", grade_so_far: "1.50", percentage: "86.00", is_incomplete: true, Final: null, missing: ["Final"], category_results: { 1: "86.00", 2: null } };
 
-test("keeps the recipient, subject and text format", () => {
-  assert.equal(email.to, "ana@example.com");
-  assert.equal(email.subject, "Grades for CS101 - CS3");
-  assert.equal(email.text, "Grades for Ana <b> Cruz: 80.90% (Final grade: 1.75)\nGrading scale: 1.00: 97.5 and up; 1.25: 92 to 97.49; 1.50: 86 to 91.99; 1.75: 80 to 85.99; 2.00: 74 to 79.99; 2.25: 68 to 73.99; 2.50: 62 to 67.99; 2.75: 56 to 61.99; 3.00: 50 to 55.99; 5.00: Below 50");
+test("has everything in this order, with escaped names", () => {
+  const { to, subject, html } = emailFor();
+  assert.deepEqual([to, subject], ["ana@example.com", "Grades for CS101 - CS3"]);
+  assert.equal(wordsOf(html.split("<body")[1]).replace(/^[^>]*> ?/, "").trim(), [
+    `${FULL_NAME} Programming &amp; Design CS101 CS3, 1st Semester, A.Y. 2026-2027`,
+    "Dear Ana &lt;b&gt; Cruz,",
+    "Final grade 1.75 Percentage 80.90% Status Passing",
+    "Scores by category",
+    "Quizzes &amp; drills 25% of grade 86.00% Rizal&#39;S Quiz 43 / 50",
+    "Final exam 75% of grade 79.20% Final 79.2 / 100 Practice (Not counted) 5 / 10",
+    "Grading scale. 1.00: 97.5 and up; 1.25: 92 to 97.49; 1.50: 86 to 91.99; 1.75: 80 to 85.99; 2.00: 74 to 79.99; 2.25: 68 to 73.99; 2.50: 62 to 67.99; 2.75: 56 to 61.99; 3.00: 50 to 55.99; 5.00: Below 50.",
+    "Sample Teacher Sent December 28, 2026",
+    "Questions about your grade? Contact your teacher.",
+    STUDENT_NOTE,
+  ].join(" "));
 });
 
-test("shows the scores and escapes names", () => {
-  for (const text of ["Ana &lt;b&gt; Cruz", "Rizal&#39;S Quiz", "about 7% of grade", "Quizzes &amp; drills, 25% of grade", "Final exam, 75% of grade", "Nothing here yet", "43 out of 50", "80.90%", "Good Standing", "Final grade", "92 to 97.49", "Below 50", "Programming &amp; Design"]) {
-    assert.ok(email.html.includes(text), text);
-  }
-  assert.ok(!email.html.includes("<b>") && !email.html.includes("Incomplete"));
+test("uses the status words of the app", () => {
+  assert.ok(emailFor({ final_grade: "3.00" }).text.includes("Status: Passing"));
+  assert.ok(emailFor({ final_grade: "5.00" }).text.includes("Status: Failed"));
+  assert.ok(emailFor(isIncomplete).text.includes("Status: Incomplete"));
 });
 
-test("marks a grade with missing scores as incomplete", () => {
-  const assessments = [...DETAILS.assessments, { title: "Final", date_given: "2026-10-02", category_id: 2, is_counted: true, share: 0.75, max_score: 100 }, { title: "Practice", date_given: "2026-10-02", category_id: 2, is_counted: false, share: 0, max_score: 10 }];
-  const partial = gradeEmail({ ...DETAILS, assessments, student: { ...DETAILS.student, Final: null, Practice: 5, final_grade: "INC", grade_so_far: "1.75", is_incomplete: true } });
-  for (const text of ["Incomplete", "INC", "Grade so far", "1.75 so far", "Not scored yet", "80.90% so far", "Not counted in the grade", "5 out of 10"]) assert.ok(partial.html.includes(text), text);
-  assert.ok(!partial.html.includes("Good Standing") && !partial.html.includes("null"));
-  // 1.75 is never the final grade, not even without its label
-  assert.ok(!/>1\.75</.test(partial.html.split("Scores</h2>")[0]) && !partial.html.includes(">80.90%<"));
-  assert.ok(partial.text.startsWith("Grades for Ana <b> Cruz: Final grade: INC (incomplete). Grade so far: 1.75, percentage so far: 80.90%\n"));
-
-  const none = gradeEmail({
-    ...DETAILS,
-    assessments,
-    student: { ...DETAILS.student, "Rizal'S Quiz": null, Final: null, Practice: null, percentage: null, final_grade: "INC", grade_so_far: null, is_incomplete: true },
-  });
-  assert.ok(none.html.includes("INC") && !none.html.includes("null"));
-  assert.match(none.text, /Final grade: INC \(incomplete\)\. Nothing is scored yet\n/);
+test("shows INC, then the grade so far and what is missing", () => {
+  const { html, text } = emailFor(isIncomplete);
+  const words = wordsOf(html);
+  assert.ok(words.includes("Final grade INC Status Incomplete Grade so far: 1.50 (86.00%) Missing: Final "), words);
+  assert.ok(words.includes("Final exam 75% of grade No result yet Final Not scored yet Practice (Not counted) 5 / 10"), words);
+  // The grade so far is never the big one
+  assert.ok(html.includes("line-height:1.1;\">INC</strong>") && !words.includes("Percentage"));
+  assert.ok(text.includes("Final grade: INC\nStatus: Incomplete\nGrade so far: 1.50 (86.00%)\nMissing: Final\n"));
 });
 
-test("shows the attendance rate if attendance counts", () => {
-  const categories = [...DETAILS.categories, { id: 3, name: "Attendance", weight: 0.1, counting: "points", is_attendance: true }];
+test("without any score", () => {
+  const { html } = emailFor({ ...isIncomplete, percentage: null, grade_so_far: null, "Rizal'S Quiz": null, Practice: null, missing: ["Final", "Rizal'S Quiz"], category_results: { 1: null, 2: null } });
+  assert.ok(wordsOf(html).includes("Grade so far: Nothing is scored yet Missing: Rizal&#39;S Quiz, Final "));
+  assert.ok(!html.includes("null") && !html.includes("undefined"));
+});
+
+test("a long list of missing work is short at the top, and complete in the table", () => {
+  const many = Array.from({ length: 12 }, (_, index) => ({ ...quiz, title: `Quiz ${index + 10}` }));
+  const scores = Object.fromEntries(many.map(({ title }) => [title, null]));
+  const words = wordsOf(emailFor({ ...isIncomplete, ...scores }, { assessments: [...many, final] }).html);
+  assert.ok(words.includes("Missing: Quiz 10, Quiz 11, Quiz 12, Quiz 13, Quiz 14, and 8 more"), words);
+  assert.equal(words.split("Not scored yet").length - 1, 13);
+});
+
+test("a category without counted work", () => {
+  const { html } = emailFor({ ...isIncomplete, missing: [], waiting: ["Final exam"] }, { assessments: [quiz] });
+  assert.ok(wordsOf(html).includes("Missing: any counted work in Final exam"));
+  assert.ok(wordsOf(html).includes("Final exam 75% of grade No result yet No assessments yet"));
+});
+
+test("has attendance only if it counts", () => {
+  assert.ok(!/attendance/i.test(emailFor().html));
+  const categories = [...DETAILS.categories, { id: 3, name: "Class attendance", weight: 0.1, counting: "points", is_attendance: true }];
   for (const [attendance, text] of [[{ percentage: "87.50", is_marked: true }, "87.50%"], [{ percentage: null, is_marked: true }, "Excused"], [{ percentage: null, is_marked: false }, "Not marked"]]) {
-    const { html } = gradeEmail({ ...DETAILS, categories, student: { ...DETAILS.student, attendance } });
-    assert.ok(html.includes("Attendance rate") && html.includes(text), text);
+    const { html } = emailFor({ attendance, category_results: { ...ana.category_results, 3: attendance.percentage } }, { categories });
+    assert.ok(wordsOf(html).includes(`Class attendance 10% of grade ${text} Grading scale`), text);
   }
-  assert.ok(!email.html.includes("Attendance"));
+  const { text } = emailFor({ ...isIncomplete, waiting: ["Class attendance"], attendance: { percentage: null, is_marked: false }, category_results: { 1: "86.00", 2: null, 3: null } }, { categories });
+  assert.ok(text.includes("Missing: Final, attendance\n"));
 });
 
-test("says which app it is from, and leaves room for the logo of the school", () => {
-  assert.ok(email.html.includes(`Sent from ${FULL_NAME}.`));
-  assert.equal(email.html.split("<!--school-logo-->").length, 2);
-  assert.ok(email.html.indexOf("<!--school-logo-->") < email.html.indexOf("<h1"));
+test("leaves room for the logo of the school, above the name of the class", () => {
+  const { html } = emailFor();
+  assert.equal(html.split("<!--school-logo-->").length, 2);
+  assert.ok(html.indexOf("<!--school-logo-->") < html.indexOf("<h1"));
 });
