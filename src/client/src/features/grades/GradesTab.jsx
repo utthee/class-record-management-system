@@ -1,6 +1,6 @@
 import { CircleQuestionMark, EllipsisVertical, FileSpreadsheet, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
@@ -167,6 +167,28 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
     enrollment_id: students.find(({ student_number }) => student_number === item.studentId).enrollment_id,
     assessment_id: assessments.find(({ title }) => title === item.title).id,
   }))));
+
+  // The Overview links to what needs attention: ?assessment=Quiz 1 for the first student without a score, with
+  // &student=12 for the score of one enrollment, and ?review=zeros. It happens once, also after going back
+  const [params, setParams] = useSearchParams();
+  const openLink = useRef(null);
+  useEffect(() => {
+    openLink.current = () => {
+      if (params.get("review") === "zeros" && oldZeroCount > 0) reviewZeros();
+      const title = params.get("assessment");
+      if (!assessments.some((item) => item.title === title)) return;
+      const chosen = params.has("student")
+        ? students.find(({ enrollment_id }) => String(enrollment_id) === params.get("student"))
+        : students.find(({ student_number }) => book.getCell(student_number, title).text === "");
+      if (chosen) editScore(chosen.student_number, title);
+    };
+  });
+  const hasLink = params.has("review") || params.has("assessment");
+  useEffect(() => {
+    if (!hasLink) return;
+    openLink.current();
+    setParams({}, { replace: true });
+  }, [hasLink, setParams]);
 
   const openReport = async () => {
     setQuestion(null);
