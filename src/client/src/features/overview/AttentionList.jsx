@@ -1,7 +1,8 @@
 import { ChevronRight, CircleCheck, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "../../lib/cn";
+import { SHOWN } from "./overview";
 
 const line = "min-h-12 border-t border-warn/15 px-4 hover:bg-warn/10 focus-visible:-outline-offset-3 focus-visible:shadow-none sm:pl-13";
 
@@ -20,6 +21,11 @@ function Item({ item: { title, text, to, action } }) {
 /** What the teacher should look at. Every line opens the place where it can be fixed. */
 export default function AttentionList({ items }) {
   const [isOpen, setIsOpen] = useState(false);
+  const listRef = useRef(null);
+  // The button is gone then, so the keyboard goes on with the first new line
+  useEffect(() => {
+    if (isOpen) listRef.current?.querySelectorAll("a")[SHOWN]?.focus();
+  }, [isOpen]);
   if (items.length === 0) {
     return (
       <p className="flex items-center gap-3 rounded-2xl bg-good-tint px-4 py-3 text-good">
@@ -28,22 +34,16 @@ export default function AttentionList({ items }) {
       </p>
     );
   }
-  const hidden = isOpen ? 0 : items.filter(({ isExtra }) => isExtra).length;
-  const end = items.findIndex(({ isExtra }) => isExtra); // the button is where the hidden lines are
+  const hidden = isOpen ? 0 : Math.max(0, items.length - SHOWN);
   return (
     <section className="overflow-hidden rounded-2xl bg-warn-tint">
       <h2 className="flex items-center gap-3 px-4 pt-3 pb-2 text-lg font-bold text-warn">
         <TriangleAlert size={22} aria-hidden="true" className="shrink-0" />Needs attention
       </h2>
-      <ul>
-        {(hidden > 0 ? items.slice(0, end) : items).map((item) => <Item key={item.key} item={item} />)}
-        {hidden > 0 && (
-          <>
-            <li><button type="button" onClick={() => setIsOpen(true)} className={cn(line, "w-full text-left font-semibold text-warn")}>Show {hidden} more with missing scores</button></li>
-            {items.slice(end + hidden).map((item) => <Item key={item.key} item={item} />)}
-          </>
-        )}
+      <ul ref={listRef}>
+        {items.slice(0, items.length - hidden).map((item) => <Item key={item.key} item={item} />)}
       </ul>
+      {hidden > 0 && <button type="button" onClick={() => setIsOpen(true)} className={cn(line, "w-full text-left font-semibold text-warn")}>Show {hidden} more</button>}
     </section>
   );
 }

@@ -3,10 +3,9 @@ import { totalWeight } from "../../lib/assessments.js";
 import { classUrl } from "../../lib/classes.js";
 import { count } from "../../lib/count.js";
 import { INCOMPLETE } from "../../lib/labels.js";
-import { warningText } from "../attendance/attendance.js";
 
 const NAMES = 3; // in one line
-const MISSING = 3; // assessments with missing scores, before Show more
+export const SHOWN = 3; // before Show more
 
 /** "A, B and C", or "A, B, C and 4 more". */
 export function inShort(names, most = NAMES) {
@@ -18,7 +17,10 @@ export function inShort(names, most = NAMES) {
 /** If the class has students, assessments and a score. Before that there is nothing to show but how to start. */
 export const isStarted = ({ students, assessments, has_scores }) => students > 0 && assessments > 0 && has_scores;
 
-/** Everything to look at: [{ key, title, text, to, action }]. `to` is where the teacher can fix it. isExtra is for Show more. */
+/**
+ * Everything to look at, the most serious first: [{ key, title, text, to, action }]. `to` is where the teacher can fix it.
+ * There are only counts and no names of students, because a teacher may show this page on a projector.
+ */
 export function findAttention(data, classInfo) {
   const { attention, categories, learning_outcomes } = data;
   const to = (tab) => classUrl(classInfo, tab);
@@ -26,29 +28,27 @@ export function findAttention(data, classInfo) {
   const hasStarted = isStarted(data); // before that, the setup steps say the rest
   const add = (key, title, text, address, action) => items.push({ key, title, text, to: address, action });
 
-  if (hasStarted) {
-    // One more line takes the same room as the button
-    const shown = attention.missing.length > MISSING + 1 ? MISSING : attention.missing.length;
-    attention.missing.forEach(({ id, title, students }, index) => {
-      add(`missing-${id}`, title, students === data.students ? "Nobody has a score yet" : `${count(students, "score")} missing`, to(`grades?${new URLSearchParams({ assessment: title })}`), "Enter scores");
-      items.at(-1).isExtra = index >= shown;
-    });
-  }
-  const { limit, students: absent } = attention.absences;
-  if (absent.length > 0) {
-    add("absences", `${count(absent.length, "student")} near, at or over the absence limit`, inShort(absent.map((student) => `${student.name} (${warningText(student, limit)})`), 2), to("attendance?view=results"), "Open attendance");
-  }
   const total = totalWeight(categories);
   if (total !== 100) add("weights", `Weights add up to ${total}%, not 100%`, `Final percentages are too ${total < 100 ? "low" : "high"} until this is fixed.`, to("categories"), "Edit categories");
   const high = attention.high_scores;
   if (high.length > 0) {
     const [{ enrollment_id: student, title }] = high;
-    add("high", `${count(high.length, "score is", "scores are")} above the highest score`, inShort(high.map((item) => `${item.name}, ${item.title}: ${item.score} out of ${item.max_score}`), 2),
+    add("high", `${count(high.length, "score is", "scores are")} above the highest score`, `In ${inShort([...new Set(high.map((item) => item.title))])}.`,
       to(`grades?${new URLSearchParams({ student, assessment: title })}`), "Correct");
   }
   if (attention.old_zeros > 0) {
     const isOne = attention.old_zeros === 1;
     add("zeros", `${count(attention.old_zeros, "old zero", "old zeros")} to review`, `${isOne ? "It" : "They"} may be ${isOne ? "a missing score" : "missing scores"}, and ${isOne ? "counts" : "count"} as 0 for now.`, to("grades?review=zeros"), "Review");
+  }
+  if (hasStarted) {
+    for (const { id, title, students } of attention.missing) {
+      add(`missing-${id}`, title, students === data.students ? "Nobody has a score yet" : `${count(students, "score")} missing`, to(`grades?${new URLSearchParams({ assessment: title })}`), "Enter scores");
+    }
+  }
+  const { limit, over, at, near } = attention.absences;
+  if (over + at + near > 0) {
+    const parts = [[over, "over it"], [at, "at the limit"], [near, "near it"]].filter(([number]) => number > 0).map(([number, text]) => `${number} ${text}`);
+    add("absences", `${count(over + at + near, "student")} near, at or over the absence limit`, `The limit is ${limit}: ${inShort(parts)}.`, to("attendance?view=results"), "Open attendance");
   }
   if (!hasStarted) return items;
 
@@ -58,6 +58,13 @@ export function findAttention(data, classInfo) {
   }
   if (learning_outcomes.length === 0) add("no-outcomes", "This class has no learning outcomes yet", "Scores and grades still work.", to("edit"), "Add outcomes");
   return items;
+}
+
+/** What is below the number of INC students. They have a grade so far, unless nothing of theirs is scored. */
+export function includedText({ students, results: { passing, failing, incomplete } }) {
+  const included = passing + failing - (students - incomplete);
+  if (incomplete === 0 || included <= 0) return null;
+  return `${included === incomplete ? "" : `${included} `}included in the numbers so far`;
 }
 
 /** Why some students are INC, in one sentence, or null. */
@@ -71,7 +78,7 @@ export function whyIncomplete({ results, waiting, upcoming, categories, attentio
     ...(empty.length > 0 ? [`${inShort(empty)} ${empty.length === 1 ? "has" : "have"} no work that counts yet`] : []),
     ...(waiting.includes(forAttendance) ? ["some attendance is not marked"] : []),
   ];
-  return `${count(results.incomplete, "student is", "students are")} ${INCOMPLETE}, because ${inShort(reasons, 4)}. Their grades so far are in these numbers too.`;
+  return `${count(results.incomplete, "student is", "students are")} ${INCOMPLETE}, because ${inShort(reasons, 4)}.`;
 }
 
 /**

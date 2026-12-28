@@ -14,8 +14,6 @@ from ..grades.grade_rules import FAILING_GRADE, PASSING_GRADES, round_half_up
 from ..grades.model import add_class_results, read_outcome_results
 from ..outcomes.targets import read_targets
 
-WARNINGS = ("over", "at", "near")  # the most absences first
-
 
 def get_overview(class_id: int, today: date | None = None) -> dict:
     with db_cursor() as cursor:
@@ -55,9 +53,10 @@ def get_overview(class_id: int, today: date | None = None) -> dict:
         # Work with a date after today is not late, but it still keeps grades incomplete
         "upcoming": len(assessments) - len(past),
         "waiting": sorted({name for result in results for name in result.grade.waiting}),
+        # Without names, because the first page of a class may be on a projector
         "attention": {
             "missing": _find_missing(past, results),
-            "absences": {"limit": settings["absence_limit"], "students": _find_absences(students)},
+            "absences": {"limit": settings["absence_limit"], **_count_absences(students)},
             "high_scores": _find_high_scores(high_scores, students),
             "old_zeros": sum(len(result.needs_review) for result in results),
         },
@@ -96,19 +95,11 @@ def _find_missing(assessments: list[dict], results: list[StudentScores]) -> list
     return [item for item in found if item["students"]]
 
 
-def _find_absences(students: list[dict]) -> list[dict]:
-    found = [
-        {"name": f"{student['first_name']} {student['last_name']}", "absent": student["absent"], "warning": student["warning"]}
-        for student in students if student["warning"]
-    ]
-    return sorted(found, key=lambda student: WARNINGS.index(student["warning"]))
+def _count_absences(students: list[dict]) -> dict[str, int]:
+    found = Counter(student["warning"] for student in students)
+    return {warning: found[warning] for warning in ("over", "at", "near")}
 
 
 def _find_high_scores(scores: list[dict], students: list[dict]) -> list[dict]:
-    by_number = {student["student_number"]: student for student in students}
-    return [
-        {
-            "enrollment_id": (student := by_number[row["student_number"]])["enrollment_id"], "name": f"{student['first_name']} {student['last_name']}",
-            "title": row["title"], "score": row["score"], "max_score": row["max_score"],
-        } for row in scores
-    ]
+    enrollments = {student["student_number"]: student["enrollment_id"] for student in students}
+    return [{"enrollment_id": enrollments[row["student_number"]], "title": row["title"]} for row in scores]

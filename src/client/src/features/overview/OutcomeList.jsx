@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { count } from "../../lib/count";
 import CodeChip from "../outcomes/CodeChip";
-import { showPercent } from "../outcomes/learningOutcomes";
 import Section from "./Section";
 import TargetsDialog from "./TargetsDialog";
 
@@ -23,9 +22,9 @@ export default function OutcomeList({ classInfo, data, onSaved }) {
                   {isOwn ? <strong className="font-semibold text-maroon-deep">Own target {goal}%</strong> : `Target ${goal}%`}, {assessments === 0 ? "no assessments" : count(assessments, "assessment")}
                 </p>
               </div>
-              <p className="shrink-0 max-sm:mt-1 sm:w-28 sm:text-right">
+              <p className="shrink-0 max-sm:mt-1 sm:w-44 sm:text-right">
                 {result
-                  ? <><strong className="tabular text-xl leading-tight font-bold">{showPercent(result.attainment)}</strong> <span className="text-sm text-ink-soft sm:block">reached it</span></>
+                  ? <><strong className="tabular text-xl leading-tight font-bold">{result.attainment}%</strong> <span className="text-sm text-ink-soft sm:block">of students reached it</span></>
                   : <span className="text-sm text-ink-soft">No result yet</span>}
               </p>
             </div>

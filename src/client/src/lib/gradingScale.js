@@ -17,6 +17,12 @@ export function rangesOf(minimums) {
   return [...PASSING_GRADES.map((grade, index) => ({ grade, text: ranges[index] })), { grade: FAILING_GRADE, text: `Below ${minimums.at(-1)}` }];
 }
 
+/** The lowest percentage that passes, as it was set: "50%", or "49.50%" if it is not a whole number. */
+export function passingFrom(minimums) {
+  const lowest = minimums.at(-1);
+  return `${Number.isInteger(lowest) ? lowest : lowest.toFixed(2)}%`;
+}
+
 /** The whole scale in one line, for emails without styles. */
 export const scaleInWords = (minimums) => rangesOf(minimums).map(({ grade, text }) => `${grade}: ${text}`).join("; ");
 

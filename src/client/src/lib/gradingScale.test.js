@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { PASSING_GRADES, rangesOf, scaleErrors, scaleInWords, toMinimums, toValues } from "./gradingScale.js";
+import { passingFrom, PASSING_GRADES, rangesOf, scaleErrors, scaleInWords, toMinimums, toValues } from "./gradingScale.js";
 
 const DEFAULT = [98, 92, 86, 80, 74, 68, 62, 56, 50];
 const change = (grade, text) => ({ ...toValues(DEFAULT), [grade]: text });
@@ -30,4 +30,8 @@ test("says which percentage has to be fixed", () => {
   assert.deepEqual(scaleErrors(change("3.00", "0")), { "3.00": "Must be above 0, because 5.00 starts there" });
   assert.deepEqual(scaleErrors(change("1.25", "98")), { "1.25": "Must be lower than 98, where 1.00 starts" });
   assert.deepEqual(scaleErrors(change("1.25", "85")), { "1.50": "Must be lower than 85, where 1.25 starts" });
+});
+
+test("where passing starts, as it was set", () => {
+  assert.deepEqual([[98, 50], [98, 49.5], [98, 60.25]].map(passingFrom), ["50%", "49.50%", "60.25%"]);
 });

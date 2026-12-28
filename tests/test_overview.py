@@ -5,7 +5,7 @@ import pytest
 
 from src.database import execute_query
 from src.overview.model import get_overview
-from tests.conftest import CS101, one, url
+from tests.conftest import CS101, one, rows, url
 
 
 def overview(client):
@@ -74,9 +74,16 @@ def test_what_needs_attention(teacher, busy):
     # Work that is still ahead is not missing yet, and work that does not count never is
     assert attention["missing"] == [{"id": 2, "title": "Quiz 2", "students": 2}] and found["upcoming"] == 2
     assert [item["title"] for item in get_overview(CS101, date(2026, 12, 10))["attention"]["missing"]] == ["Quiz 2", "Quiz 3"]
-    assert [(item["absent"], item["warning"]) for item in attention["absences"]["students"]] == [(4, "over"), (3, "at"), (2, "near")] and attention["absences"]["limit"] == 3
-    assert attention["high_scores"] == [{"enrollment_id": 9, "name": "First8 Last8", "title": "Quiz 1", "score": 11, "max_score": 10}]
+    assert attention["absences"] == {"limit": 3, "over": 1, "at": 1, "near": 1}
+    assert attention["high_scores"] == [{"enrollment_id": 9, "title": "Quiz 1"}]
     assert attention["old_zeros"] == 3 and found["waiting"] == []
+
+
+def test_no_student_is_named(teacher, busy):
+    """A teacher may show the Overview on a projector."""
+    text = teacher.get(url(CS101, "overview")).text
+    for (value,) in rows("SELECT unnest(ARRAY[first_name, last_name, student_number, email]) FROM students"):
+        assert value not in text, value
 
 
 def test_a_new_class(teacher):
@@ -84,7 +91,7 @@ def test_a_new_class(teacher):
     found = overview(teacher)
     assert (found["students"], found["assessments"], found["has_scores"], found["upcoming"]) == (0, 0, False, 0)
     assert found["results"] == {"average": None, "passing": 0, "failing": 0, "incomplete": 0, "attendance_rate": None}
-    assert found["attention"] == {"missing": [], "absences": {"limit": None, "students": []}, "high_scores": [], "old_zeros": 0}
+    assert found["attention"] == {"missing": [], "absences": {"limit": None, "over": 0, "at": 0, "near": 0}, "high_scores": [], "old_zeros": 0}
 
 
 def test_students_without_a_score_are_only_incomplete(teacher, busy):

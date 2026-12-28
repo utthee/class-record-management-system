@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findAttention, gradeBars, inShort, isStarted, setupSteps, whyIncomplete } from "./overview.js";
+import { findAttention, gradeBars, includedText, inShort, isStarted, setupSteps, whyIncomplete } from "./overview.js";
 
 const CLASS = { id: 7 };
 const QUIET = {
@@ -9,41 +9,42 @@ const QUIET = {
   categories: [{ name: "Quizzes", weight: 0.4 }, { name: "Exams", weight: 0.6 }],
   results: { passing: 28, failing: 2, incomplete: 0 },
   learning_outcomes: [{ code: 1, assessments: 2 }],
-  attention: { missing: [], absences: { limit: 4, students: [] }, high_scores: [], old_zeros: 0 },
+  attention: { missing: [], absences: { limit: 4, over: 0, at: 0, near: 0 }, high_scores: [], old_zeros: 0 },
 };
 const change = (attention, more) => ({ ...QUIET, ...more, attention: { ...QUIET.attention, ...attention } });
-const missing = (number) => Array.from({ length: number }, (_, index) => ({ id: index + 1, title: `Quiz ${index + 1}`, students: index === 0 ? 30 : 1 }));
+const missing = (number) => Array.from({ length: number }, (_, index) => ({ id: index + 1, title: `Quiz ${index + 1}`, students: 1 }));
 
 test("a class with nothing to fix has an empty list", () => {
   assert.deepEqual(findAttention(QUIET, CLASS), []);
 });
 
-test("everything to fix, in this order, with where to fix it", () => {
+test("everything to fix, the most serious first, with where to fix it", () => {
   const found = findAttention(change(
     {
-      missing: [{ id: 3, title: "Q & A #2", students: 2 }],
-      absences: { limit: 4, students: [{ name: "Ana Cruz", absent: 5, warning: "over" }, { name: "Ben Uy", absent: 3, warning: "near" }, { name: "C", absent: 3, warning: "near" }] },
-      high_scores: [{ enrollment_id: 12, name: "Ana Cruz", title: "Quiz 1", score: 27, max_score: 25 }], old_zeros: 1,
+      missing: [{ id: 3, title: "Q & A #2", students: 2 }, { id: 4, title: "Quiz 9", students: 30 }],
+      absences: { limit: 4, over: 1, at: 0, near: 2 },
+      high_scores: [{ enrollment_id: 12, title: "Quiz 1" }, { enrollment_id: 13, title: "Quiz 1" }, { enrollment_id: 13, title: "Exam" }], old_zeros: 1,
     },
     { categories: [{ name: "Quizzes", weight: 0.9 }], learning_outcomes: [{ code: 1, assessments: 0 }, { code: 2, assessments: 1 }, { code: 3, assessments: 0 }] },
   ), CLASS);
   assert.deepEqual(found.map(({ title, text, to }) => [title, text, to]), [
-    ["Q & A #2", "2 scores missing", "/classes/7/grades?assessment=Q+%26+A+%232"],
-    ["3 students near, at or over the absence limit", "Ana Cruz (5 absences, over the limit of 4), Ben Uy (3 absences, near the limit of 4) and 1 more", "/classes/7/attendance?view=results"],
     ["Weights add up to 90%, not 100%", "Final percentages are too low until this is fixed.", "/classes/7/categories"],
-    ["1 score is above the highest score", "Ana Cruz, Quiz 1: 27 out of 25", "/classes/7/grades?student=12&assessment=Quiz+1"],
+    ["3 scores are above the highest score", "In Quiz 1 and Exam.", "/classes/7/grades?student=12&assessment=Quiz+1"],
     ["1 old zero to review", "It may be a missing score, and counts as 0 for now.", "/classes/7/grades?review=zeros"],
+    ["Q & A #2", "2 scores missing", "/classes/7/grades?assessment=Q+%26+A+%232"],
+    ["Quiz 9", "Nobody has a score yet", "/classes/7/grades?assessment=Quiz+9"],
+    ["3 students near, at or over the absence limit", "The limit is 4: 1 over it and 2 near it.", "/classes/7/attendance?view=results"],
     ["LO1 and LO3 have no assessment that counts", "Choose it in an assessment to see its result.", "/classes/7/classwork"],
   ]);
 });
 
-test("many missing scores never hide the rest", () => {
-  const found = findAttention(change({ missing: missing(20), old_zeros: 2 }), CLASS);
-  assert.equal(found.filter(({ isExtra }) => isExtra).length, 17);
-  assert.equal(found[0].text, "Nobody has a score yet");
-  assert.ok(!found.at(-1).isExtra && found.at(-1).key === "zeros");
-  // Four fit without a button
-  assert.equal(findAttention(change({ missing: missing(4) }), CLASS).filter(({ isExtra }) => isExtra).length, 0);
+test("says that INC students are in the numbers so far", () => {
+  const text = (passing, failing, incomplete, students = 30) => includedText({ students, results: { passing, failing, incomplete } });
+  assert.equal(text(28, 2, 0), null);
+  assert.equal(text(28, 2, 2), "included in the numbers so far");
+  assert.equal(text(0, 30, 30), "included in the numbers so far");
+  assert.equal(text(20, 5, 8), "3 included in the numbers so far"); // 5 of them have no score at all
+  assert.equal(text(20, 5, 5), null);
 });
 
 test("a new class has steps instead of a list of what is missing", () => {
@@ -61,7 +62,7 @@ test("says why students are INC", () => {
   const categories = [...QUIET.categories, { name: "Attendance", weight: 0, is_attendance: true }];
   assert.equal(
     whyIncomplete(change({ missing: missing(1) }, { categories, results: { incomplete: 30 }, upcoming: 1, waiting: ["Attendance", "Exams"] })),
-    "30 students are INC, because scores are missing, 1 assessment is still ahead, Exams has no work that counts yet and some attendance is not marked. Their grades so far are in these numbers too.",
+    "30 students are INC, because scores are missing, 1 assessment is still ahead, Exams has no work that counts yet and some attendance is not marked.",
   );
 });
 
