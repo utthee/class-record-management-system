@@ -297,3 +297,38 @@ def test_an_email_button_far_down_the_table_works(full_class, open_page):
     buttons.nth(20).focus()
     page.keyboard.press("Enter")
     page.get_by_role("dialog").wait_for()
+
+
+def test_the_overview_opens_the_place_to_fix(full_class, open_page):
+    execute_query("""
+        UPDATE scores SET score = 9 WHERE class_id = 1;
+        UPDATE scores SET score = NULL WHERE (enrollment_id, assessment_id) = (20, 2);
+        UPDATE scores SET score = 0, needs_review = true WHERE (enrollment_id, assessment_id) = (21, 3);
+        ALTER TABLE scores DISABLE TRIGGER USER;
+        UPDATE scores SET score = 11 WHERE (enrollment_id, assessment_id) = (22, 6);
+        ALTER TABLE scores ENABLE TRIGGER USER
+    """)
+    page = open_page(TEACHER, DESKTOP)
+    for name, value in (("Quiz 2 1 score missing", ""), ("above the highest score", "11")):
+        page.goto(f"/classes/{CS101}/overview")
+        page.get_by_role("link", name=name).click()
+        page.wait_for_function("value => document.activeElement.tagName === 'INPUT' && document.activeElement.value === value", arg=value)
+        assert page.url.endswith(f"/classes/{CS101}/grades")  # a refresh does not open it again
+    page.go_back()
+    page.get_by_role("link", name="old zero").click()
+    page.get_by_role("dialog", name="Review old zeros").wait_for()
+
+
+def test_the_overview_has_one_edit_button_per_section(full_class, open_page):
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/overview")
+    page.get_by_role("heading", name="Set up this class").wait_for()  # nothing is scored
+    edits = page.locator("section").get_by_role("button", name="Edit")
+    assert [button.get_attribute("aria-label") for button in edits.all()] == ["Edit learning outcome targets", "Edit grade categories", "Edit grading scale"]
+    edits.first.click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Class target").fill("70")
+    dialog.get_by_label("Own target of LO1").fill("85")
+    dialog.get_by_role("button", name="Save targets").click()
+    page.get_by_text("The class target is 70%.").wait_for()
+    assert one("SELECT outcome_target, (SELECT target FROM learning_outcomes WHERE id = 1) FROM classes WHERE id = 1") == (70, 85)
