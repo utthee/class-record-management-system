@@ -96,7 +96,8 @@ both.
   Changing, moving and merging categories is in `src/assessments/categories.py`.
   Grading scales are in `src/grades/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
 * **Overview of a class:** `src/overview/model.py` only counts and averages what the other pages show. What it says about it, such as
-  what needs attention, is in `src/client/src/features/overview/overview.js`.
+  what needs attention, is in `src/client/src/features/overview/overview.js`. The Grades tab has the same list
+  (`components/ui/AttentionList.jsx`) and the same words (`features/grades/gradeAttention.js`), but may name students.
 * **Saved right away:** scores, attendance marks and outcome links each have a book (`scoreBook.js`, `attendanceBook.js`,
   `linkBook.js`) that sends every change and keeps what failed. They share `SaveStatus.jsx` and `LeaveGuard.jsx` in `components/ui/`.
 * **Attendance:** `src/attendance/attendance_rules.py`, tested in `tests/test_attendance.py`. Turning it on in the grade is in
