@@ -500,3 +500,48 @@ def test_other_courses_keep_their_title(full_class, open_page):
     page.goto(f"/classes/{CS101}/outcomes")
     page.get_by_role("heading", name="Link to program outcomes").wait_for()
     assert "optional)" not in page.locator("main").text_content()
+
+
+def test_the_warnings_above_the_scores_are_one_line(full_class, open_page):
+    execute_query("""
+        UPDATE grade_categories SET weight = 0.9 WHERE class_id = 1;
+        UPDATE scores SET score = 9 WHERE class_id = 1;
+        UPDATE scores SET score = 0, needs_review = true WHERE (enrollment_id, assessment_id) = (21, 3);
+        ALTER TABLE scores DISABLE TRIGGER USER;
+        UPDATE scores SET score = 11 WHERE (enrollment_id, assessment_id) = (22, 6);
+        ALTER TABLE scores ENABLE TRIGGER USER
+    """)
+    for size in (PHONE, DESKTOP):
+        page = open_page(TEACHER, size)
+        page.goto(f"/classes/{CS101}/grades")
+        warnings = page.get_by_role("region", name="Needs attention")
+        warnings.get_by_text("3 things need attention", exact=True).wait_for()
+        assert warnings.bounding_box()["height"] <= 60 and [button.text_content() for button in warnings.get_by_role("button").all()] == ["Show"]
+        show = warnings.get_by_role("button", name="Show")
+        show.focus()
+        page.keyboard.press("Enter")
+        assert [button.text_content() for button in warnings.get_by_role("button").all()] == ["Hide", "Edit categories", "Correct score", "Review"]
+        assert warnings.get_by_text("First21 Last21, Quiz 6: 11 out of 10").count() == 1
+    warnings.get_by_role("button", name="Correct score").click()
+    page.wait_for_function("document.activeElement.value === '11'")
+    # A score that is corrected leaves the list right away
+    page.keyboard.type("10")
+    page.keyboard.press("Enter")
+    warnings.get_by_text("2 things need attention", exact=True).wait_for()
+    page.keyboard.press("Escape")
+    warnings.get_by_role("button", name="Review").click()
+    page.get_by_role("dialog", name="Review old zeros").get_by_role("button", name="Keep 0 for First20 Last20, Quiz 3").click()
+    page.get_by_text("Every old zero is reviewed.").wait_for()
+    page.get_by_role("button", name="Done").click()
+    # One warning is one line with its own button
+    warnings.get_by_text("Weights add up to 90%, not 100%.", exact=True).wait_for()
+    assert warnings.bounding_box()["height"] <= 60 and warnings.get_by_role("button", name="Show").count() == 0
+    warnings.get_by_role("button", name="Edit categories").click()
+    page.wait_for_url(f"**/classes/{CS101}/categories")
+
+
+def test_grades_without_a_warning_have_no_line(full_class, open_page):
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/grades")
+    page.get_by_role("grid").wait_for()
+    assert page.get_by_role("region", name="Needs attention").count() == 0

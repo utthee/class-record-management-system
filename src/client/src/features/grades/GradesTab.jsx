@@ -1,4 +1,4 @@
-import { CircleQuestionMark, EllipsisVertical, FileSpreadsheet, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
+import { EllipsisVertical, FileSpreadsheet, Mail, NotebookPen, Printer, SearchX, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -21,16 +21,15 @@ import { finalGrade, INCOMPLETE } from "../../lib/labels";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
 import { useUndo } from "../../lib/useUndo";
-import WeightNotice from "../assessments/WeightNotice";
 import { useClass } from "../classes/useClass";
 import LearningOutcomesView from "../outcomes/LearningOutcomesView";
 import ProgramOutcomesView from "../outcomes/ProgramOutcomesView";
 import EmailDialog from "./EmailDialog";
 import { exportClass } from "./exportClass";
 import { loadReport } from "./gradeReport";
+import GradeNotices from "./GradeNotices";
 import GradeTable from "./GradeTable";
 import { gradeWarnings } from "./gradeWarnings";
-import HighScoreNotice from "./HighScoreNotice";
 import PrintReport from "./PrintReport";
 import ReportDialog from "./ReportDialog";
 import ReviewZerosDialog from "./ReviewZerosDialog";
@@ -259,21 +258,9 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
           </div>
         </div>
 
-        <div className="pt-4 empty:hidden"><WeightNotice classInfo={classInfo} categories={categories} /></div>
-        {highCount > 0 && <div className="pt-4"><HighScoreNotice scores={book.getHighScores()} nameOf={nameOf} onCorrect={correct} /></div>}
-        {oldZeroCount > 0 && (
-          <div className="pt-4">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-warn-tint px-4 py-3 text-warn">
-              <CircleQuestionMark size={22} aria-hidden="true" className="shrink-0" />
-              <p className="min-w-56 flex-1">
-                <strong className="font-semibold">{oldZeroCount} old {oldZeroCount === 1 ? "zero" : "zeros"} to review.</strong>{" "}
-                {oldZeroCount === 1 ? "It" : "They"} may be missing scores. Until you decide, {oldZeroCount === 1 ? "it counts" : "they count"} as 0.
-              </p>
-              <Button onClick={reviewZeros}>Review</Button>
-            </div>
-          </div>
-        )}
-
+        <div className="pt-4 empty:hidden">
+          <GradeNotices classInfo={classInfo} categories={categories} highScores={book.getHighScores()} oldZeros={oldZeroCount} nameOf={nameOf} onCorrect={correct} onReview={reviewZeros} />
+        </div>
         <div className="pt-4">
           {shown.length === 0 ? (
             <EmptyState icon={SearchX} title="No matches" text={`No student in this class matches “${search}”.`} />
