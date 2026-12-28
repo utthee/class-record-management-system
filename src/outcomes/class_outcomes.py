@@ -91,6 +91,7 @@ def read_class_outcomes(cursor, class_id: int) -> dict:
     ]
     return {
         "learning_outcomes": learning_outcomes,
+        "is_ge": course["is_ge"],
         # General education first, then the programs of the students in this class
         "programs": sorted(shown.values(), key=lambda program: (not program["is_ge"], -program["student_count"], program["code"])),
         # An admin still has to link the course to a program, or mark it as GE
