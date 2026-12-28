@@ -4,7 +4,7 @@
 
 A web app where teachers keep scores, attendance, final grades and learning outcomes in one place.
 
-<sub>A student project for MSU-IIT teachers.</sub>
+<sub>A student project for MSU-IIT teachers. Not yet an official MSU-IIT system.</sub>
 
 ![Home page with six classes, each with its own color and number of students](docs/screenshots/home.png)
 
@@ -40,7 +40,8 @@ group project for CSC181 (Software Engineering). Everybody in the screenshots is
 * **INC.** While counted work is missing, the final grade is INC, and the current result is shown as "so far". A missing score
   is never a 0.
 * **Grading scale.** Each class shows which percentage gives which final grade. Teachers can change it for their own classes.
-* **Print and email.** Print a report of grades, with attendance if you want it, or email students their own grade.
+* **Print and email.** Print the Report of Grades and the attendance, or email students their own grade. Their replies go to the
+  teacher.
 * **Excel.** Export a class as an .xlsx file with every score, the final grades, attendance and the outcome results.
 
 ### Attendance

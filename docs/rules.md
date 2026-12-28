@@ -47,8 +47,9 @@ Final exam 30%, and teachers can change them.
 * A category without any scored work is left out in the same way as a missing score.
 * Practice work can be marked as "Not counted". It then affects no grade and no outcome.
 * A missing score is not a 0. It is left out, and the rest is scaled up. Enter 0 for work that was never submitted.
-* While counted work is missing, the final grade is **INC**. The app, the print, the Excel file and the emails show the
-  current result separately, as "so far". The same goes for a class where a category has no work that counts yet.
+* While counted work is missing, the final grade is **INC**. The app, the Excel file and the emails show the current
+  result separately, as "so far". The printed Report of Grades shows only INC, because it is a document to submit.
+  The same goes for a class where a category has no work that counts yet.
 * Weights should add up to 100%. Below that, the app shows a reminder and uses them as they are. They can't go over 100%. A
   class from before categories that is over it already keeps its grades, and its total can only be lowered.
 * A score can't be above the highest score. If an old one still is, the app marks it and the teacher corrects it. The app
