@@ -341,7 +341,7 @@ def test_the_notes_of_a_wide_table_are_whole_on_every_page(scored, title):
     execute_query("INSERT INTO attendance_sessions (class_id, held_on) SELECT 1, date '2026-08-10' + g FROM generate_series(1, 40) g")
     execute_query("INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id) SELECT 1, 'More ' || g, 'x', 'Quiz', '2026-10-01', 10, (SELECT min(id) FROM grade_categories WHERE class_id = 1) FROM generate_series(1, 30) g")
     book = open_file(scored)
-    for name, words in (("Attendance", ("40 class days", "P Present, L Late, A Absent, E Excused", "not marked", "not joined yet")), ("Class record", ("2 students", "INC: some counted work is missing."))):
+    for name, words in (("Attendance", ("40 class days", "P Present, L Late, A Absent, E Excused", "not marked", "not joined yet")), ("Class record", ("2 students", "Blank means not scored yet. INC means some counted work is still missing."))):
         sheet = book[name]
         head = next(row[0].row for row in sheet.iter_rows() if row[0].value in ("Student number", "Category"))
         assert sheet.print_area.split("!")[1].startswith(f"$A${head}:") and sheet.print_title_cols == "$A:$B"

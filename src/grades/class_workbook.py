@@ -249,10 +249,10 @@ def _write_record(page: Sheet, data: dict, name: str, term: str, logo: Logo | No
     end = 3 + len(items) + len(extra)
     today = f"{datetime.now():%B} {datetime.now().day}, {datetime.now().year}"
     size = f"{len(students)} {'student' if len(students) == 1 else 'students'}"
+    note = f"Blank means not scored yet. {INCOMPLETE} means some counted work is still missing."
     page.write_top(f"{name}: {info['course_name']}", [
-        f"{term}. Teacher: {info['teacher']}. {size}.",
-        f"Exported on {today}. A blank score is not scored yet. Until every counted score is there, the final grade is {INCOMPLETE}, and the rest is only so far.",
-    ], [f"{term}. {size}. Exported on {today}.", f"Blank: not scored yet. {INCOMPLETE}: some counted work is missing."], (FIRST + len(students) - 1, end + 3), logo)
+        f"{term}. Teacher: {info['teacher']}. {size}. Exported on {today}.", note,
+    ], [f"{term}. {size}. Exported on {today}.", note], (FIRST + len(students) - 1, end + 3), logo)
     head = {**CENTERED, "bg_color": MAROON, "font_color": "#FFFFFF"}
     page.merged(CATEGORY, 0, CATEGORY, 2, "Category", **{**head, "align": "left"})
     for col, text in enumerate(("Student number", "Name", "Program")):
