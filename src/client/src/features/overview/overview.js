@@ -67,8 +67,12 @@ export function includedText({ students, results: { passing, failing, incomplete
   return `${included === incomplete ? "" : `${included} `}included in the numbers so far`;
 }
 
-/** Why some students are INC, in one sentence, or null. */
-export function whyIncomplete({ results, waiting, upcoming, categories, attention }) {
+/**
+ * Why some students are INC, in one sentence. Null if nobody is, or if it is only for missing scores: the label of INC
+ * and Needs attention say that already.
+ */
+export function whyIncomplete(data) {
+  const { results, waiting, upcoming, categories, attention } = data;
   if (results.incomplete === 0) return null;
   const forAttendance = categories.find(({ is_attendance }) => is_attendance)?.name;
   const empty = waiting.filter((name) => name !== forAttendance);
@@ -78,6 +82,7 @@ export function whyIncomplete({ results, waiting, upcoming, categories, attentio
     ...(empty.length > 0 ? [`${inShort(empty)} ${empty.length === 1 ? "has" : "have"} no work that counts yet`] : []),
     ...(waiting.includes(forAttendance) ? ["some attendance is not marked"] : []),
   ];
+  if (reasons.length === 1 && attention.missing.length > 0 && includedText(data)) return null;
   return `${count(results.incomplete, "student is", "students are")} ${INCOMPLETE}, because ${inShort(reasons, 4)}.`;
 }
 

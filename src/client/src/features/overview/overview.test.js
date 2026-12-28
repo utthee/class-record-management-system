@@ -59,6 +59,11 @@ test("a new class has steps instead of a list of what is missing", () => {
 
 test("says why students are INC", () => {
   assert.equal(whyIncomplete(QUIET), null);
+  // The label of INC and Needs attention say this already
+  assert.equal(whyIncomplete(change({ missing: missing(1) }, { results: { passing: 28, failing: 2, incomplete: 2 } })), null);
+  // Without a grade so far, the label does not
+  assert.equal(whyIncomplete(change({ missing: missing(1) }, { results: { passing: 0, failing: 0, incomplete: 30 } })), "30 students are INC, because scores are missing.");
+  assert.equal(whyIncomplete(change({}, { results: { passing: 28, failing: 2, incomplete: 30 }, upcoming: 2 })), "30 students are INC, because 2 assessments are still ahead.");
   const categories = [...QUIET.categories, { name: "Attendance", weight: 0, is_attendance: true }];
   assert.equal(
     whyIncomplete(change({ missing: missing(1) }, { categories, results: { incomplete: 30 }, upcoming: 1, waiting: ["Attendance", "Exams"] })),

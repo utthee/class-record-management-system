@@ -6,6 +6,7 @@ import { includedText, whyIncomplete } from "./overview";
 export default function ResultSummary({ data }) {
   const { average, passing, failing, incomplete, attendance_rate: rate } = data.results;
   const isSoFar = incomplete > 0;
+  const reason = whyIncomplete(data);
   const facts = [
     [isSoFar ? "Class average so far" : "Class average", average === null ? "–" : `${average}%`],
     [isSoFar ? "Passing so far" : "Passing", passing],
@@ -24,7 +25,7 @@ export default function ResultSummary({ data }) {
           </div>
         ))}
       </dl>
-      {isSoFar && <p className="mt-2 text-ink-soft">{whyIncomplete(data)}</p>}
+      {reason && <p className="mt-2 text-ink-soft">{reason}</p>}
     </section>
   );
 }
