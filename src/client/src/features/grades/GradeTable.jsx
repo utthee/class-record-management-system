@@ -1,7 +1,8 @@
 import { Mail } from "lucide-react";
-import { memo, useMemo, useSyncExternalStore } from "react";
+import { memo, useSyncExternalStore } from "react";
 import Avatar from "../../components/ui/Avatar";
 import { IconButton } from "../../components/ui/Button";
+import FullText from "../../components/ui/FullText";
 import { percent, shareText } from "../../lib/assessments";
 import { cn } from "../../lib/cn";
 import { FINAL_GRADE, finalGrade, GRADE_SO_FAR, soFar } from "../../lib/labels";
@@ -71,6 +72,25 @@ const StudentRow = memo(function StudentRow({ book, student, row, columns, activ
   );
 });
 
+const COLUMN = 6.25; // rem
+const CLEAR = "scroll-mx-60"; // the keyboard scrolls a heading out from under the columns that stay in place
+
+/** If a category is only one assessment with the same name. Then the name and the weight are shown once. */
+const isOneColumn = ({ category, items }) => items.length === 1 && items[0].is_counted && items[0].title.trim().toLowerCase() === category.name.trim().toLowerCase();
+
+/** About how many lines the name and weight of a category take. Anything longer is cut off, and shows on hover. */
+const linesOf = ({ category, items }) => Math.ceil(((category.name.length + 5) * 0.5) / (items.length * COLUMN - 1.25));
+
+function ColumnHeader({ column, isWhole = false, className }) {
+  return (
+    <th scope="col" rowSpan={isWhole ? 2 : undefined} className={cn("sticky z-[3] max-w-32 min-w-25 border-r border-b border-line bg-ground px-3 py-2 text-right align-bottom leading-tight", className)}>
+      <FullText text={column.title} className={cn(CLEAR, "line-clamp-2 font-semibold")} />
+      <span className="tabular mt-1 block text-sm font-normal text-ink-soft">out of {column.max_score}</span>
+      <span className="tabular block text-sm font-normal text-ink-soft">{shareText(column)}</span>
+    </th>
+  );
+}
+
 export default function GradeTable({ book, students, groups, columns, attendance, grid, onEmail }) {
   const { sel, handlers, setDraft } = grid;
   const range = rangeOf(sel);
@@ -79,17 +99,21 @@ export default function GradeTable({ book, students, groups, columns, attendance
   const shownBottom = sel.fillTo === null ? range.bottom : Math.max(range.bottom, sel.fillTo);
 
   const headerCell = "border-b border-line bg-ground";
-  const groupHeaders = useMemo(
-    () => groups.map(({ category, items }) => (
-      <th key={category.id} scope="colgroup" colSpan={items.length} className="sticky top-0 z-[3] h-10 border-r border-b border-line border-r-line-strong/50 bg-ground px-2.5 text-left text-sm font-bold text-(--cover)">
+  const isTall = groups.some((group) => !isOneColumn(group) && linesOf(group) > 1);
+  const [groupHeight, groupTop] = isTall ? ["h-17", "top-17"] : ["h-10", "top-10"];
+  const whole = new Set(groups.filter(isOneColumn).map(({ items }) => items[0].title));
+  const groupHeaders = groups.map((group) => {
+    const { category, items } = group;
+    if (isOneColumn(group)) return <ColumnHeader key={category.id} column={items[0]} isWhole className={cn(isTall ? "h-39" : "h-32", "top-0 border-r-line-strong/50")} />;
+    return (
+      <th key={category.id} scope="colgroup" colSpan={items.length} className={cn("sticky top-0 z-[3] border-r border-b border-line border-r-line-strong/50 bg-ground px-2.5 text-left text-sm leading-tight font-bold text-(--cover)", groupHeight)}>
         {/* A long name must not make its columns wider */}
-        <span title={category.name} style={{ maxWidth: `${items.length * 6.25 - 1.25}rem` }} className="sticky left-37 flex w-fit gap-1.5 sm:left-58.5">
-          <span className="truncate">{category.name}</span><span className="tabular font-normal">{percent(category.weight)}</span>
+        <span style={{ maxWidth: `${items.length * COLUMN - 1.25}rem` }} className="sticky left-37 flex w-fit flex-wrap gap-x-1.5 sm:left-58.5">
+          <FullText text={category.name} className={cn(CLEAR, "line-clamp-2")} /><span className="tabular font-normal">{percent(category.weight)}</span>
         </span>
       </th>
-    )),
-    [groups],
-  );
+    );
+  });
 
   return (
     <div className="max-h-[calc(100dvh-9rem)] min-h-64 overflow-auto overscroll-x-contain border-y border-line max-sm:-mx-(--edge) sm:rounded-2xl sm:border-x">
@@ -115,7 +139,7 @@ export default function GradeTable({ book, students, groups, columns, attendance
             {groupHeaders}
             {attendance && (
               <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-27 border-r border-r-line-strong/50 px-2.5 pb-3 text-right align-bottom leading-tight font-semibold")}>
-                <span className="line-clamp-2 wrap-anywhere" title={attendance.name}>{attendance.name}</span>
+                <FullText text={attendance.name} className={cn(CLEAR, "line-clamp-2")} />
                 <span className="tabular mt-1 block text-sm font-normal text-ink-soft">{percent(attendance.weight)}</span>
               </th>
             )}
@@ -123,16 +147,8 @@ export default function GradeTable({ book, students, groups, columns, attendance
             <th scope="col" rowSpan={2} className={cn(headerCell, "sticky top-0 z-[3] min-w-25 px-3 pb-3 text-right align-bottom font-bold lg:right-0 lg:z-[4]")}>{FINAL_GRADE}</th>
           </tr>
           <tr>
-            {columns.map((column) => (
-              <th
-                key={column.title}
-                scope="col"
-                className={cn(headerCell, "sticky top-10 z-[3] h-22 max-w-32 min-w-25 border-r px-3 py-2 text-right align-bottom leading-tight", column.isGroupEnd && "border-r-line-strong/50")}
-              >
-                <span className="line-clamp-2 font-semibold break-words" title={column.title}>{column.title}</span>
-                <span className="tabular mt-1 block text-sm font-normal text-ink-soft">out of {column.max_score}</span>
-                <span className="tabular block text-sm font-normal text-ink-soft">{shareText(column)}</span>
-              </th>
+            {columns.filter(({ title }) => !whole.has(title)).map((column) => (
+              <ColumnHeader key={column.title} column={column} className={cn("h-22", groupTop, column.isGroupEnd && "border-r-line-strong/50")} />
             ))}
           </tr>
         </thead>
