@@ -1,6 +1,6 @@
 from io import BytesIO
 
-from flask import jsonify, request, send_file
+from flask import g, jsonify, request, send_file
 
 from config import EMAIL_TEST_MODE
 from src import email_service
@@ -94,7 +94,8 @@ def email_grades():
             to=to_email,
             subject=subject,
             html_content=html_content,
-            text_content=text_content
+            text_content=text_content,
+            reply_to=g.user["email"]
         )
     except EmailError as e:
         raise ApiError(str(e), 502)
@@ -119,7 +120,7 @@ def email_grades_to_many():
                 "text": email.get("text")
             }
             for email in emails
-        ])
+        ], reply_to=g.user["email"])
     except EmailError as e:
         raise ApiError(str(e), 502)
     return jsonify({"message": _sent_message("Batch emails sent successfully!")}), 200

@@ -2,6 +2,7 @@ import pytest
 
 from src.grades import controller
 from src.utils import email_service
+from tests.conftest import TEACHER, one
 
 
 @pytest.fixture
@@ -54,3 +55,11 @@ def test_failed_emails_are_reported(teacher, monkeypatch):
     monkeypatch.setattr(email_service.resend.Batch, "send", fail)
     for response in send(teacher, "ana@example.com"):
         assert response.status_code == 502
+
+
+def test_replies_go_to_the_teacher_who_sends_it(teacher, outbox):
+    """The address of the app is not read by anybody. The browser can't choose another one."""
+    teacher.post("/api/emails", json={"to": "ana@example.com", "subject": "Grades", "html_content": "Hi", "reply_to": "other@example.com"})
+    teacher.post("/api/emails/batch", json={"emails": [{"to": "ana@example.com", "subject": "Grades", "html": "Hi", "reply_to": "other@example.com"}] * 2})
+    [address] = one("SELECT email FROM users WHERE id = %s", (TEACHER,))
+    assert [email["reply_to"] for email in outbox] == [address] * 3

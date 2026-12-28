@@ -27,12 +27,12 @@ class EmailService:
         if not resend.api_key:
             logger.warning("RESEND_API_KEY not configured.")
 
-    def send_email(self, to: str, subject: str, html_content: str | None, text_content: str | None):
+    def send_email(self, to: str, subject: str, html_content: str | None, text_content: str | None, reply_to: str | None = None):
         if not resend.api_key:
             raise EmailError("Resend API key is not configured.")
 
         recipients = ["delivered@resend.dev"] if EMAIL_TEST_MODE else [to]
-        params = {"from": RESEND_FROM_EMAIL, "to": recipients, "subject": subject}
+        params = {"from": RESEND_FROM_EMAIL, "to": recipients, "subject": subject, **_replies(reply_to)}
         if html_content:
             params["html"], attachments = add_to_email(html_content, find_logo())
             if attachments:
@@ -47,7 +47,7 @@ class EmailService:
             logger.error(f"Failed to send email to {recipients}: {e}")
             raise EmailError(f"Failed to send email: {str(e)}")
 
-    def send_emails_batch(self, emails: list[dict]):
+    def send_emails_batch(self, emails: list[dict], reply_to: str | None = None):
         """
         Every email has "to", "subject", "html" and "text". Resend takes no pictures in a batch, so only an email on its
         own has the logo of the school. EmailDialog.jsx sends them one by one if there is a logo.
@@ -62,6 +62,7 @@ class EmailService:
                 "from": RESEND_FROM_EMAIL,
                 "to": [f"delivered+{i}@resend.dev"] if EMAIL_TEST_MODE else [email["to"]],
                 "subject": email["subject"],
+                **_replies(reply_to),
                 "html": html,
                 "text": email["text"],
                 **({"attachments": attachments} if attachments else {}),
@@ -76,6 +77,11 @@ class EmailService:
         except Exception as e:
             logger.error(f"Batch send failed: {e}")
             raise EmailError(f"Failed to send emails: {e}")
+
+
+def _replies(address: str | None) -> dict:
+    """Replies go to the teacher, because nobody reads the address that the app sends from."""
+    return {"reply_to": address} if address else {}
 
 
 def _send_one(params: dict):
