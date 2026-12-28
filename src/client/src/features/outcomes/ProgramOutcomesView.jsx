@@ -22,7 +22,7 @@ export default function ProgramOutcomesView({ classInfo, nameOf, onCorrect }) {
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <div className="pt-6"><Skeleton className="h-96" label="Loading results" /></div>;
   if (data.programs.length === 0) {
-    return <EmptyState icon={Target} title={data.needs_setup ? "This course needs setup" : "No program outcomes yet"} text={data.needs_setup ? NEEDS_SETUP : "An admin adds the outcomes. Then you can link your learning outcomes to them."} />;
+    return <EmptyState icon={Target} title={data.needs_setup ? "This course needs setup" : `No ${data.is_ge ? "general education" : "program"} outcomes yet`} text={data.needs_setup ? NEEDS_SETUP : "An admin adds the outcomes. Then you can link your learning outcomes to them."} />;
   }
 
   const program = data.programs.find((item) => groupKey(item) === chosen) ?? data.programs[0];
