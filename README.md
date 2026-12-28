@@ -27,6 +27,12 @@ group project for CSC181 (Software Engineering). Everybody in the screenshots is
 
 ## Main features
 
+### Overview of a class
+
+![Overview of a class, with what needs attention, the class average, and how many students have each final grade](docs/screenshots/overview.png)
+
+*Overview: what to fix first, and how the class is doing. A new class shows how to start instead.*
+
 ### Scores and grades
 
 ![Grades of a class, with scores in categories and one final grade shown as INC](docs/screenshots/grades.png)
@@ -234,6 +240,7 @@ A feature has the same name in Flask and in the screens:
 | Classes, courses to choose from, school years | `classes/` | `classes/` |
 | Assessments and categories | `assessments/` | `assessments/` |
 | Students in classes | `students/` | `students/` |
+| Overview of a class | `overview/` | `overview/` |
 | Attendance | `attendance/` | `attendance/` |
 | Logo of the school | `school_logo/` | `lib/schoolLogo.js` and `components/ui/SchoolLogo.jsx`, because every feature can use it |
 | Scores, grades, grading scales, emails, print and Excel | `grades/` | `grades/` |

@@ -95,6 +95,8 @@ both.
   never stored, so they always follow the scores.
   Changing, moving and merging categories is in `src/assessments/categories.py`.
   Grading scales are in `src/grades/grading_scale.py`. The name "Final grade" is in `src/client/src/lib/labels.js`.
+* **Overview of a class:** `src/overview/model.py` only counts and averages what the other pages show. What it says about it, such as
+  what needs attention, is in `src/client/src/features/overview/overview.js`.
 * **Attendance:** `src/attendance/attendance_rules.py`, tested in `tests/test_attendance.py`. Turning it on in the grade is in
   `settings.py`. In the grade, it is the category with `is_attendance`.
 * **Name of the app:** the name, full name, tagline and note are only in `src/client/src/lib/app.json`. The README repeats them, and
