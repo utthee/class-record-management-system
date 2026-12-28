@@ -6,17 +6,21 @@ import { api } from "../../api/client";
 import { useSession } from "../../app/sessionContext";
 import Button, { IconButton } from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
+import LeaveGuard from "../../components/ui/LeaveGuard";
 import Menu from "../../components/ui/Menu";
+import SaveStatus from "../../components/ui/SaveStatus";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import TabPage, { ViewSwitch } from "../../components/ui/TabPage";
+import UnsavedList from "../../components/ui/UnsavedList";
 import { groupByCategory } from "../../lib/assessments";
 import { classApi, classUrl } from "../../lib/classes";
 import { cn } from "../../lib/cn";
 import { finalGrade, INCOMPLETE } from "../../lib/labels";
 import { matchesStudent, sortStudents } from "../../lib/students";
 import { useApi } from "../../lib/useApi";
+import { useUndo } from "../../lib/useUndo";
 import WeightNotice from "../assessments/WeightNotice";
 import { useClass } from "../classes/useClass";
 import LearningOutcomesView from "../outcomes/LearningOutcomesView";
@@ -27,13 +31,10 @@ import { loadReport } from "./gradeReport";
 import GradeTable from "./GradeTable";
 import { gradeWarnings } from "./gradeWarnings";
 import HighScoreNotice from "./HighScoreNotice";
-import LeaveGuard from "./LeaveGuard";
 import PrintReport from "./PrintReport";
 import ReportDialog from "./ReportDialog";
 import ReviewZerosDialog from "./ReviewZerosDialog";
-import SaveStatus from "./SaveStatus";
 import { ScoreBook } from "./scoreBook";
-import UnsavedList from "./UnsavedList";
 import { useGridSelection } from "./useGridSelection";
 
 const DONE = { paste: "Pasted", clear: "Cleared", fill: "Filled" };
@@ -99,14 +100,12 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
     return `${student.first_name} ${student.last_name}`;
   };
 
+  const showUndo = useUndo(book);
   const applyMany = (kind, cells) => {
     const undo = book.setScores(
       cells.map(({ row, col, text }) => ({ studentId: shown[row].student_number, title: columns[col].title, text })),
     );
-    toast(`${DONE[kind]} ${cells.length} ${cells.length === 1 ? "score" : "scores"}`, {
-      duration: 15000,
-      action: { label: "Undo", onClick: undo },
-    });
+    showUndo(`${DONE[kind]} ${cells.length} ${cells.length === 1 ? "score" : "scores"}`, undo);
   };
 
   const grid = useGridSelection({
@@ -251,7 +250,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
             onChange={changeFilter(setCategory)}
             options={[{ value: "all", label: "All categories" }, ...allGroups.map(({ category: { id, name } }) => ({ value: String(id), label: name }))]}
           />
-          <SaveStatus book={book} onReview={showFirstInvalid} />
+          <SaveStatus book={book} noun="score" onReview={showFirstInvalid} />
           <div className="hidden gap-3 sm:flex lg:ml-auto">
             <Button icon={Printer} onClick={print}>Print</Button>
             {/* It stays focusable while it works, so the keyboard does not lose its place */}

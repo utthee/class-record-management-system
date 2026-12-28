@@ -1,10 +1,11 @@
 import { Menu as MenuIcon } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { useRef, useState } from "react";
-import { Link, Outlet } from "react-router-dom";
-import { Toaster } from "sonner";
+import { useEffect, useRef, useState } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { toast, Toaster } from "sonner";
 import { IconButton } from "../components/ui/Button";
 import Logo from "../components/ui/Logo";
+import { DELETED } from "../features/classes/restoreClass";
 import { APP_NAME } from "../lib/app.js";
 import Sidebar, { AccountMenu } from "./Sidebar";
 import { UserAvatar } from "./UserAvatar";
@@ -12,6 +13,14 @@ import { UserAvatar } from "./UserAvatar";
 export default function Shell() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButton = useRef(null);
+  const { pathname } = useLocation();
+  const before = useRef(pathname);
+
+  // After a class is deleted, Home is shown with an Undo. It belongs to Home, so it goes when Home is left
+  useEffect(() => {
+    if (before.current === "/dashboard" && pathname !== "/dashboard") toast.dismiss(DELETED);
+    before.current = pathname;
+  }, [pathname]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">

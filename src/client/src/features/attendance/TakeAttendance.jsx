@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import Button, { IconButton } from "../../components/ui/Button";
 import Menu from "../../components/ui/Menu";
+import SaveStatus from "../../components/ui/SaveStatus";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { EmptyState } from "../../components/ui/States";
@@ -10,7 +11,7 @@ import { Centered } from "../../components/ui/TabPage";
 import { cn } from "../../lib/cn";
 import { count } from "../../lib/count";
 import { matchesStudent } from "../../lib/students";
-import SaveStatus from "../grades/SaveStatus";
+import { useUndo } from "../../lib/useUndo";
 import { forAllPresent, isBefore, JOINED_LATER, NOT_MARKED, sessionName, STATUSES } from "./attendance";
 import MarkingList from "./MarkingList";
 import NoteDialog from "./NoteDialog";
@@ -42,6 +43,7 @@ export default function TakeAttendance({ book, sessions, session, students, limi
   const at = sessions.indexOf(session);
   const shown = students.filter((student) => matchesStudent(student, search));
 
+  const showUndo = useUndo(book, session.id);
   const markAll = () => {
     const { marked, skipped } = forAllPresent(session, students, ({ enrollment_id }) => book.getMark(session.id, enrollment_id).status);
     const later = skipped.length > 0 ? ` ${count(skipped.length, "student")} joined later and ${skipped.length === 1 ? "is" : "are"} not marked.` : "";
@@ -50,7 +52,7 @@ export default function TakeAttendance({ book, sessions, session, students, limi
       return;
     }
     const undo = book.set(session.id, marked.map(({ enrollment_id }) => ({ studentId: enrollment_id, status: "present" })));
-    toast(`Marked ${count(marked.length, "student")} present.${later}`, { duration: 15000, action: { label: "Undo", onClick: undo } });
+    showUndo(`Marked ${count(marked.length, "student")} present.${later}`, undo);
   };
   const saveNote = (change) => {
     book.set(session.id, [{ studentId: noteFor.enrollment_id, ...change }]);
@@ -59,31 +61,33 @@ export default function TakeAttendance({ book, sessions, session, students, limi
 
   return (
     <Centered>
-      <div className="flex items-center sm:gap-1">
-        <Select
-          aria-label="Class day"
-          className="h-11 min-w-0 flex-1 rounded-full border-line-strong font-semibold sm:max-w-sm"
-          value={String(session.id)}
-          onChange={(value) => onSession(Number(value))}
-          options={[...sessions].reverse().map((item) => ({ value: String(item.id), label: sessionName(item) }))}
-        />
-        <IconButton icon={ChevronLeft} label="Class day before" aria-disabled={at === 0} className="aria-disabled:opacity-40" onClick={() => at > 0 && onSession(sessions[at - 1].id)} />
-        <IconButton icon={ChevronRight} label="Next class day" aria-disabled={at === sessions.length - 1} className="aria-disabled:opacity-40" onClick={() => at < sessions.length - 1 && onSession(sessions[at + 1].id)} />
-        <Menu
-          trigger={<IconButton icon={EllipsisVertical} label="Options for this class day" className="-mr-2" />}
-          items={[{ label: "Edit date or label", icon: Pencil, onSelect: onEdit }, { label: "Delete class day", icon: Trash2, onSelect: onDelete, danger: true }]}
-        />
-      </div>
-
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <SearchField label="Search students" value={search} onChange={setSearch} className="sm:w-72" />
-        <Button variant="primary" icon={CheckCheck} onClick={markAll}>Mark all present</Button>
+      {/* One row if there is room. The day is on the left, and what to do with it on the right */}
+      <div className="flex flex-wrap justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 items-center max-sm:w-full sm:gap-1">
+          <Select
+            aria-label="Class day"
+            className="h-11 min-w-0 flex-1 rounded-full border-line-strong font-semibold sm:w-64"
+            value={String(session.id)}
+            onChange={(value) => onSession(Number(value))}
+            options={[...sessions].reverse().map((item) => ({ value: String(item.id), label: sessionName(item) }))}
+          />
+          <IconButton icon={ChevronLeft} label="Class day before" aria-disabled={at === 0} className="aria-disabled:opacity-40" onClick={() => at > 0 && onSession(sessions[at - 1].id)} />
+          <IconButton icon={ChevronRight} label="Next class day" aria-disabled={at === sessions.length - 1} className="aria-disabled:opacity-40" onClick={() => at < sessions.length - 1 && onSession(sessions[at + 1].id)} />
+          <Menu
+            trigger={<IconButton icon={EllipsisVertical} label="Options for this class day" className="-mr-2" />}
+            items={[{ label: "Edit date or label", icon: Pencil, onSelect: onEdit }, { label: "Delete class day", icon: Trash2, onSelect: onDelete, danger: true }]}
+          />
+        </div>
+        <div className="flex gap-3 max-sm:w-full max-sm:flex-col">
+          <SearchField label="Search students" value={search} onChange={setSearch} className="sm:w-64" />
+          <Button variant="primary" icon={CheckCheck} onClick={markAll}>Mark all present</Button>
+        </div>
       </div>
 
       {/* Below the header on phones, and below the tabs */}
       <div className="sticky top-30 z-10 -mx-(--edge) mt-4 flex items-center justify-between gap-4 border-b border-line bg-sheet px-(--edge) py-2 lg:top-14">
         <DayTotals book={book} session={session} students={students} />
-        <div className="shrink-0"><SaveStatus book={book} noun="mark" isShort /></div>
+        <SaveStatus book={book} noun="mark" />
       </div>
       <p className="mt-3 hidden text-sm text-ink-soft lg:block">With the keyboard: P, L, A or E marks a student and goes to the next one. The arrow keys move, and Delete removes a mark.</p>
 

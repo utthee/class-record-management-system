@@ -8,7 +8,7 @@ import { classApi, classUrl } from "../../lib/classes";
 import { count } from "../../lib/count";
 import { useApi } from "../../lib/useApi";
 import { useForm } from "../../lib/useForm";
-import { restoreClass } from "./restoreClass";
+import { DELETED, restoreClass } from "./restoreClass";
 
 export default function DeleteClassDialog({ item, onDeleted, onClose }) {
   const { classes } = useSession();
@@ -23,6 +23,7 @@ export default function DeleteClassDialog({ item, onDeleted, onClose }) {
       onDeleted?.();
       classes.reload();
       toast.success("Class deleted", {
+        id: DELETED,
         duration: 10000,
         action: { label: "Undo", onClick: () => restoreClass(item, classes).catch((e) => toast.error(e.message)) },
       });
