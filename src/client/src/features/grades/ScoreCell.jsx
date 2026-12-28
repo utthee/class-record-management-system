@@ -59,7 +59,7 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
       aria-invalid={isBad || undefined}
       aria-label={isEditing ? undefined : `${label}: ${cell.text || "not scored"}${cell.isOldZero ? ", old zero to review" : ""}${STATUS_LABELS[status] ? `, ${STATUS_LABELS[status]}. ${message}` : ""}`}
       className={cn(
-        "relative h-13 scroll-mt-28 scroll-ml-34 border-b border-line p-0 outline-none select-none sm:scroll-ml-56 lg:scroll-mr-46",
+        "relative h-13 scroll-mt-28 scroll-ml-34 border-b border-line p-0 outline-none select-none sm:scroll-ml-60 lg:scroll-mr-54 lg:scroll-ml-52 min-[1600px]:scroll-ml-72",
         isGroupEnd ? "border-r border-r-line-strong/50" : "border-r",
         isBad ? "bg-bad-tint" : status === "check" ? "bg-warn-tint" : isInRange ? "bg-maroon-tint" : "bg-sheet",
         isActive && "z-[1] ring-2 ring-inset",
