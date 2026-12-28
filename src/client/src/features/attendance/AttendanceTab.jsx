@@ -1,8 +1,9 @@
-import { CalendarCheck, CalendarPlus, Settings2, UsersRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CalendarCheck, CalendarPlus, Printer, Settings2, UsersRound } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import { useSession } from "../../app/sessionContext";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
@@ -17,16 +18,20 @@ import LeaveGuard from "../grades/LeaveGuard";
 import { sessionName } from "./attendance";
 import { AttendanceBook } from "./attendanceBook";
 import AttendanceResults from "./AttendanceResults";
+import PrintAttendance from "./PrintAttendance";
 import SessionDialog from "./SessionDialog";
 import TakeAttendance from "./TakeAttendance";
 
 const VIEWS = [{ id: "take", label: "Take attendance" }, { id: "results", label: "Results" }];
 
-function Attendance({ classInfo, data, reload }) {
+function Attendance({ classInfo, details, data, reload }) {
+  const { user } = useSession();
   const { sessions, students, settings, category } = data;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [dialog, setDialog] = useState(null); // "add", "edit" or "delete"
+  const [printed, setPrinted] = useState(null); // what is on the paper while it prints
+  const finishPrint = useCallback(() => setPrinted(null), []);
   const book = useMemo(() => new AttendanceBook({
     students,
     nameOfSession: (id) => sessionName(sessions.find((session) => session.id === id)),
@@ -42,6 +47,15 @@ function Attendance({ classInfo, data, reload }) {
   const whenSaved = (name) => async () => {
     if (await book.settle()) setDialog(name);
     else toast.error("Some marks are not saved yet. Press Retry first.");
+  };
+  /** Reads everything again, so the paper has what is saved, also from another window. */
+  const print = async () => {
+    if (!(await book.settle())) return void toast.error("Some marks are not saved yet. Press Retry first.");
+    try {
+      setPrinted(await loadAttendance(classInfo));
+    } catch (error) {
+      toast.error(error.message);
+    }
   };
   const marked = session ? students.filter(({ enrollment_id }) => book.getMark(session.id, enrollment_id).status).length : 0;
   const nameOf = (id) => {
@@ -80,7 +94,10 @@ function Attendance({ classInfo, data, reload }) {
         ) : view === "take" ? (
           <TakeAttendance book={book} sessions={sessions} session={session} students={students} limit={settings.absence_limit} onSession={openDay} onEdit={whenSaved("edit")} onDelete={whenSaved("delete")} />
         ) : (
-          <AttendanceResults book={book} sessions={sessions} students={students} settings={settings} peopleUrl={classUrl(classInfo, "people")} onSession={openDay} />
+          <>
+            <Button icon={Printer} onClick={print} className="mb-5">Print</Button>
+            <AttendanceResults book={book} sessions={sessions} students={students} settings={settings} peopleUrl={classUrl(classInfo, "people")} onSession={openDay} />
+          </>
         )}
       </div>
 
@@ -114,17 +131,20 @@ function Attendance({ classInfo, data, reload }) {
           onClose={() => setDialog(null)}
         />
       )}
+      {printed && <PrintAttendance {...printed} classInfo={classInfo} courseName={details.course_name} teacher={user.name} onDone={finishPrint} />}
       <LeaveGuard book={book} nameOf={nameOf} what="attendance" />
     </TabPage>
   );
 }
 
+async function loadAttendance(classInfo) {
+  const found = await api.get(classApi(classInfo, "attendance"));
+  return { ...found, students: sortStudents(found.students) };
+}
+
 export default function AttendanceTab() {
-  const { classInfo } = useClass();
-  const { data, error, isLoading, reload } = useApi(classUrl(classInfo, "attendance"), async () => {
-    const found = await api.get(classApi(classInfo, "attendance"));
-    return { ...found, students: sortStudents(found.students) };
-  });
+  const { classInfo, details } = useClass();
+  const { data, error, isLoading, reload } = useApi(classUrl(classInfo, "attendance"), () => loadAttendance(classInfo));
 
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (isLoading) return <TabPage isWide><div className="space-y-4"><Skeleton className="h-11 max-w-md" label="Loading attendance" /><Skeleton count={6} className="h-16" /></div></TabPage>;
@@ -138,5 +158,5 @@ export default function AttendanceTab() {
       />
     );
   }
-  return <Attendance classInfo={classInfo} data={data} reload={reload} />;
+  return <Attendance classInfo={classInfo} details={details} data={data} reload={reload} />;
 }
