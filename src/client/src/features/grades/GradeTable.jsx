@@ -39,10 +39,11 @@ const StudentRow = memo(function StudentRow({ book, student, row, columns, activ
   return (
     <tr>
       <th scope="row" className="sticky left-0 z-[2] border-r border-b border-line border-r-line-strong/50 bg-sheet px-3 text-left font-normal sm:px-5">
+        {/* A very long name must not push the scores away. The whole name is in the title */}
         <span className="flex items-center gap-3">
           <Avatar firstName={student.first_name} lastName={student.last_name} className="hidden size-10 text-sm sm:grid" />
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="line-clamp-2 font-semibold sm:block sm:truncate">{student.last_name}, {student.first_name}</span>
+            <span title={`${student.last_name}, ${student.first_name}`} className="line-clamp-2 font-semibold wrap-anywhere sm:block sm:max-w-52 sm:truncate">{student.last_name}, {student.first_name}</span>
             <span className="tabular hidden text-sm text-ink-soft sm:block">{student.student_number}</span>
           </span>
           <IconButton icon={Mail} label={`Email grades to ${student.first_name} ${student.last_name}`} onClick={() => onEmail(student)} className="-mr-2 hidden text-ink-soft lg:grid" />

@@ -182,6 +182,8 @@ export function useGridSelection({ rowCount, colCount, readText, onCommit, onCha
         flushSync(() => actions.goTo(cell.row, cell.col, "edit"));
       },
       onFocus(e) {
+        // The email buttons are in the table too, but are not cells
+        if (!cellAt(e.target)) return;
         e.currentTarget.dataset.focused = "true";
         if (!selRef.current.isTouched) setSel({ isTouched: true });
       },
@@ -192,6 +194,7 @@ export function useGridSelection({ rowCount, colCount, readText, onCommit, onCha
         setSel({ mode: "select" });
       },
       onKeyDown(e) {
+        if (!cellAt(e.target)) return;
         const sel = selRef.current;
         const isEditing = actions.isEditing();
         const isCommand = e.ctrlKey || e.metaKey;
