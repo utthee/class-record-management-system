@@ -5,7 +5,7 @@ from ..outcomes.targets import read_targets
 from ..students.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
 from ..utils.validation import read_score
-from .class_grades import describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
+from .class_grades import StudentScores, describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
 from .grade_rules import average_result, summarize_results
 from .grading_scale import describe_scale
 
@@ -94,8 +94,11 @@ def review_zeros(class_id: int, answer, items) -> int:
     return reviewed
 
 
-def read_outcome_results(cursor, class_id: int) -> dict[int, dict[int, Decimal | None]]:
-    """The result of every student, by ID, per number of a learning outcome that has an assessment that counts."""
+def read_outcome_results(cursor, class_id: int, grades: dict[int, StudentScores] | None = None) -> dict[int, dict[int, Decimal | None]]:
+    """
+    The result of every student, by ID, per number of a learning outcome that has an assessment that counts.
+    `grades` is from read_grades, if it was read already.
+    """
     outcomes = {}
     for row in fetch_dicts(
         cursor,
@@ -107,7 +110,7 @@ def read_outcome_results(cursor, class_id: int) -> dict[int, dict[int, Decimal |
         outcomes.setdefault(row["number"], {})[row["title"]] = {"max_score": row["max_score"]}
     return {
         student: {number: average_result(result.scores, assessments) for number, assessments in outcomes.items()}
-        for student, result in read_grades(cursor, class_id).items()
+        for student, result in (read_grades(cursor, class_id) if grades is None else grades).items()
     }
 
 
