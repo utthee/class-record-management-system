@@ -28,7 +28,7 @@ from pathlib import Path
 
 # ---- This release
 
-BRANCH = "app-name"
+BRANCH = "class-overview"
 MIGRATIONS = {}  # name of the file: a query that is true when it is done. This release does not change the database
 # What the migrations add. Everything else in the database has to stay exactly the same
 NEW_TABLES = ()
@@ -550,6 +550,7 @@ class Release:
             "the Admin area needs a login": locked("/api/admin/users", "/api/admin/programs", "/api/admin/grading_scale", "/api/admin/school_years", "/api/admin/courses", "/api/admin/catalog/review"),
             "categories need a login": send("PUT", "/api/classes/1/categories", port) == 401 and send("POST", "/api/classes/1/categories/merge", port) == 401,
             "attendance and joining dates need a login": locked("/api/classes/1/attendance") and send("PUT", "/api/classes/1/enrollments/1", port) == 401 and send("POST", "/api/classes/1/attendance/sessions", port) == send("PUT", "/api/classes/1/attendance/settings", port) == 401,
+            "the class overview needs a login": locked("/api/classes/1/overview") and send("PUT", "/api/classes/1/targets", port) == 401,
             "the normal address is closed during the checks": not listeners(PORT),
             "there is an active admin": query("SELECT count(*) FROM users WHERE role = 'admin' AND status = 'active'")[0][0] > 0,
         }
