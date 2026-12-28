@@ -24,6 +24,24 @@ def read_targets(cursor, class_id: int) -> dict:
     }
 
 
+def set_targets(class_id: int, class_target, outcomes):
+    """
+    Save the target of the class and of its LOs together, or none of them. `outcomes` is a list of { id, target },
+    where a target of None uses the one of the class. An LO that is not in the list stays as it is.
+    """
+    class_target = read_target(class_target)
+    if not isinstance(outcomes, list) or not all(isinstance(item, dict) and type(item.get("id")) is int and "target" in item for item in outcomes):
+        raise ApiError("Choose a target for every learning outcome.")
+    chosen = {item["id"]: None if item["target"] is None else read_target(item["target"]) for item in outcomes}
+    with db_cursor() as cursor:
+        lock_class(cursor, class_id)
+        cursor.execute("UPDATE classes SET outcome_target = %s WHERE id = %s", (class_target, class_id))
+        for outcome_id, target in chosen.items():
+            cursor.execute("UPDATE learning_outcomes SET target = %s WHERE id = %s AND class_id = %s", (target, outcome_id, class_id))
+            if cursor.rowcount == 0:
+                raise ApiError("A learning outcome was not found. Refresh the page and try again.", 404)
+
+
 def set_class_target(class_id: int, target):
     target = read_target(target)
     with db_cursor() as cursor:

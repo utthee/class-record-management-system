@@ -6,9 +6,17 @@ from flask import jsonify, request
 
 from . import outcomes_bp
 from .class_outcomes import get_class_outcomes, set_link
-from .targets import set_class_target, set_outcome_target
+from .targets import set_class_target, set_outcome_target, set_targets
 from ..utils.access import for_teachers
 from ..utils.errors import ApiError
+
+
+@outcomes_bp.route("/api/classes/<int:class_id>/targets", methods=["PUT"])
+@for_teachers
+def change_targets(class_id):
+    data = request.get_json()
+    set_targets(class_id, data.get("target"), data.get("learning_outcomes"))
+    return jsonify({"message": "Targets saved"})
 
 
 @outcomes_bp.route("/api/classes/<int:class_id>/target", methods=["PUT"])
