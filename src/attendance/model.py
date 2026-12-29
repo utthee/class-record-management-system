@@ -35,8 +35,10 @@ def read_students(cursor, class_id: int, enrollment_ids: list[int] | None = None
     )
     marks, notes = {}, {}
     for row in fetch_dicts(
-        cursor, "SELECT enrollment_id, session_id, status, note FROM attendance_marks WHERE class_id = %(class)s AND (%(some)s::integer[] IS NULL OR enrollment_id = ANY(%(some)s))",
-        {"class": class_id, "some": enrollment_ids}
+        cursor,  # by class day, because marks have an index for it and not for the class
+        "SELECT enrollment_id, session_id, status, note FROM attendance_marks "
+        "WHERE session_id = ANY(%(days)s::integer[]) AND (%(some)s::integer[] IS NULL OR enrollment_id = ANY(%(some)s))",
+        {"days": [session["id"] for session in sessions], "some": enrollment_ids}
     ):
         if row["status"]:
             marks.setdefault(row["enrollment_id"], {})[row["session_id"]] = row["status"]
