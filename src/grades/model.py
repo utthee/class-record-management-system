@@ -5,7 +5,7 @@ from ..outcomes.targets import read_targets
 from ..students.model import EMAIL_NOTICE
 from ..utils.errors import ApiError
 from ..utils.validation import read_score
-from .class_grades import StudentScores, describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades
+from .class_grades import StudentScores, describe, fetch_dicts, find_high_scores, lock_class, lock_enrollment, read_grades, read_scores
 from .grade_rules import average_result, summarize_results
 from .grading_scale import describe_scale
 
@@ -108,9 +108,11 @@ def read_outcome_results(cursor, class_id: int, grades: dict[int, StudentScores]
         (class_id,)
     ):
         outcomes.setdefault(row["number"], {})[row["title"]] = {"max_score": row["max_score"]}
+    # Final grades are not needed here, and calculating them for every class of a program takes long
+    scores = {student: found for student, (found, _) in read_scores(cursor, class_id).items()} if grades is None else {student: result.scores for student, result in grades.items()}
     return {
-        student: {number: average_result(result.scores, assessments) for number, assessments in outcomes.items()}
-        for student, result in (read_grades(cursor, class_id) if grades is None else grades).items()
+        student: {number: average_result(found, assessments) for number, assessments in outcomes.items()}
+        for student, found in scores.items()
     }
 
 

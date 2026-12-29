@@ -77,18 +77,8 @@ def read_attendance(cursor, class_id: int) -> dict[int, Attendance]:
     }
 
 
-def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict[int, StudentScores]:
-    """
-    Compute the grade of every student in a class, or of one enrollment. The result is by the ID of the
-    student. Percentages and final grades are never stored. They always follow from the scores and the
-    grading scale of the class.
-    """
-    found = fetch_dicts(cursor, "SELECT grading_scale FROM classes WHERE id = %s", (class_id,))
-    if not found:
-        return {}
-    scale = found[0]["grading_scale"]
-    assessments, categories = read_counted(cursor, class_id)
-    attendance = read_attendance(cursor, class_id) if any(category["is_attendance"] for category in categories.values()) else {}
+def read_scores(cursor, class_id: int, enrollment_id: int | None = None) -> dict[int, tuple[dict, list[str]]]:
+    """The scores of every student by title, and the titles of old zeros to review, by the ID of the student."""
     students = {}
     for row in fetch_dicts(
         cursor,
@@ -102,13 +92,27 @@ def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict
             scores[row["title"]] = row["score"]
         if row["needs_review"]:
             needs_review.append(row["title"])
+    return students
 
+
+def read_grades(cursor, class_id: int, enrollment_id: int | None = None) -> dict[int, StudentScores]:
+    """
+    Compute the grade of every student in a class, or of one enrollment. The result is by the ID of the
+    student. Percentages and final grades are never stored. They always follow from the scores and the
+    grading scale of the class.
+    """
+    found = fetch_dicts(cursor, "SELECT grading_scale FROM classes WHERE id = %s", (class_id,))
+    if not found:
+        return {}
+    scale = found[0]["grading_scale"]
+    assessments, categories = read_counted(cursor, class_id)
+    attendance = read_attendance(cursor, class_id) if any(category["is_attendance"] for category in categories.values()) else {}
     return {
         student: StudentScores(
             scores, needs_review, compute_grade(scores, assessments, scale, categories, attendance.get(student)),
             find_category_results(scores, assessments, categories, attendance.get(student)), attendance.get(student)
         )
-        for student, (scores, needs_review) in students.items()
+        for student, (scores, needs_review) in read_scores(cursor, class_id, enrollment_id).items()
     }
 
 
