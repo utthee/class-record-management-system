@@ -735,7 +735,7 @@ class Release:
             if name in added:
                 (ROOT / name).unlink(missing_ok=True)
         if git("status", "--porcelain"):
-            raise Stop("Some files are not back. Close other programs, then run: git reset --hard main")
+            raise Stop("Some files are not back. Close other programs. If a file is your own, move it out of this folder. Then start this again:\n" + git("status", "--short"))
         if self.branch != "main":
             git("switch", *(["--detach"] if self.branch == self.old_main else []), self.branch)
         self.remember(code_changed=False)

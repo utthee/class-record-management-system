@@ -251,7 +251,7 @@ def test_the_next_start_puts_everything_back(project, merged):
 def test_work_from_after_the_closed_release_is_never_lost(project, capsys):
     (project.root / "a.py").write_text("my own work")
     (project.root / "mine.py").write_text("a new file")
-    with pytest.raises(release.Stop, match="Some files are not back"):  # mine.py is not of the release, so it stays
+    with pytest.raises(release.Stop, match="Some files are not back(.|\n)*mine.py"):  # mine.py is not of the release, so it stays
         release.Release.unfinished().put_back_after_closing()
     assert contents(project.root) == {"a.py": "old", "b.py": "old", "mine.py": "a new file"}
     assert (release.BACKUPS / "changed files" / "a.py").read_text() == "my own work"
