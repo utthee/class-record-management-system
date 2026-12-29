@@ -6,7 +6,7 @@ A web app where teachers keep scores, attendance, final grades and learning outc
 
 <sub>A student project for MSU-IIT teachers.</sub>
 
-![Home page with six classes, each with its own color and number of students](docs/screenshots/home.png)
+![Home page with six classes, each with its own color and number of students](docs/screenshots/home-v1.png)
 
 *Home: every class of a teacher, by term.*
 
@@ -29,13 +29,13 @@ group project for CSC181 (Software Engineering). Everybody in the screenshots is
 
 ### Overview of a class
 
-![Overview of a class, with what needs attention, the class average, and how many students have each final grade](docs/screenshots/overview.png)
+![Overview of a class, with what needs attention, the class average, and how many students have each final grade](docs/screenshots/overview-v1.png)
 
 *Overview: what to fix first, and how the class is doing. A new class shows how to start instead.*
 
 ### Scores and grades
 
-![Grades of a class, with scores in categories and one final grade shown as INC](docs/screenshots/grades.png)
+![Grades of a class, with scores in categories and one final grade shown as INC](docs/screenshots/grades-v1.png)
 
 *Grades: scores by category, and the final grade next to them. INC means that counted work is still missing.*
 
@@ -52,11 +52,11 @@ group project for CSC181 (Software Engineering). Everybody in the screenshots is
 
 ### Attendance
 
-![Taking attendance on a computer, with one student late and one near the absence limit](docs/screenshots/take-attendance.png)
+![Taking attendance on a computer, with one student late and one near the absence limit](docs/screenshots/take-attendance-v1.png)
 
 *Take attendance: "Mark all present", then change the exceptions.*
 
-<img src="docs/screenshots/take-attendance-phone.png" alt="Taking attendance on a phone, with large buttons for each student" width="260">
+<img src="docs/screenshots/take-attendance-phone-v1.png" alt="Taking attendance on a phone, with large buttons for each student" width="260">
 
 *The same page on a phone.*
 
@@ -67,7 +67,7 @@ group project for CSC181 (Software Engineering). Everybody in the screenshots is
 
 ### Outcomes
 
-![Results of four learning outcomes, with the share of students who reached the target](docs/screenshots/outcome-results.png)
+![Results of four learning outcomes, with the share of students who reached the target](docs/screenshots/outcome-results-v1.png)
 
 *Learning outcomes: how many students reached the target of each one.*
 
