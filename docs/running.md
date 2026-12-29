@@ -10,13 +10,18 @@ What an admin needs after the [installation](../README.md#install-and-run).
 
 **Students.** An admin imports the official list in Admin, Students, Import student list. The page has a CSV template, and
 shows every change before it is saved. Teachers can also add single students, or a CSV file, in People. Those students
-wait under "Needs review" in Admin, but can already be graded.
+wait under "Needs review" in Admin, but can already be graded. "CSV" and "CSV UTF-8" from Excel both work, with the ñ in
+names.
 
 **Courses and departments.** Teachers add missing courses while they create a class. An admin checks them under "Needs
 attention" in Admin, Courses. Colleges and departments are in Admin, Settings.
 
 **School years.** An admin adds the next one in Admin, Settings. The app fills it in and reminds admins when the current
 one is missing. A year that any class uses, even a deleted one, can't be removed.
+
+**Large schools.** The app was tested with 230,000 students, 28,750 classes, 9.2 million scores and 23 million attendance
+marks. The pages of a class and saving a score took well under a tenth of a second. The list of shared students in Admin took about
+2 seconds. Results of a program took 5 seconds for 690 classes, so choose one term if a program has thousands of them.
 
 ## Import the catalog of the school
 
