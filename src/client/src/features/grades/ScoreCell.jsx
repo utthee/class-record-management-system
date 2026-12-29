@@ -15,13 +15,14 @@ const STATUS_LABELS = { waiting: "saving", saving: "saving", saved: "saved", fai
 
 /**
  * One score. `mode` is only set on the active cell: "select" (moving around),
- * "edit" (typing replaces, arrows move) or "caret" (arrows move in the text).
+ * "edit" (typing replaces, arrows move) or "caret" (arrows move in the text). "start" is the cell that Tab
+ * goes to while nobody used the table yet. It looks like the others.
  */
 function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, hasHandle, showsAbove, isGroupEnd, onDraft }) {
   const cell = useSyncExternalStore(book.subscribe, () => book.getCell(student.student_number, column.title));
   const cellRef = useRef(null);
   const inputRef = useRef(null);
-  const isActive = Boolean(mode);
+  const isActive = Boolean(mode) && mode !== "start";
   const isEditing = mode === "edit" || mode === "caret";
 
   // Runs before the browser paints, so the phone keyboard opens on the same tap
@@ -54,7 +55,7 @@ function ScoreCell({ book, student, column, row, col, mode, draft, isInRange, ha
       role="gridcell"
       data-row={row}
       data-col={col}
-      tabIndex={isActive && !isEditing ? 0 : -1}
+      tabIndex={mode && !isEditing ? 0 : -1}
       aria-selected={isActive || isInRange}
       aria-invalid={isBad || undefined}
       aria-label={isEditing ? undefined : `${label}: ${cell.text || "not scored"}${cell.isOldZero ? ", old zero to review" : ""}${STATUS_LABELS[status] ? `, ${STATUS_LABELS[status]}. ${message}` : ""}`}

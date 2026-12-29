@@ -174,7 +174,7 @@ export default function GradeTable({ book, students, groups, columns, attendance
                   row={row}
                   columns={columns}
                   activeCol={isActiveRow ? sel.col : -1}
-                  mode={isActiveRow ? (sel.isTouched ? sel.mode : undefined) : undefined}
+                  mode={isActiveRow ? (sel.isTouched ? sel.mode : "start") : undefined}
                   draft={isActiveRow && sel.mode !== "select" ? sel.draft : undefined}
                   left={isRowInRange ? range.left : -1}
                   right={isRowInRange ? range.right : -2}
