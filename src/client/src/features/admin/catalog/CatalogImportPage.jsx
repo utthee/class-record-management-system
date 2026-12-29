@@ -14,6 +14,7 @@ import { FormPage, FormSection } from "../../../components/ui/FormPage";
 import { Skeleton } from "../../../components/ui/States";
 import { pageTitle } from "../../../lib/app.js";
 import { count } from "../../../lib/count";
+import { readText } from "../../../lib/csv";
 import { countKinds, describeChanges, groupReasons, KINDS, readCatalog, sortItems, typedPrograms } from "./catalog";
 import SourceLink from "./SourceLink";
 
@@ -158,7 +159,7 @@ export default function CatalogImportPage() {
     }
   };
   const choose = (list) => run(async () => {
-    const chosen = await Promise.all([...list].map(async (file) => ({ name: file.name, text: await file.text() })));
+    const chosen = await Promise.all([...list].map(async (file) => ({ name: file.name, text: await readText(file) })));
     if (chosen.length === 0) return;
     setPlan(null);
     setCatalog(null);

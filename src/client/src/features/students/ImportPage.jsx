@@ -7,7 +7,7 @@ import FormDialog from "../../components/ui/FormDialog";
 import { FormPage, FormSection } from "../../components/ui/FormPage";
 import { Skeleton } from "../../components/ui/States";
 import { count } from "../../lib/count";
-import { readStudents } from "../../lib/csv";
+import { readStudents, readText } from "../../lib/csv";
 import { useForm } from "../../lib/useForm";
 import { FilePicker, TemplateButton } from "./FilePicker";
 import ImportGroup from "./ImportGroup";
@@ -71,7 +71,7 @@ export default function ImportPage({ title, subtitle, intro, groups: titles, not
     setRows([]);
     setAnswer(null);
     setFileName(null);
-    const found = readStudents(await file.text()).map((row) => ({ ...row, key: row.line, isSkipped: false, isConfirmed: false }));
+    const found = readStudents(await readText(file)).map((row) => ({ ...row, key: row.line, isSkipped: false, isConfirmed: false }));
     setFileName(file.name);
     await check(found);
   });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readStudents, TEMPLATE } from "./csv.js";
+import { readStudents, readText, TEMPLATE } from "./csv.js";
 
 const ids = (text) => readStudents(text).map(({ values }) => values.student_number);
 
@@ -28,4 +28,12 @@ test("explains what is wrong", () => {
 test("the template has the columns that are read", () => {
   const [{ values }] = readStudents(`${TEMPLATE}2099-0001,Ana,Cruz,ana@g.msuiit.edu.ph,BSCS,2`);
   assert.deepEqual(values, { student_number: "2099-0001", first_name: "Ana", last_name: "Cruz", email: "ana@g.msuiit.edu.ph", program_code: "BSCS", year_level: "2" });
+});
+
+test("reads names like Peña from both kinds of CSV that Excel saves", async () => {
+  const text = "student_id,last_name\n2099-0001,Peña";
+  const windows = Uint8Array.from(text, (letter) => letter.charCodeAt(0));
+  for (const file of [new Blob([`\uFEFF${text}`]), new Blob([text]), new Blob([windows])]) {
+    assert.equal(readStudents(await readText(file))[0].values.last_name, "Peña");
+  }
 });

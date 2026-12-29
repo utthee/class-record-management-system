@@ -9,6 +9,18 @@ const FIELDS = {
   year_level: "year_level", year: "year_level",
 };
 
+/**
+ * The text of a file. "CSV" in Excel on Windows is not UTF-8, and would show Peña as Pe?a. "CSV UTF-8" is.
+ */
+export async function readText(file) {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
 /** Split one CSV line. Values may be in quotes. */
 function splitLine(line) {
   return [...`,${line}`.matchAll(/,(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(([, quoted, plain]) => (quoted?.replaceAll('""', '"') ?? plain).trim());
