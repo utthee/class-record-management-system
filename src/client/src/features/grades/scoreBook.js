@@ -17,7 +17,7 @@ export class ScoreBook {
   #save;
   #limit;
   #saved = new Map(); // student id -> { [title]: score }, null when not scored
-  #grades = new Map(); // student id -> { percentage, final_grade, grade_so_far, isIncomplete, missing, attendance }
+  #grades = new Map(); // student id -> { percentage, final_grade, grade_so_far, isIncomplete, missing, waiting, attendance }
   #oldZeros = new Map(); // student id -> titles of zeros that may be missing scores
   #edits = new Map(); // cell key -> { studentId, title, text, value, status, message }
   #busy = new Map(); // student id -> title being saved
@@ -147,9 +147,9 @@ export class ScoreBook {
     return this.#oldZeros.get(studentId).includes(title);
   }
 
-  #setGrade(studentId, { percentage, final_grade, grade_so_far, is_incomplete, missing, needs_review, attendance }) {
+  #setGrade(studentId, { percentage, final_grade, grade_so_far, is_incomplete, missing, waiting, needs_review, attendance }) {
     this.#oldZeros.set(studentId, needs_review);
-    this.#grades.set(studentId, { percentage, final_grade, grade_so_far, isIncomplete: is_incomplete, missing, attendance });
+    this.#grades.set(studentId, { percentage, final_grade, grade_so_far, isIncomplete: is_incomplete, missing, waiting, attendance });
   }
 
   #lastGoodText(studentId, title) {

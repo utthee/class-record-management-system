@@ -157,6 +157,7 @@ function Gradebook({ classInfo, details, assessments, categories, students, book
       showsSoFar,
       incomplete: [...ids].filter((id) => book.getRow(id).isIncomplete).length,
       missing: [...ids].reduce((sum, id) => sum + book.getRow(id).missing.length, 0),
+      isWaiting: [...ids].some((id) => book.getRow(id).waiting.length > 0),
       oldZeros: book.getOldZeros().filter(({ studentId }) => ids.has(studentId)).length,
       highScores: book.getHighScores().filter(({ student_number }) => ids.has(student_number)).length,
     });
