@@ -28,7 +28,7 @@ from pathlib import Path
 
 # ---- This release
 
-BRANCH = "class-overview"
+BRANCH = "final-polish"
 MIGRATIONS = {}  # name of the file: a query that is true when it is done. This release does not change the database
 # What the migrations add. Everything else in the database has to stay exactly the same
 NEW_TABLES = ()
