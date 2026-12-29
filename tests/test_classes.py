@@ -13,16 +13,28 @@ from tests.conftest import ANA, BEN, CS101, CS102, SCALE, assessment, class_form
 ])
 def test_any_title_works_in_grades(teacher, title):
     assert teacher.post(url(CS101, "assessments"), json=assessment(title)).status_code == 200
-    saved_title = title.title()
-
-    assert save_score(teacher, CS101, saved_title, 45).status_code == 200
+    assert save_score(teacher, CS101, title, 45).status_code == 200
 
     record = teacher.get(url(CS101, "grades")).json
-    assert record["class_records"][0][saved_title] == 45
-    assert record["assessments"][saved_title]["max_score"] == 50
+    assert record["class_records"][0][title] == 45
+    assert record["assessments"][title]["max_score"] == 50
 
     achievement = teacher.get(url(CS101, "outcome_results")).json["data"][0]
     assert achievement["clo_info"][0]["average_normalized"] == 90
+
+
+def test_a_title_stays_as_it_was_typed(teacher):
+    def save(title):
+        return teacher.post(url(CS101, "assessments"), json={**assessment(title), "description": "about BFS and DFS"})
+
+    # A small letter at the start could clash with the other keys of a row in Grades
+    assert save("percentage of SQL joins").status_code == 200
+    assert one("SELECT title, description FROM assessments") == ("Percentage of SQL joins", "About BFS and DFS")
+    assert save("Percentage of sql joins").json["error"] == "This assessment title already exists"
+    assert save("SQL quiz").status_code == 200
+    ids = dict(rows("SELECT title, id FROM assessments"))
+    change = lambda title: teacher.put(url(CS101, f"assessments/{ids['SQL quiz']}"), json=assessment(title)).status_code
+    assert (change("SQL Quiz"), change("PERCENTAGE of SQL joins")) == (200, 409)
 
 
 def test_grades_without_assessments(teacher):

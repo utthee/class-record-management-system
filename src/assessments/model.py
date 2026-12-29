@@ -57,10 +57,18 @@ def _check_lower_max_score(cursor, class_id, assessment_id, max_score):
         raise ApiError(f"The highest score can't be {max_score}, because {scores} above it (up to {float(highest):g}). Change the scores first.", 409)
 
 
+def _check_title(cursor, class_id, title, assessment_id=None):
+    """"SQL quiz" and "SQL Quiz" would be hard to tell apart. The class is locked, so no other one can be added now."""
+    cursor.execute("SELECT 1 FROM assessments WHERE class_id = %s AND lower(title) = lower(%s) AND id IS DISTINCT FROM %s", (class_id, title, assessment_id))
+    if cursor.fetchone():
+        raise ApiError("This assessment title already exists", 409)
+
+
 def add_assessment(class_id: int, details: dict, learning_outcome_ids: list[int], data: dict):
     try:
         with db_cursor() as cursor:
             lock_class(cursor, class_id, exclusive=True)
+            _check_title(cursor, class_id, details["title"])
             cursor.execute(
                 "INSERT INTO assessments (class_id, title, description, type, date_given, max_score, category_id, is_counted) "
                 "VALUES (%(class_id)s, %(title)s, %(description)s, %(type)s, %(date_given)s, %(max_score)s, %(category_id)s, %(is_counted)s) RETURNING id",
@@ -77,6 +85,7 @@ def edit_assessment(class_id: int, assessment_id: int, details: dict, learning_o
         with db_cursor() as cursor:
             lock_class(cursor, class_id, exclusive=True)
             _check_lower_max_score(cursor, class_id, assessment_id, details["max_score"])
+            _check_title(cursor, class_id, details["title"], assessment_id)
             [old] = fetch_dicts(cursor, "SELECT category_id, is_counted FROM assessments WHERE id = %s", (assessment_id,))
             place, before = read_place(cursor, class_id, data), read_all_grades(cursor, class_id)
             cursor.execute(

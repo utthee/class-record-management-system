@@ -28,8 +28,8 @@ def get_class_grades(class_id: int, user_id: int) -> dict:
         grades = read_grades(cursor, class_id)
         grading_scale = describe_scale(cursor, class_id)
 
-    # One row per student with one entry per assessment title. Titles are always
-    # in title case, so they never clash with the lowercase keys.
+    # One row per student with one entry per assessment title. Titles never
+    # start with a small letter, so they never clash with the other keys.
     return {
         "class_records": [
             {**student, **grades[student["id"]].scores, **describe(grades[student["id"]])}

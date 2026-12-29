@@ -8,15 +8,20 @@ from ..utils.errors import ApiError
 from ..utils.validation import read_date, read_max_score, read_text
 
 
+def _start_with_capital(text: str) -> str:
+    """The rest stays as it was typed, such as SQL. get_class_grades needs titles that never start with a small letter."""
+    return text[0].upper() + text[1:]
+
+
 def _read_assessment(data) -> tuple[dict, list[int]]:
     """Read and check the fields shared by the add and edit forms."""
     outcomes = data.get("learning_outcome_ids", [])
     if not isinstance(outcomes, list) or not all(type(outcome_id) is int for outcome_id in outcomes):
         raise ApiError("Choose a learning outcome from the list.")
     return {
-        "title": read_text(data.get("title"), "Title", 100).title(),
+        "title": _start_with_capital(read_text(data.get("title"), "Title", 100)),
         "date_given": read_date(data.get("date_given")),
-        "description": read_text(data.get("description"), "Description", 128).capitalize(),
+        "description": _start_with_capital(read_text(data.get("description"), "Description", 128)),
         "max_score": read_max_score(data.get("max_score")),
         "type": read_text(data.get("type"), "Type", 50).title(),
     }, outcomes
