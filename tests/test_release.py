@@ -129,7 +129,8 @@ def test_every_try_keeps_its_own_result(tmp_path, monkeypatch):
     monkeypatch.setattr(release.Release, "go", lambda self: release.say("the second try") or 0)
     assert release.main() == 0
     assert (tmp_path / "result_20261227_210926.txt").read_text() == "the first try"
-    assert (tmp_path / "result.txt").read_text() == (tmp_path / f"result_{release.STAMP}.txt").read_text() == "the second try\n"
+    assert (tmp_path / "result.txt").read_text() == (tmp_path / f"result_{release.STAMP}.txt").read_text()
+    assert (tmp_path / "result.txt").read_text().endswith("\nthe second try\n")
 
 
 def test_a_later_release_says_what_was_different_in_a_failed_one(before, tmp_path, monkeypatch, capsys):
@@ -185,3 +186,157 @@ def test_any_other_result_stops_the_release(change, line):
 
 def test_a_class_can_not_disappear():
     assert release.compare_results(one_class(), {}) == ["CS101/CS3: the class is gone"]
+
+
+# ---- A release that was closed halfway
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    """A small project in Git with an old and a new version, and a release that was closed while it changed the code."""
+    root = tmp_path / "project"
+    (root / "release").mkdir(parents=True)
+    (root / "screens").mkdir()
+    (tmp_path / "backups" / "30000101_000000" / "dist").mkdir(parents=True)
+    for name, value in {"ROOT": root, "RELEASE": root / "release", "UNFINISHED": root / "release" / "unfinished.json", "DIST": root / "screens", "BACKUPS": tmp_path / "backups" / release.STAMP}.items():
+        monkeypatch.setattr(release, name, value)
+    monkeypatch.setattr(release, "stop_app", lambda port=None: False)
+    monkeypatch.setattr(release, "git_is_running", lambda: False)
+
+    def commit(files):
+        for name, text in files.items():
+            (root / name).write_text(text)
+        release.git("add", ".")
+        release.git("-c", "user.name=x", "-c", "user.email=x@example.com", "commit", "-qm", "x")
+        return release.git("rev-parse", "HEAD")
+
+    release.git("init", "-q", "-b", "main")
+    (root / ".gitignore").write_text("release\nscreens\n")
+    old = commit({"a.py": "old", "b.py": "old"})
+    release.git("switch", "-qc", release.BRANCH)
+    new = commit({"a.py": "new", "c.py": "new"})
+    (root / "screens" / "index.html").write_text("half new")
+    (tmp_path / "backups" / "30000101_000000" / "dist" / "index.html").write_text("old screens")
+
+    closed = release.Release(new)
+    closed.stamp = "20000101_000000"  # long ago, so the locks of the test are newer
+    (tmp_path / "backups" / "20000101_000000").mkdir()
+    (tmp_path / "backups" / "30000101_000000" / "dist").rename(tmp_path / "backups" / "20000101_000000" / "dist")
+    closed.remember(is_started=True, backup="mcs.dump", old_main=old, branch="main", code_changed=True, screens_changed=True)
+    closed.root, closed.old, closed.new = root, old, new
+    return closed
+
+
+def contents(root):
+    return {path.name: path.read_text() for path in root.glob("*.py")}
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_the_next_start_puts_everything_back(project, merged):
+    if merged:
+        release.git("switch", "-q", "main")
+        release.git("merge", "-q", "--ff-only", release.BRANCH)
+    (project.root / ".git" / "index.lock").touch()
+    old = release.Release.unfinished()
+    assert (old.expected, old.old_main, old.code_changed, old.backup) == (project.new, project.old, True, release.Path("mcs.dump"))
+    assert old.put_back_after_closing() is False
+    assert contents(project.root) == {"a.py": "old", "b.py": "old"}
+    assert release.git("rev-parse", "main") == release.git("rev-parse", "HEAD") == project.old and release.git("status", "--porcelain") == ""
+    assert (release.DIST / "index.html").read_text() == "old screens"
+    assert not (project.root / ".git" / "index.lock").exists()
+    # Closed again after that: nothing is done twice
+    again = release.Release.unfinished()
+    assert (again.code_changed, again.screens_changed) == (False, False)
+
+
+def test_work_from_after_the_closed_release_is_never_lost(project, capsys):
+    (project.root / "a.py").write_text("my own work")
+    (project.root / "mine.py").write_text("a new file")
+    with pytest.raises(release.Stop, match="Some files are not back"):  # mine.py is not of the release, so it stays
+        release.Release.unfinished().put_back_after_closing()
+    assert contents(project.root) == {"a.py": "old", "b.py": "old", "mine.py": "a new file"}
+    assert (release.BACKUPS / "changed files" / "a.py").read_text() == "my own work"
+    assert "a.py was changed or only half written" in capsys.readouterr().out
+    (project.root / "mine.py").unlink()
+    assert release.Release.unfinished().put_back_after_closing() is False
+
+
+def test_a_commit_from_after_the_closed_release_stops_it(project):
+    release.git("switch", "-q", "main")
+    (project.root / "b.py").write_text("mine")
+    release.git("-c", "user.name=x", "-c", "user.email=x@example.com", "commit", "-qam", "mine")
+    mine = release.git("rev-parse", "main")
+    with pytest.raises(release.Stop, match="main has commits from after"):
+        release.Release.unfinished().put_back_after_closing()
+    assert release.git("rev-parse", "main") == mine and release.UNFINISHED.exists()
+
+
+def test_a_lock_stays_while_git_is_running(project, monkeypatch):
+    monkeypatch.setattr(release, "git_is_running", lambda: True)
+    monkeypatch.setattr(release.time, "sleep", lambda seconds: None)
+    lock = project.root / ".git" / "index.lock"
+    lock.touch()
+    with pytest.raises(release.Stop, match="Git is running"):
+        release.Release.unfinished().put_back_after_closing()
+    assert lock.exists()
+
+
+def test_scores_that_were_saved_after_it_was_closed_stay(before, project, teacher):
+    """Without a change to the database, the backup is never put back after the release was closed."""
+    save_score(teacher, CS101, "Midterm Exam", 50)
+    assert release.Release.unfinished().put_back_after_closing() is False
+    assert rows("SELECT score FROM scores WHERE score IS NOT NULL") == [(50,)]
+
+
+def test_a_release_that_only_had_to_open_the_app_is_finished(project, monkeypatch, capsys):
+    project.remember(is_checked=True)
+    opened, cleaned = [], []
+    monkeypatch.setattr(release, "find_postgres", lambda: (None, ""))
+    monkeypatch.setattr(release, "listeners", lambda port: {})
+    monkeypatch.setattr(release, "start_app", lambda port=None: opened.append(port))
+    monkeypatch.setattr(release.Release, "tool", lambda self, *command: cleaned.append(command))
+    assert release.Release(project.new).go() == 0
+    assert opened == [None] and cleaned == [("dropdb", "--if-exists", "mcs_backup_test_20000101_000000")]
+    assert contents(project.root)["a.py"] == "new" and not release.UNFINISHED.exists()
+    assert "RESULT: RELEASED" in capsys.readouterr().out
+
+
+def test_only_one_release_at_a_time(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(release, "RELEASE", tmp_path)
+    monkeypatch.setattr(release, "log_files", [])
+    (tmp_path / "result.txt").write_text("the first window")
+    first = release.only_one_release()
+    assert release.main() == 1
+    assert "already running in another window" in capsys.readouterr().out and (tmp_path / "result.txt").read_text() == "the first window"
+    first.close()
+    release.only_one_release().close()
+
+
+def test_only_temporary_copies_are_removed(before, monkeypatch, capsys):
+    names = ("mcs_backup_test_30000101_000000", "mcs_empty_test_30000101_000000", "mcs_failed_30000101_000000", "mcs_backup_test_mine")
+    for name in names:
+        run_alone(f'CREATE DATABASE "{name}"')
+    try:
+        monkeypatch.setattr(release.Release, "tool", lambda self, command, *options: run_alone(f'DROP DATABASE "{options[-1]}"') if options[-1] in names else None)
+        release.Release("x").remove_temporary_copies()
+        text = capsys.readouterr().out
+        left = {name for name, in release.query("SELECT datname FROM pg_database")}
+        assert [name in left for name in names] == [False, False, True, True]
+        assert [f"Removed {name}," in text for name in names] == [True, True, False, False]
+    finally:
+        for name in names:
+            run_alone(f'DROP DATABASE IF EXISTS "{name}"')
+
+
+def test_damaged_names_are_listed_and_not_changed(before, tmp_path, monkeypatch, capsys):
+    tool = release.Release("x")
+    tool.show_damaged_names()
+    assert "No student name has a damaged letter" in capsys.readouterr().out
+    execute_query("UPDATE students SET last_name = 'Mu\ufffdoz' WHERE id = 1; UPDATE students SET first_name = 'Peña' WHERE id = 2")
+    names = rows("SELECT * FROM students ORDER BY id")
+    with open(tmp_path / "result.txt", "w", encoding="utf-8") as file:
+        monkeypatch.setattr(release, "log_files", [file])
+        tool.show_damaged_names()
+    shown, saved = capsys.readouterr().out, (tmp_path / "result.txt").read_text(encoding="utf-8")
+    assert "1 student has a name with a damaged letter" in shown and "2099-0001" not in shown
+    assert "Student numbers: 2099-0001\n" in saved and "2099-0002" not in saved and "Mu" not in saved
+    assert rows("SELECT * FROM students ORDER BY id") == names

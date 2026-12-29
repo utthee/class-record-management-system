@@ -508,7 +508,7 @@ class Release:
         self.remember(was_running=stop_app() or self.was_running)
         say("  The app was running and is stopped." if self.was_running else "  The app was not running.")
         say("  Open browser tabs can't reach the app until every check is done.")
-        BACKUPS.mkdir(parents=True)
+        BACKUPS.mkdir(parents=True, exist_ok=True)  # putting back a closed release may have made it already
         file = BACKUPS / "mcs.dump"
         self.tool("pg_dump", "-d", DATABASE, "-Fc", "-f", file)
 
