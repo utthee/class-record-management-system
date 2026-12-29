@@ -44,6 +44,9 @@ The `createdb` line is only needed the first time. It uses Chrome or Edge, and a
 database, which it empties first. It refuses a database that does not end in `_test`, so it never touches `mcs`. Look at the
 pictures before you commit them.
 
+GitHub can keep showing a saved copy of a picture that changed but has the same name. So give new pictures new names: raise
+`VERSION` in the script, change the links in the README, and delete the old files.
+
 ## Update the packages
 
 Every package has an exact version in `requirements.txt` and `src/client/package-lock.json`, so every install is the

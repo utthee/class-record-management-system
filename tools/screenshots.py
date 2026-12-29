@@ -18,6 +18,7 @@ DATABASE = os.getenv("SCREENSHOTS_DATABASE", "mcs_screenshots_test")
 DESKTOP, PHONE = (1440, 900), (390, 844)
 SHARPNESS = 2  # pixels per point, so the text is sharp on every screen
 LARGEST = 500_000  # bytes per file
+VERSION = "v1"  # at the end of every file name, such as home-v1.png. See docs/development.md before you change it
 
 if not DATABASE.endswith("_test"):
     sys.exit("The name of the database must end in _test, because everything in it is deleted.")
@@ -146,7 +147,7 @@ def take_pictures(address, token):
             page.wait_for_function("!document.querySelector('.animate-pulse') && document.fonts.status === 'loaded'")
             if page.get_by_text("Needs setup").count():
                 sys.exit(f"{name} shows a class that needs setup.")
-            path = FOLDER / f"{name}.png"
+            path = FOLDER / f"{name}-{VERSION}.png"
             page.screenshot(path=path)
             size = path.stat().st_size
             print(f"{path.relative_to(PROJECT)}: {size / 1000:.0f} KB")
