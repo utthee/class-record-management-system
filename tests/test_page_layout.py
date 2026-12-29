@@ -306,6 +306,31 @@ def test_an_email_button_far_down_the_table_works(full_class, open_page):
     page.get_by_role("dialog").wait_for()
 
 
+def test_the_scores_can_be_reached_with_the_keyboard_alone(full_class, open_page):
+    page = open_page(TEACHER, DESKTOP)
+    page.goto(f"/classes/{CS101}/grades")
+    page.get_by_role("grid").get_by_role("button").first.focus()
+    assert page.locator("td[aria-selected=true]").count() == 0  # nothing looks selected before that
+    page.keyboard.press("Tab")
+    page.wait_for_function("document.activeElement.dataset.row === '0' && document.activeElement.ariaSelected === 'true'")
+    before = one("SELECT count(*) FROM scores WHERE score = 7")[0]
+    page.keyboard.press("ArrowRight")
+    with page.expect_response("**/scores"):
+        page.keyboard.type("7")
+        page.keyboard.press("Enter")
+    page.get_by_text("Saved", exact=True).wait_for()
+    assert one("SELECT count(*) FROM scores WHERE score = 7")[0] == before + 1
+
+
+def test_the_admin_tabs_show_which_one_is_open_on_a_phone(full_class, open_page):
+    """A scroll bar would cover the line under it."""
+    page = open_page(ADMIN, PHONE)
+    page.goto("/admin/log")
+    tabs = page.get_by_role("navigation", name="Admin pages")
+    tabs.wait_for()
+    assert tabs.evaluate("item => item.offsetHeight - item.clientHeight") <= 1  # only its border
+
+
 def test_the_overview_opens_the_place_to_fix(full_class, open_page):
     execute_query("""
         UPDATE scores SET score = 9 WHERE class_id = 1;
