@@ -24,3 +24,8 @@ def test_the_name_is_nowhere_else_in_the_code():
     for path in SOURCES:
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"talaan|class record system", text, re.IGNORECASE), path
+
+
+def test_the_status_words_are_nowhere_else_in_the_code():
+    for path in SOURCES:
+        assert not re.search(r"[\"'`>](Passed|Passing|Failing|Incomplete)\b", path.read_text(encoding="utf-8")), path

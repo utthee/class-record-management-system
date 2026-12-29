@@ -31,7 +31,7 @@ test("has everything in this order, with escaped names", () => {
   assert.equal(wordsOf(html.split("<body")[1]).replace(/^[^>]*> ?/, "").trim(), [
     `${FULL_NAME} Programming &amp; Design CS101 CS3, 1st Semester, A.Y. 2026-2027`,
     "Dear Ana &lt;b&gt; Cruz,",
-    "Final grade 1.75 Percentage 80.90% Status Passing",
+    "Final grade 1.75 Percentage 80.90% Status Passed",
     "Scores by category",
     "Quizzes &amp; drills 25% of grade 86.00% Rizal&#39;S Quiz 43 / 50",
     "Final exam 75% of grade 79.20% Final 79.2 / 100 Practice (Not counted) 5 / 10",
@@ -43,7 +43,7 @@ test("has everything in this order, with escaped names", () => {
 });
 
 test("uses the status words of the app", () => {
-  assert.ok(emailFor({ final_grade: "3.00" }).text.includes("Status: Passing"));
+  assert.ok(emailFor({ final_grade: "3.00" }).text.includes("Status: Passed"));
   assert.ok(emailFor({ final_grade: "5.00" }).text.includes("Status: Failed"));
   assert.ok(emailFor(isIncomplete).text.includes("Status: Incomplete"));
 });

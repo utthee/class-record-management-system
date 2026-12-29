@@ -16,6 +16,7 @@ from ..attendance.model import is_before
 from ..school_logo.logo import ALT_TEXT, Logo, with_print_size
 from ..utils.app_name import FULL_NAME
 from .grade_rules import EQUALLY, INCOMPLETE
+from .status_words import status_of
 
 MAROON, TINT, GRAY, LINE, WARN, WARN_TINT, SOFT = "#7D1419", "#FBECED", "#F4F3F5", "#C9C4CB", "#8A4B00", "#FDF1DC", "#625B65"
 PERCENT = '0.00"%"'  # the number is the percentage itself, as in the app
@@ -206,13 +207,6 @@ def build_workbook(data: dict, logo: Logo | None = None) -> bytes:
 
 def full_name(student: dict) -> str:
     return f"{student['last_name']}, {student['first_name']}"
-
-
-def status_of(grade) -> str:
-    """The same words as the printed Report of Grades."""
-    if grade.is_incomplete:
-        return "Incomplete"
-    return "Passing" if grade.final_grade <= 3 else "Failed"
 
 
 def weight_format(weight) -> str:

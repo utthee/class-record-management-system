@@ -1,5 +1,5 @@
 import { cn } from "../../lib/cn";
-import { INCOMPLETE } from "../../lib/labels";
+import { INCOMPLETE, STATUS } from "../../lib/labels";
 import { includedText, whyIncomplete } from "./overview";
 
 /** The class in one row of numbers. While counted work is missing, the results are only so far. */
@@ -9,8 +9,8 @@ export default function ResultSummary({ data }) {
   const reason = whyIncomplete(data);
   const facts = [
     [isSoFar ? "Class average so far" : "Class average", average === null ? "–" : `${average}%`],
-    [isSoFar ? "Passing so far" : "Passing", passing],
-    [isSoFar ? "Failing so far" : "Failing", failing],
+    [isSoFar ? STATUS.passing_so_far : STATUS.passed, passing],
+    [isSoFar ? STATUS.failing_so_far : STATUS.failed, failing],
     [INCOMPLETE, incomplete, includedText(data)],
     ...(rate === null ? [] : [["Attendance rate", `${rate}%`]]),
   ];

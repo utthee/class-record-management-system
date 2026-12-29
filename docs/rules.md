@@ -50,6 +50,8 @@ Final exam 30%, and teachers can change them.
 * While counted work is missing, the final grade is **INC**. The app, the Excel file and the emails show the current
   result separately, as "so far". The printed Report of Grades shows only INC, because it is a document to submit.
   The same goes for a class where a category has no work that counts yet.
+* **Status.** A student with a final grade has "Passed" or "Failed". While counted work is missing it is "Incomplete". The
+  Overview then says "Passing so far" and "Failing so far".
 * Weights should add up to 100%. Below that, the app shows a reminder and uses them as they are. They can't go over 100%. A
   class from before categories that is over it already keeps its grades, and its total can only be lowered.
 * A score can't be above the highest score. If an old one still is, the app marks it and the teacher corrects it. The app

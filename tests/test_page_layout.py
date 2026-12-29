@@ -290,7 +290,7 @@ def test_the_report_of_grades_has_only_final_grades(full_class, open_page):
         rows = [[cell.text_content() for cell in row.locator("td").all()] for row in page.locator("#print-page > table > tbody > tr:has(> td:nth-child(6))").all()]
         assert len(rows) == 35
         results = [tuple(row[3:]) for row in rows]
-        assert (results.count(("90.00", "1.50", "Passing")), results.count(("10.00", "5.00", "Failed")), results.count(("", "INC", "Incomplete"))) == (32, 1, 2)
+        assert (results.count(("90.00", "1.50", "Passed")), results.count(("10.00", "5.00", "Failed")), results.count(("", "INC", "Incomplete"))) == (32, 1, 2)
         assert page.pdf(format=size, prefer_css_page_size=True).count(b"/Type /Page\n") == 1, size
 
 
@@ -304,6 +304,17 @@ def test_an_email_button_far_down_the_table_works(full_class, open_page):
     buttons.nth(20).focus()
     page.keyboard.press("Enter")
     page.get_by_role("dialog").wait_for()
+
+
+def test_the_overview_says_so_far_only_while_scores_are_missing(full_class, open_page):
+    page = open_page(TEACHER, DESKTOP)
+    for score, words in (("NULL", ("Passing so far", "Failing so far")), ("9", ("Passed", "Failed"))):
+        execute_query(f"UPDATE scores SET score = 9 WHERE class_id = 1; UPDATE scores SET score = {score} WHERE (enrollment_id, assessment_id) = (20, 2)")
+        page.goto(f"/classes/{CS101}/overview")
+        names = page.get_by_role("region", name="Summary").locator("dt")
+        names.first.wait_for()
+        assert tuple(names.all_text_contents()[1:3]) == words
+        assert page.get_by_text("Passing starts at 50%").count() == 1
 
 
 def test_the_scores_can_be_reached_with_the_keyboard_alone(full_class, open_page):

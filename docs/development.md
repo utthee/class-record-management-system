@@ -104,6 +104,7 @@ both.
   `settings.py`. In the grade, it is the category with `is_attendance`.
 * **Name of the app:** the name, full name, tagline and note are only in `src/client/src/lib/app.json`. The README repeats them, and
   `tests/test_app_name.py` checks that it says the same.
+* **Status of a student:** "Passed", "Failed", "Incomplete" and the words of the Overview are only in `src/client/src/lib/statusWords.json`.
 * **Logo of the school:** `src/school_logo/logo.py`. Emails with it are sent one by one, because Resend takes no pictures in a batch.
 * **Page layout:** `src/client/src/components/ui/TabPage.jsx` is around the content of every tab of a class and of Admin, so the edges and the
   top are the same everywhere. On large screens the content is centered, and tables use the whole width.

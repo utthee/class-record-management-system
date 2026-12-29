@@ -1,0 +1,7 @@
+{
+  "passed": "Passed",
+  "failed": "Failed",
+  "incomplete": "Incomplete",
+  "passing_so_far": "Passing so far",
+  "failing_so_far": "Failing so far"
+}

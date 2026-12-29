@@ -149,7 +149,7 @@ def test_the_file_has_what_the_app_shows(scored):
     assert list(columns) == ["Quiz 1", "Quiz 2", "Practice", "Final"]
     assert columns["Practice"] == ("Quizzes (40%)", 10, "Not counted")
     ana, ben = students
-    assert (ana["Student number"], ana["Program"], ana["Quiz 1"], ana["Status"]) == ("2099-0001", "BSCS", 9.25, "Passing")
+    assert (ana["Student number"], ana["Program"], ana["Quiz 1"], ana["Status"]) == ("2099-0001", "BSCS", 9.25, "Passed")
     # A 0 is a score, and a missing score is an empty cell
     assert (ben["Quiz 1"], ben["Quiz 2"], ben["Status"]) == (0, None, "Incomplete")
     # INC can't be mistaken for a final grade, and what there is so far says so
